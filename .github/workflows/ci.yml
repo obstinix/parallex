@@ -25,6 +25,7 @@ jobs:
   components:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { part: [1, 2, 3, 4] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,6 +34,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Run the copied code of every component by itself
         run: npm run check
+        env: { SHARD: "${{ matrix.part }}/4" }
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: [site, components]

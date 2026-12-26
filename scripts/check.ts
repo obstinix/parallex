@@ -3,6 +3,7 @@
  * It fails on script errors, requests, sideways scrolling, an empty picture, accessibility violations, or two copies that clash.
  *   npm run check             all components
  *   npm run check -- globe    components whose id contains "globe"
+ *   SHARD=2/4 npm run check   the second of four parts, for several machines at once
  */
 import { chromium } from '@playwright/test';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,7 +18,8 @@ const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
 const folder = mkdtempSync(join(tmpdir(), 'parallex-'));
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL });
 const failures: string[] = [];
-const queue = library.filter((c) => !only || c.id.includes(only)), total = queue.length;
+const [part, parts] = (process.env.SHARD ?? '1/1').split('/').map(Number) as [number, number];
+const queue = library.filter((c, i) => (!only || c.id.includes(only)) && i % parts === part - 1), total = queue.length;
 
 async function check(c: Component) {
   const bad = (m: string) => failures.push(`${c.category}/${c.id}: ${m}`);
