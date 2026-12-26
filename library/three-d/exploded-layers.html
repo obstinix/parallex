@@ -38,6 +38,7 @@
 .px-exploded-layers button:hover,.px-exploded-layers button:focus{border-color:var(--accent)}
 @media (max-width:560px){.px-exploded-layers{grid-template-columns:minmax(0,1fr);justify-items:center}}
 @media (prefers-reduced-motion:reduce){.px-exploded-layers .stack>div{transition:none}}
+.px-exploded-layers button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-exploded-layers"><div class="scene" aria-hidden="true"><div class="stack"><div class="grid" style="--i:0"></div><div class="blocks" style="--i:1"></div><div class="words" style="--i:2"></div><div class="hits" style="--i:3"></div></div></div><ul><li><button type="button" data-n="3">Touch areas</button></li><li><button type="button" data-n="2">Words</button></li><li><button type="button" data-n="1">Blocks</button></li><li><button type="button" data-n="0">Grid</button></li></ul></div>
 <script>

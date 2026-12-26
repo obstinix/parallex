@@ -13,15 +13,16 @@
 }
 -->
 <style>
-.px-growing-card button{border:0;font:600 16px var(--body);cursor:pointer}
-.px-growing-card .small{display:grid;gap:14px;width:min(300px,86vw);padding:0 0 18px;border:1px solid var(--line);border-radius:calc(var(--radius) + 4px);background:var(--surface);color:var(--text);text-align:left;overflow:hidden}
+.px-growing-card button{border:0;font:650 16px var(--body);cursor:pointer}
+.px-growing-card .small{display:grid;gap:14px;width:min(300px,86vw);padding:0 0 18px;border:2px solid var(--text);border-radius:calc(var(--radius) + 4px);background:var(--surface);color:var(--text);text-align:left;overflow:hidden}
 .px-growing-card svg{display:block;width:100%;background:var(--accent)}
 .px-growing-card .small span{padding:0 18px;font:800 27px/1.02 var(--display)}
 .px-growing-card dialog{width:min(580px,calc(100vw - 28px));padding:0;border:0;border-radius:calc(var(--radius) + 4px);background:var(--surface);color:var(--text);font:17px/1.65 var(--body)}
 .px-growing-card dialog::backdrop{background:#0009}
 .px-growing-card dialog div{padding:24px}
-.px-growing-card h3{margin:0 0 12px;font:700 34px/1.05 var(--display)}
+.px-growing-card h3{margin:0 0 12px;font:800 34px/1.05 var(--display)}
 .px-growing-card dialog button{min-height:46px;padding:0 20px;border-radius:var(--radius);background:var(--accent);color:var(--on-accent)}
+.px-growing-card button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-growing-card">
   <button type="button" class="small" aria-haspopup="dialog"><svg viewBox="0 0 270 190" aria-hidden="true"><path d="M0 190 64 98l34 34 58-74 114 132z" fill="var(--on-accent)"/><path d="M156 58l-22 28 12 6 10-8 12 12 14-4z" fill="var(--accent)"/><circle cx="222" cy="34" r="16" fill="var(--on-accent)"/><path d="M30 190v-34l26-20 26 20v34z" fill="var(--accent)"/><path d="M24 160l32-25 32 25" fill="none" stroke="var(--on-accent)" stroke-width="5"/><path d="M48 160h16v16H48z" fill="var(--on-accent)"/></svg><span>Two nights in the high hut</span></button>

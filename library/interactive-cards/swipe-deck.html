@@ -26,12 +26,13 @@
 .px-swipe-deck li.held{transition:none;cursor:grabbing}
 .px-swipe-deck li:nth-last-child(2){transform:translateY(9px) scale(.96)}
 .px-swipe-deck li:nth-last-child(n+3){transform:translateY(18px) scale(.92)}
-.px-swipe-deck h3{margin:0 0 6px;font:700 32px/1 var(--display)}
+.px-swipe-deck h3{margin:0 0 6px;font:800 32px/1 var(--display)}
 .px-swipe-deck p{margin:0;color:var(--muted)}
 .px-swipe-deck .tools{display:flex;gap:10px}
-.px-swipe-deck button{min-height:48px;padding:0 20px;border:1px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:600 16px var(--body);cursor:pointer}
+.px-swipe-deck button{min-height:48px;padding:0 20px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:650 16px var(--body);cursor:pointer}
 .px-swipe-deck button:last-child{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .px-swipe-deck button:disabled{opacity:.45;cursor:default}
+.px-swipe-deck button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-swipe-deck"><ul class="pile" aria-label="Suggestions"></ul><p role="status">Would you cook this?</p><div class="tools"><button type="button">No</button><button type="button" disabled>Undo</button><button type="button">Yes</button></div></div>
 <script>

@@ -19,9 +19,10 @@
 .px-solid-viewer canvas{width:min(340px,84vw);aspect-ratio:1;cursor:grab;touch-action:pan-y}
 .px-solid-viewer canvas:focus-visible{outline:3px solid var(--accent)}
 .px-solid-viewer .names{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-.px-solid-viewer button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:inherit;font:16px var(--body);cursor:pointer}
+.px-solid-viewer button{min-height:44px;padding:0 14px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:inherit;font:16px var(--body);cursor:pointer}
 .px-solid-viewer [aria-pressed=true]{border-color:var(--text);background:var(--text);color:var(--bg)}
 .px-solid-viewer p{margin:0;color:var(--muted)}
+.px-solid-viewer button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-solid-viewer"><canvas tabindex="0" role="img"></canvas><p role="status"></p><div class="names" role="group" aria-label="Solid"></div></div>
 <script>

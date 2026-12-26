@@ -23,11 +23,12 @@
 }
 -->
 <style>
-.px-endless-band{position:relative;margin:30vh 0;padding:14px 0;background:var(--accent);color:var(--on-accent);overflow:hidden;font:700 clamp(28px,5vw,60px)/1.2 var(--display);white-space:nowrap}
+.px-endless-band{position:relative;margin:30vh 0;padding:14px 0;background:var(--accent);color:var(--on-accent);overflow:hidden;font:800 clamp(28px,5vw,60px)/1.2 var(--display);white-space:nowrap}
 .px-endless-band div{display:flex;width:max-content}
 .px-endless-band span{padding-right:.7em}
 .px-endless-band:hover div{animation-play-state:paused}
-.px-endless-band button{position:absolute;right:12px;top:50%;min-height:44px;padding:0 16px;translate:0 -50%;border:0;border-radius:var(--radius);background:var(--text);color:var(--bg);font:600 15px var(--body);cursor:pointer}
+.px-endless-band button{position:absolute;right:12px;top:50%;min-height:44px;padding:0 16px;translate:0 -50%;border:0;border-radius:var(--radius);background:var(--text);color:var(--bg);font:650 15px var(--body);cursor:pointer}
+.px-endless-band button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-endless-band" data-speed="90"><div><span>Boats leave when the bell rings.</span></div><button type="button">Stop</button></div>
 <script>
