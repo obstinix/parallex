@@ -24,13 +24,13 @@
 -->
 <style>
 .px-side-drawer{--width:380px}
-.px-side-drawer button{min-height:46px;padding:0 20px;border:1px solid var(--text);border-radius:var(--radius);background:none;color:var(--text);font:600 16px var(--body);cursor:pointer}
+.px-side-drawer button{min-height:46px;padding:0 20px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:var(--text);font:650 16px var(--body);cursor:pointer}
 .px-side-drawer dialog{inset:0 0 0 auto;width:min(var(--width),100vw);max-width:none;height:100dvh;max-height:none;margin:0;padding:26px;border:0;background:var(--surface);color:var(--text);font:17px var(--body);translate:100%;transition:translate calc(.3s*var(--t)) cubic-bezier(.3,.9,.3,1),display calc(.3s*var(--t)) allow-discrete,overlay calc(.3s*var(--t)) allow-discrete}
 .px-side-drawer dialog[open]{translate:0}
 @starting-style{.px-side-drawer dialog[open]{translate:100%}}
 .px-side-drawer dialog::backdrop{background:#0007}
 .px-side-drawer form{display:grid;grid-template-rows:auto 1fr auto;gap:22px;height:100%}
-.px-side-drawer h2{margin:0;font:700 28px var(--display)}
+.px-side-drawer h2{margin:0;font:800 28px var(--display)}
 .px-side-drawer fieldset{margin:0 0 22px;padding:0;border:0}
 .px-side-drawer legend{margin-bottom:8px;padding:0;font-weight:600}
 .px-side-drawer label{display:flex;gap:12px;align-items:center;min-height:42px}
@@ -38,6 +38,7 @@
 .px-side-drawer .tools{display:flex;gap:10px}
 .px-side-drawer .tools button:first-child{flex:1;border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 @media (prefers-reduced-motion:reduce){.px-side-drawer dialog{transition:none}}
+.px-side-drawer button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-side-drawer"><button type="button" aria-haspopup="dialog">Filter</button><dialog aria-labelledby="px-drawer-title"><form method="dialog"><h2 id="px-drawer-title">Filter walks</h2><div><fieldset><legend>Length</legend><label><input type="checkbox">Under 5 km</label><label><input type="checkbox">5 to 12 km</label><label><input type="checkbox">Over 12 km</label></fieldset><fieldset><legend>On the way</legend><label><input type="checkbox">Bus stop at the start</label><label><input type="checkbox">Somewhere to eat</label></fieldset></div><div class="tools"><button>Show walks</button><button type="reset">Clear</button></div></form></dialog></div>
 <script>

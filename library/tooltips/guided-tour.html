@@ -16,17 +16,18 @@
 <style>
 .px-guided-tour{padding:24px;color:var(--text);font:16px var(--body);min-height:100vh}
 .px-guided-tour .screen{display:grid;grid-template-columns:1fr auto;gap:16px;max-width:820px;margin:auto}
-.px-guided-tour .screen>*{padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.px-guided-tour .screen>*{padding:18px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface)}
 .px-guided-tour .screen .list{grid-column:1/-1;min-height:220px}
 .px-guided-tour .hole{position:absolute;z-index:5;border-radius:calc(var(--radius) + 4px);box-shadow:0 0 0 200vmax #000a;outline:3px solid var(--accent);transition:all calc(.35s*var(--t)) cubic-bezier(.3,.9,.3,1);pointer-events:none}
 .px-guided-tour dialog{position:absolute;z-index:6;inset:auto;width:min(320px,calc(100vw - 32px));margin:0;padding:20px;border:0;border-radius:var(--radius);background:var(--surface);color:var(--text)}
-.px-guided-tour h3{margin:0 0 6px;font:700 21px var(--display)}
+.px-guided-tour h3{margin:0 0 6px;font:800 21px var(--display)}
 .px-guided-tour dialog p{margin:0 0 16px}
 .px-guided-tour .tools{display:flex;justify-content:space-between;gap:8px}
-.px-guided-tour button{min-height:44px;padding:0 16px;border:1px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:600 16px var(--body);cursor:pointer}
+.px-guided-tour button{min-height:44px;padding:0 16px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:650 16px var(--body);cursor:pointer}
 .px-guided-tour .next{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .px-guided-tour>button{display:block;margin:20px auto}
 @media (prefers-reduced-motion:reduce){.px-guided-tour .hole{transition:none}}
+.px-guided-tour button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-guided-tour"><div class="screen"><div data-title="Find a plant" data-text="Search by leaf, colour or the month it flowers.">Search the garden</div><div data-title="Your bed plan" data-text="Everything you plan lands here. It works without a connection.">Plan, 3 beds</div><div class="list" data-title="What needs doing" data-text="Tasks for this week, from the weather where you live.">This week: cut back the lavender, sow broad beans</div></div><button type="button">Show me around</button><div class="hole" hidden></div><dialog aria-labelledby="px-tour-title"><h3 id="px-tour-title"></h3><p></p><div class="tools"><button type="button">Leave</button><button type="button" class="next">Next</button></div></dialog></div>
 <script>

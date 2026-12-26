@@ -14,15 +14,16 @@
 }
 -->
 <style>
-.px-bottom-sheet button{min-height:48px;padding:0 20px;border:1px solid var(--text);border-radius:var(--radius);background:none;color:var(--text);font:600 16px var(--body);cursor:pointer}
+.px-bottom-sheet button{min-height:48px;padding:0 20px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:var(--text);font:650 16px var(--body);cursor:pointer}
 .px-bottom-sheet dialog{inset:auto 0 0;width:min(520px,100vw);max-width:none;margin:0 auto;padding:0 20px 24px;border:0;border-radius:20px 20px 0 0;background:var(--surface);color:var(--text);font:17px var(--body);overflow:visible}
 .px-bottom-sheet dialog::backdrop{background:#0007}
 .px-bottom-sheet .grip{display:grid;place-items:center;height:40px;margin:0 -20px;cursor:grab;touch-action:none}
 .px-bottom-sheet .grip::before{content:'';width:52px;height:5px;border-radius:3px;background:var(--line)}
-.px-bottom-sheet h2{margin:0 0 8px;font:700 24px var(--display)}
+.px-bottom-sheet h2{margin:0 0 8px;font:800 24px var(--display)}
 .px-bottom-sheet ul{margin:0 0 16px;padding:0;list-style:none}
 .px-bottom-sheet li a{display:block;padding:15px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
 .px-bottom-sheet dialog button{width:100%}
+.px-bottom-sheet button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-bottom-sheet"><button type="button" aria-haspopup="dialog">Share this route</button><dialog aria-labelledby="px-sheet-title"><div class="grip" aria-hidden="true"></div><h2 id="px-sheet-title">Share this route</h2><ul><li><a href="#link">Copy a link</a></li><li><a href="#gpx">Save as GPX</a></li><li><a href="#print">Print the map</a></li></ul><button type="button">Close</button></dialog></div>
 <script>

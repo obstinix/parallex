@@ -17,10 +17,11 @@
 .px-term-note{max-width:36ch;font:21px/1.65 var(--body);color:var(--text)}
 .px-term-note button{display:inline;padding:0;border:0;border-bottom:2px dotted var(--accent);background:none;color:inherit;font:inherit;cursor:help}
 .px-term-note button[aria-expanded=true]{background:var(--accent);color:var(--on-accent)}
-.px-term-note [popover]{position:fixed;inset:auto;width:min(300px,calc(100vw - 24px));margin:0;padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:inherit;font-size:16px;line-height:1.5;box-shadow:0 12px 32px #0003}
-.px-term-note strong{display:block;margin-bottom:4px;font:700 20px var(--display)}
+.px-term-note [popover]{position:fixed;inset:auto;width:min(300px,calc(100vw - 24px));margin:0;padding:18px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:inherit;font-size:16px;line-height:1.5;box-shadow:0 12px 32px #0003}
+.px-term-note strong{display:block;margin-bottom:4px;font:800 20px var(--display)}
 .px-term-note a{color:inherit;font-weight:600}
 @media print{.px-term-note [popover]{display:block;position:static;box-shadow:none}}
+.px-term-note button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-term-note"><p>The barge was built for the canal, with a <button type="button" popovertarget="px-leeboard" aria-expanded="false">leeboard</button> on each side and a mast that folds down for <button type="button" popovertarget="px-draught" aria-expanded="false">air draught</button>.</p><div id="px-leeboard" popover><strong>Leeboard</strong>A plate lowered into the water beside a flat-bottomed boat, so the wind cannot push it sideways. <a href="#boats">More about flat boats</a></div><div id="px-draught" popover><strong>Air draught</strong>The height from the water to the highest point of a boat. It decides which bridges she can pass. <a href="#bridges">Bridge heights</a></div></div>
 <script>

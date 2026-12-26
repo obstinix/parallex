@@ -15,11 +15,12 @@
 <style>
 .px-sliding-tabs{width:min(560px,92vw);color:var(--text);font-family:var(--body)}
 .px-sliding-tabs [role=tablist]{position:relative;display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line)}
-.px-sliding-tabs [role=tab]{min-height:48px;padding:0 16px;border:0;background:none;color:var(--muted);font:600 16px var(--body);white-space:nowrap;cursor:pointer}
+.px-sliding-tabs [role=tab]{min-height:48px;padding:0 16px;border:0;background:none;color:var(--muted);font:650 16px var(--body);white-space:nowrap;cursor:pointer}
 .px-sliding-tabs [aria-selected=true]{color:var(--text)}
 .px-sliding-tabs i{position:absolute;left:0;bottom:0;width:100px;height:3px;background:var(--accent);transform-origin:0 0;transition:transform calc(.3s*var(--t)) cubic-bezier(.3,1.2,.4,1)}
 .px-sliding-tabs [role=tabpanel]{min-height:120px;padding:22px 2px;font-size:17px}
 @media (prefers-reduced-motion:reduce){.px-sliding-tabs i{transition:none}}
+.px-sliding-tabs button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-sliding-tabs">
   <div role="tablist" aria-label="Plot 14"><button role="tab" id="px-t1" aria-controls="px-p1">Overview</button><button role="tab" id="px-t2" aria-controls="px-p2">Soil</button><button role="tab" id="px-t3" aria-controls="px-p3">Harvest history</button></div>

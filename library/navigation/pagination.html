@@ -30,6 +30,7 @@
 .px-pagination button[aria-current]:hover{background:var(--accent)}
 .px-pagination button:disabled{color:var(--muted);cursor:default;text-decoration:line-through}
 @media (max-width:520px){.px-pagination button,.px-pagination span{min-width:34px;padding:0 5px}}
+.px-pagination button:active:not(:disabled){transform:scale(.97)}
 </style>
 <nav class="px-pagination" aria-label="Results pages" data-pages="40"><ol></ol></nav>
 <script>

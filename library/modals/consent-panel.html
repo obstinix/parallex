@@ -15,16 +15,17 @@
 -->
 <style>
 .px-consent-panel{min-height:100vh;font:17px/1.5 var(--body);color:var(--text)}
-.px-consent-panel section{position:fixed;inset:auto 16px 16px;max-width:600px;padding:22px;border:1px solid var(--line);border-radius:calc(var(--radius) + 4px);background:var(--surface);box-shadow:0 14px 40px #0003}
-.px-consent-panel h2{margin:0 0 6px;font:700 22px var(--display)}
+.px-consent-panel section{position:fixed;inset:auto 16px 16px;max-width:600px;padding:22px;border:2px solid var(--text);border-radius:calc(var(--radius) + 4px);background:var(--surface);box-shadow:0 14px 40px #0003}
+.px-consent-panel h2{margin:0 0 6px;font:800 22px var(--display)}
 .px-consent-panel p{margin:0 0 14px}
 .px-consent-panel label{display:flex;gap:12px;align-items:center;min-height:42px}
 .px-consent-panel input{width:20px;height:20px;accent-color:var(--accent)}
 .px-consent-panel details{margin-bottom:14px}
 .px-consent-panel summary{cursor:pointer;font-weight:600}
 .px-consent-panel .tools{display:flex;flex-wrap:wrap;gap:10px}
-.px-consent-panel button{flex:1;min-height:48px;padding:0 16px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:600 16px var(--body);white-space:nowrap;cursor:pointer}
+.px-consent-panel button{flex:1;min-height:48px;padding:0 16px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:650 16px var(--body);white-space:nowrap;cursor:pointer}
 .px-consent-panel>button{position:fixed;left:16px;bottom:16px;border-width:1px;background:var(--surface)}
+.px-consent-panel button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-consent-panel"><section aria-labelledby="px-consent-title"><h2 id="px-consent-title">May we count visits?</h2><p>The shop works without this. Counting helps us see which pages people cannot find.</p><details><summary>Choose one by one</summary><label><input type="checkbox" name="count">Count visits, without names</label><label><input type="checkbox" name="maps">Load maps from another company</label></details><div class="tools"><button type="button" data-all="yes">Yes to both</button><button type="button" data-all="no">No to both</button><button type="button" data-all="" hidden>Save my choice</button></div></section><button type="button" hidden>Privacy choices</button></div>
 <script>

@@ -22,7 +22,8 @@
 .px-photo-lightbox dialog::backdrop{background:color-mix(in srgb,var(--text) 94%,#0000)}
 .px-photo-lightbox dialog p{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 0}
 .px-photo-lightbox dialog p span{margin-right:auto}
-.px-photo-lightbox dialog p button{min-height:44px;padding:0 16px;border:2px solid currentColor;border-radius:var(--radius);background:none;color:inherit;font:600 16px var(--body);cursor:pointer}
+.px-photo-lightbox dialog p button{min-height:44px;padding:0 16px;border:2px solid currentColor;border-radius:var(--radius);background:none;color:inherit;font:650 16px var(--body);cursor:pointer}
+.px-photo-lightbox button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-photo-lightbox"><ul></ul><dialog aria-label="Picture"><div></div><p><span role="status"></span><button type="button">Previous</button><button type="button">Next</button><button type="button">Close</button></p></dialog></div>
 <script>

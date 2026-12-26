@@ -16,11 +16,12 @@
 -->
 <style>
 .px-anchored-tip{display:flex;gap:8px}
-.px-anchored-tip button{display:grid;place-items:center;width:54px;height:54px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);cursor:pointer}
+.px-anchored-tip button{display:grid;place-items:center;width:54px;height:54px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);cursor:pointer}
 .px-anchored-tip button:hover{border-color:var(--text)}
 .px-anchored-tip svg{width:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .px-anchored-tip [role=tooltip]{position:fixed;inset:auto;max-width:240px;margin:0;padding:10px 14px;border:0;border-radius:var(--radius);background:var(--text);color:var(--bg);font:15px/1.4 var(--body)}
 .px-anchored-tip kbd{font:600 14px var(--body);opacity:.8}
+.px-anchored-tip button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-anchored-tip" role="toolbar" aria-label="Drawing"><button type="button" aria-label="Pen" data-tip="Draw freely" data-key="P"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19z"/></svg></button><button type="button" aria-label="Straighten" data-tip="Turns a rough line into a straight one. Hold it for a curve." data-key="S"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M4 4h4M16 20h4"/></svg></button><button type="button" aria-label="Undo" data-tip="Take back the last stroke" data-key="Ctrl Z"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 11h-3"/></svg></button></div>
 <script>

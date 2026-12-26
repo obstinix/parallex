@@ -14,9 +14,9 @@
 }
 -->
 <style>
-.px-command-palette>button{display:flex;gap:28px;align-items:center;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--muted);font:16px var(--body);cursor:pointer}
-.px-command-palette kbd{padding:2px 7px;border:1px solid var(--line);border-radius:4px;color:var(--text);font:600 13px var(--body)}
-.px-command-palette dialog{width:min(520px,calc(100vw - 32px));margin-top:12vh;padding:0;border:1px solid var(--line);border-radius:calc(var(--radius) + 4px);background:var(--surface);color:var(--text);overflow:hidden}
+.px-command-palette>button{display:flex;gap:28px;align-items:center;min-height:46px;padding:0 14px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--muted);font:16px var(--body);cursor:pointer}
+.px-command-palette kbd{padding:2px 7px;border:2px solid var(--text);border-radius:4px;color:var(--text);font:600 13px var(--body)}
+.px-command-palette dialog{width:min(520px,calc(100vw - 32px));margin-top:12vh;padding:0;border:2px solid var(--text);border-radius:calc(var(--radius) + 4px);background:var(--surface);color:var(--text);overflow:hidden}
 .px-command-palette dialog::backdrop{background:#0008}
 .px-command-palette input{width:100%;padding:17px 18px;border:0;border-bottom:1px solid var(--line);outline:0;background:none;color:inherit;font:18px var(--body)}
 .px-command-palette ul{max-height:290px;margin:0;padding:8px;overflow:auto;list-style:none}
@@ -25,6 +25,7 @@
 .px-command-palette [aria-selected=true]{background:var(--accent);color:var(--on-accent)}
 .px-command-palette [aria-selected=true] small{color:inherit}
 .px-command-palette p{margin:0;padding:18px;color:var(--muted)}
+.px-command-palette button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-command-palette">
   <button type="button">Search or run a command <kbd>Ctrl K</kbd></button>
