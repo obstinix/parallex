@@ -20,6 +20,15 @@
     "preact": "^11.3.0"
   },
   "devDependencies": {
+    "@fontsource-variable/anybody": "^6.0.0",
+    "@fontsource-variable/big-shoulders": "^6.0.0",
+    "@fontsource-variable/bodoni-moda": "^6.0.0",
+    "@fontsource-variable/hanken-grotesk": "^6.0.0",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource-variable/martian-mono": "^6.0.0",
+    "@fontsource-variable/schibsted-grotesk": "^6.0.0",
+    "@fontsource/commit-mono": "^6.0.0",
+    "@fontsource/dm-mono": "^6.0.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "axe-core": "^4.14.1",
