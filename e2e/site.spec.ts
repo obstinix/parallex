@@ -223,3 +223,11 @@ test('sound is off until it is asked for, and is remembered', async ({ page }) =
   await page.reload();
   await expect(page.getByRole('button', { name: 'Sound on' })).toBeVisible();
 });
+
+test('the docs menu follows the reader on a phone, down to the last part', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); await page.goto('/docs/');
+  const now = page.locator('main.docs > nav [aria-current]');
+  await expect(now).toHaveText('Start');
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(now).toHaveText('Licences'); await expect(now).toBeInViewport({ ratio: 1 });
+});

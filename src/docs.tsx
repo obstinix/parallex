@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { DEFAULT_LOOK, parts, PALETTES, TOOL_NOTES, TOOLS, type Component } from './core';
 import { load, Frame } from './preview';
 import { ENTRIES } from './site';
@@ -23,12 +23,16 @@ document.querySelectorAll('.px-event-ticket').forEach((root) => { … });
 </script>`;
 
 export function Docs() {
-  const [ticket, setTicket] = useState<Component>(), [at, setAt] = useState('start'), entry = ENTRIES.find((e) => e.id === 'event-ticket')!, css = ENTRIES.filter((e) => !e.script).length;
+  const [ticket, setTicket] = useState<Component>(), [at, setAt] = useState('start'), entry = ENTRIES.find((e) => e.id === 'event-ticket')!, css = ENTRIES.filter((e) => !e.script).length, list = useRef<HTMLElement>(null);
   useEffect(() => { load(entry).then(setTicket, () => undefined); }, []);
-  useEffect(() => { const seen = new IntersectionObserver((list) => list.forEach((e) => { if (e.isIntersecting) setAt(e.target.id); }), { rootMargin: '-15% 0px -80% 0px' }); document.querySelectorAll('.docs section[id]').forEach((s) => seen.observe(s)); return () => seen.disconnect(); }, []);
+  useEffect(() => { const seen = new IntersectionObserver((all) => all.forEach((e) => { if (e.isIntersecting) setAt(e.target.id); }), { rootMargin: '-15% 0px -80% 0px' }); document.querySelectorAll('.docs section[id]').forEach((s) => seen.observe(s)); 
+    const end = () => { if (innerHeight + scrollY > document.documentElement.scrollHeight - 40) setAt('licences'); }; addEventListener('scroll', end, { passive: true });
+    return () => { seen.disconnect(); removeEventListener('scroll', end); }; }, []);
+  // On a phone the list is one row, so it follows the reader.
+  useEffect(() => { const bar = list.current, now = bar?.querySelector<HTMLElement>('[aria-current]'); if (bar && now) bar.scrollLeft = now.offsetLeft - 16; }, [at]);
   const p = ticket && parts(ticket, DEFAULT_LOOK);
   return <main id="main" tabIndex={-1} class="docs">
-    <nav aria-label="On this page"><ol>{PARTS.map(([id, name]) => <li key={id}><a href={`#${id}`} aria-current={at === id ? 'location' : undefined}>{name}</a></li>)}</ol></nav>
+    <nav ref={list} aria-label="On this page"><ol>{PARTS.map(([id, name]) => <li key={id}><a href={`#${id}`} aria-current={at === id ? 'location' : undefined}>{name}</a></li>)}</ol></nav>
     <div>
       <h1>Copy one file. It works.</h1>
       <section id="start"><h2>Start</h2>

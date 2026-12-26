@@ -35,7 +35,7 @@ export function Studio() {
         {step === 'Motion' && <Options name="Motion" all={Object.keys(MOTION)} at={look.motion} set={(motion) => change({ motion })} show={(name) => <><i class="lane"><b style={{ animationDuration: `${1.6 * +MOTION[name]!}s` }} /></i><em>{name}. {SPEED[name]}</em></>} />}
         {step === 'Take it' && <><Tabs name="File" names={['CSS variables', 'DESIGN.md']} at={file} set={setFile} />
           <p>{file === 'DESIGN.md' ? 'For coding agents. Put it in the root of your project and they follow your look. It uses the open DESIGN.md format.' : 'For your page. Paste it once, and every component you copy follows it.'}</p>
-          <pre tabIndex={0} aria-label={file}><code>{text}</code></pre><div class="row"><Copy text={text} what={file} /><button class="button plain" onClick={save}>Download</button></div></>}
+          <div class="row"><Copy text={text} what={file} /><button class="button plain" onClick={save}>Download</button></div><pre tabIndex={0} aria-label={file}><code>{text}</code></pre></>}
       </div>
       <p class="foot">Every preview and every file you copy now wears this look. {JSON.stringify(look) !== JSON.stringify(DEFAULT_LOOK) && <button class="link" onClick={() => change(DEFAULT_LOOK)}>Back to the house look</button>}</p></section>
     <section class="page" aria-label="A page in this look">
