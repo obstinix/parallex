@@ -84,7 +84,7 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
   let p = -1, w = innerWidth, h = innerHeight, last = 0, frame = 0, scale = 1, tilt = 0, chapter = -2, landed = false;
   const born = performance.now(), rows = [...root.querySelectorAll<SVGGElement>('.word [data-slat]')];
   const resize = () => { w = innerWidth; h = stage.clientHeight; edge = w < 760 ? 16 : 24; mark = Math.min(w - edge * 2, h * .56) * .575; wordH = Math.min(260, Math.max(88, h * .165)); panel = 0; const t = upright.matches; if (t !== tall) { tall = t; slats(); rows.splice(0, rows.length, ...root.querySelectorAll<SVGGElement>('.word [data-slat]')); arrange(); } resized(); };
-  const room = () => tall ? { l: 12, r: w - 12, t: 122, b: h - mark - edge - 118 } : { l: Math.max(w * .3, 400), r: w - Math.max(210, w * .15), t: 84, b: h - wordH - edge - 22 };
+  const room = () => tall ? { l: 12, r: w - 12, t: 122, b: h - mark - edge - 128 } : { l: Math.max(w * .3, 400), r: w - Math.max(210, w * .15), t: 84, b: h - wordH - edge - 44 };
   /** The largest size at which every corner of every sheet, seen in perspective, stays inside the room. */
   let pose = { t: 0, r: 0, g: 0, s: 1, x: 0, y: 0 };
   const fit = () => {
@@ -100,6 +100,7 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
     }
     pose = { t, r, g, s: s * .97, x, y };
   };
+  stack.style.visibility = 'hidden'; // until the first frame has put it in its place
   resized = fit; addEventListener('resize', resize, listen); resize();
 
   // Thin lines from each sheet to its name, as in an assembly drawing.
@@ -133,6 +134,7 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
     tilt = mix(o.t, still ? 0 : g.t) * amount - y * mix(8, 5) * (1 - flat * .6); scale = lerp(rest.s, mix(o.s, g.s), amount);
     const turn = mix(o.r, lean * 9) * amount - x * mix(10, 2) * amount, yaw = x * lerp(mix(5, 9), 5, flat), gap = mix(o.g, g.g) * amount;
     const px = lerp(rest.x, mix(o.x, g.x - ax * g.s), amount), py = lerp(rest.y, mix(o.y, g.y - ay * g.s), amount);
+    stack.style.visibility = '';
     if (mode === 'open') back.style.transform = `translate3d(${(-x * 16).toFixed(1)}px,${(-y * 10).toFixed(1)}px,0)`;
     stack.style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) scale(${scale.toFixed(4)}) rotateX(${tilt.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg) rotateZ(${turn.toFixed(3)}deg)`;
     const opened = clamp(gap / 70); stack.style.setProperty('--open', opened.toFixed(3)); stack.style.setProperty('--drop', `${(-gap + 2).toFixed(1)}px`); stack.style.setProperty('--shade', (opened * (1 - fly)).toFixed(3));

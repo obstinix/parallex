@@ -228,9 +228,9 @@ test('no header is ever cut off, and the opening keeps clear of the title', asyn
   for (const [width, height] of [[1366, 641], [1536, 730], [1920, 940], [1280, 600]] as const) {
     await page.setViewportSize({ width, height });
     for (const path of ['/library/', '/studio/', '/docs/']) { await page.goto(path); const box = await page.locator('header nav a').first().boundingBox(); expect(box!.y, `${path} at ${width}`).toBeGreaterThan(8); }
-    await page.goto('/'); await page.waitForTimeout(2900);
-    const gap = await page.evaluate(() => { const low = Math.max(...[...document.querySelectorAll('.stack .piece, .stack .slab')].map((e) => e.getBoundingClientRect().bottom)); return document.querySelector('.word svg')!.getBoundingClientRect().top - low; });
-    expect(gap, `space between the stack and the title at ${width} by ${height}`).toBeGreaterThan(0);
+    await page.goto('/'); await expect(page.locator('.stack')).toBeVisible(); await page.waitForTimeout(2900);
+    const gap = () => page.evaluate(() => { const low = Math.max(...[...document.querySelectorAll('.stack .piece, .stack .slab')].map((e) => e.getBoundingClientRect().bottom)); return document.querySelector('.word svg')!.getBoundingClientRect().top - low; });
+    await expect.poll(gap, { message: `space between the stack and the title at ${width} by ${height}` }).toBeGreaterThan(0);
   }
 });
 
