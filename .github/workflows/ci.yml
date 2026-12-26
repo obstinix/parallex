@@ -18,10 +18,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run build
-        env: { BASE_PATH: /parallex/ }
+      # The site lives on Vercel. GitHub Pages only forwards the old addresses to it.
+      - run: node scripts/forward.ts forward
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
-        with: { path: dist }
+        with: { path: forward }
   components:
     runs-on: ubuntu-latest
     timeout-minutes: 15

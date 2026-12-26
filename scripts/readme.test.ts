@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { page, PALETTES, react, DEFAULT_LOOK, TOOL_NOTES, TYPES } from '../src/core.ts';
+import { addresses, HOME, leaf } from './forward.ts';
 import { gallery, groups } from './gallery.ts';
 import { library } from './library.ts';
 
@@ -38,4 +39,9 @@ test('the look, the files and the tools in the README are the real ones', () => 
 test('canvas and shader pieces stop off screen, and shaders have a fallback', () => {
   for (const c of library) { if (!/getContext\(/.test(c.js) || !/requestAnimationFrame/.test(c.js)) continue; const loops = /= \(now\) => \{ draw\(now\); frame = requestAnimationFrame|requestAnimationFrame\((loop|step)\)/.test(c.js); if (loops) assert.match(c.js, /IntersectionObserver|frame = [^;]*\? requestAnimationFrame|if \(t < 1\) frame = requestAnimationFrame/, c.id); if (/webgl/.test(c.js)) assert.match(c.js, /if \(!gl/, c.id); }
   assert.ok(page(library[0]!, DEFAULT_LOOK));
+});
+
+test('every old address leads to the same place on the new site', () => {
+  assert.ok(library.every((c) => addresses.includes(`/c/${c.id}/`)) && addresses.includes('/c/decoder/')); assert.ok(leaf('/c/globe/').includes(`location.replace('${HOME}/c/globe/' + location.search + location.hash)`));
+  const go = leaf('/', true).match(/replace\((\/\^.*?\/), ''\)/)![1]!; assert.equal('/parallex/library/'.replace(new RegExp(go.slice(1, -1)), ''), '/library/');
 });

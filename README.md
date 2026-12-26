@@ -2,11 +2,11 @@
 
 <p align="center"><b>326 interface components and visual effects you can see, change, copy and rebuild.</b><br>Plain HTML, CSS and JavaScript. One file each. No dependencies.</p>
 
-<p align="center"><a href="#gallery">Gallery</a> | <a href="#quick-start">Quick start</a> | <a href="#the-look">Theming</a> | <a href="#add-a-component">Add a component</a> | <a href="#limits">Limits</a> | <a href="LICENSE">MIT licence</a></p>
+<p align="center"><a href="https://parallex-v3.vercel.app"><b>Open the site</b></a> | <a href="#gallery">Gallery</a> | <a href="#quick-start">Quick start</a> | <a href="#the-look">Theming</a> | <a href="#add-a-component">Add a component</a> | <a href="#limits">Limits</a> | <a href="LICENSE">MIT licence</a></p>
 
 Every interface is a stack: a background, cards, type, buttons and motion. Parallex takes one apart in front of you, shows the real code of each layer, and puts it back together as another page you can copy.
 
-<img src="assets/readme/opening.webp" width="100%" alt="The opening: a page comes apart, the camera flies through its five layers, and they land as a new page">
+<img src="assets/readme/opening.webp" width="100%" alt="The opening: a page stands in five plates, is turned, a plate is opened and used, and the plates close into a new page">
 
 The picture above is a recording of the site, not a mock-up. The record, the ticket, the headline, the button and the landscape are components from [`library/`](library), running live.
 
@@ -68,8 +68,8 @@ Every class starts with `px-` and the name of the component, so the styles stay 
 
 | Part | What it does |
 |---|---|
-| Opening | Pulls a real page into five layers, each on its own sheet with a line to its name. The stack is measured in perspective, so it keeps clear of the title in every window. You can tilt it, lift and drag its layers, and scroll through them. Each chapter has the component's own code and a control that changes it. |
-| Home | Under the opening: three pieces to start with, a shelf for every group with a live piece from it, a file you can change and copy on the spot, and one piece in eight palettes. |
+| Opening | A real page as five solid plates in a row. Drag to turn it, point at a plate to part the others, press one to open it. An opened plate faces you, everything on it works, and its panel has the code and a control that changes it. A slider or the scroll pushes the plates together into a page you can copy. |
+| Home | Under the opening: six live pieces, a bench where you change a piece and take it as a file, as React or as a prompt, one piece in eight palettes, and an index of every kind. |
 | Library | A wall of live posters. Pointing at one lifts it from the page and offers its code. Pieces play while they are in view and follow your pointer. Search, filter by group or effect, and save pieces in your browser. |
 | Find | <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>⌘</kbd> <kbd>K</kbd> opens a search from any page. |
 | Component page | A large live stage. Moving a control marks the line of code it changes. Arrow keys turn to the next piece. |
@@ -317,7 +317,7 @@ sequenceDiagram
   Code-->>You: the line --notch:22px is marked
 ```
 
-The opening uses the same files. It mounts the components inside one shared 3D space and only moves the layers they sit on.
+The opening uses the same files. It mounts the components inside one shared 3D space and only moves the plates they stand on. Opening a plate undoes the turn of the row, so it ends up facing you.
 
 ```mermaid
 flowchart TB
@@ -445,6 +445,7 @@ npm run dev
 | `npm test` | Tests the library's rules, the site, the React versions and the complex components |
 | `node scripts/sheet.ts out.png globe tilt-card` | Draws a contact sheet of the components you name |
 | `node scripts/gallery.ts pictures` | Draws the pictures and writes the lists on this page |
+| `node scripts/forward.ts folder` | Writes the pages that lead from the old address to the new one |
 | `node scripts/icons.ts` | Draws the PNG icons from the logo |
 
 The commands that open a browser need Playwright's Chromium once: `npx playwright install chromium`. To use an installed Chrome instead, set `PW_CHANNEL=chrome`.
@@ -462,7 +463,7 @@ parallex/
 │   ├── main.tsx           addresses, header, footer
 │   ├── home.tsx           the opening page
 │   ├── floors.tsx         the home page under the opening
-│   ├── scene.ts           the camera and layers of the opening
+│   ├── scene.ts           the plates of the opening, and the hands that move them
 │   ├── page.ts            the page that is pulled apart, and its copyable file
 │   ├── mount.ts           runs a component inside the page itself
 │   ├── library.tsx        the wall, search and filters
@@ -502,7 +503,7 @@ flowchart LR
 
 - the rules of the library, such as contrast, unique names and code that is not a near copy of another component;
 - every React version: it mounts in strict mode, runs, unmounts, and must stop drawing;
-- the site: search, filters, saving, the finder, old links, the Studio, the exports, the docs, and the opening at desktop and phone width;
+- the site: search, filters, saving, the finder, old links, the Studio, the exports, the docs, and the opening at desktop and phone width: turned, fanned, opened, used, closed and copied;
 - the layout: no header is cut off, no page is wider than a small phone, and the opening keeps clear of the title in four laptop windows;
 - the page the opening gives away, opened by itself.
 
@@ -534,8 +535,8 @@ The Studio is larger because it shows every typeface at once. Previews on the wa
 
 The build is a folder of static files. There is no server, database or account.
 
-- **GitHub Pages:** the [workflow](.github/workflows/ci.yml) publishes `main` after both sets of checks pass.
-- **Vercel:** [`vercel.json`](vercel.json) holds the settings. Import the repository and deploy.
+- **Vercel:** the site lives at [parallex-v3.vercel.app](https://parallex-v3.vercel.app). [`vercel.json`](vercel.json) holds the settings. For your own copy, import the repository and deploy.
+- **GitHub Pages:** only forwards the old addresses. [`scripts/forward.ts`](scripts/forward.ts) writes one page for each, and the [workflow](.github/workflows/ci.yml) publishes them after the checks pass.
 - **A folder on another host:** build with `BASE_PATH=/your-folder/`.
 
 Set `SITE_URL` to your address when you build, so that the sitemap is right. On Vercel it is found automatically.
