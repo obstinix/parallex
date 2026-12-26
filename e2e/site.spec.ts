@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { library } from '../scripts/library';
 
 const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
 async function check(page: Page) {
@@ -23,9 +24,9 @@ test('search, categories and the empty state', async ({ page }) => {
   await page.getByRole('button', { name: /^Filter/ }).click();
   await page.getByRole('button', { name: /^3D \d/ }).click();
   await expect(page).toHaveURL(/in=three-d/);
-  await expect(page.getByRole('status')).toHaveText('7 components');
+  await expect(page.getByRole('status')).toHaveText(`${library.filter((c) => c.category === 'three-d').length} components`);
   await page.reload();
-  await expect(page.getByRole('status')).toHaveText('7 components');
+  await expect(page.getByRole('status')).toHaveText(`${library.filter((c) => c.category === 'three-d').length} components`);
   await check(page);
 });
 

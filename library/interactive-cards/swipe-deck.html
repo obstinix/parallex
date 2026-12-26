@@ -3,6 +3,8 @@
   "name": "Swipe deck",
   "purpose": "Sorts a pile of suggestions into yes and no",
   "how": "Drag the top card, press the buttons, or use the left and right arrows. The card follows the finger and leaves only when it has gone far enough. Undo brings it back.",
+  "signature": true,
+  "notes": "The buttons and the left and right arrow keys do the same as a swipe, every decision is announced, and Undo brings the last card back.",
   "tags": [
     "swipe",
     "gesture",
@@ -15,8 +17,12 @@
 -->
 <style>
 .px-swipe-deck{display:grid;gap:18px;justify-items:center;width:min(330px,90vw);font-family:var(--body);color:var(--text)}
-.px-swipe-deck .pile{position:relative;width:100%;height:300px;list-style:none;margin:0;padding:0}
-.px-swipe-deck li{position:absolute;inset:0;display:grid;align-content:end;padding:24px;border:1px solid var(--line);border-radius:calc(var(--radius)*2);background:var(--surface);touch-action:pan-y;user-select:none;cursor:grab;transition:transform calc(.3s*var(--t)),opacity calc(.3s*var(--t))}
+.px-swipe-deck .pile{position:relative;width:100%;height:380px;list-style:none;margin:0;padding:0}
+.px-swipe-deck li{position:absolute;inset:0;display:grid;align-content:end;padding:22px;--px-g:var(--surface);color:var(--text);border-radius:calc(var(--radius)*2);background:var(--surface);touch-action:pan-y;user-select:none;cursor:grab;transition:transform calc(.3s*var(--t)),opacity calc(.3s*var(--t))}
+.px-swipe-deck li.c0{--px-g:var(--accent);background:var(--accent);color:var(--on-accent)}
+.px-swipe-deck li.c2{--px-g:var(--text);background:var(--text);color:var(--bg)}
+.px-swipe-deck li svg{position:absolute;left:6%;top:18px;width:88%}
+.px-swipe-deck li p{color:inherit}
 .px-swipe-deck li.held{transition:none;cursor:grabbing}
 .px-swipe-deck li:nth-last-child(2){transform:translateY(9px) scale(.96)}
 .px-swipe-deck li:nth-last-child(n+3){transform:translateY(18px) scale(.92)}
@@ -30,12 +36,18 @@
 <div class="px-swipe-deck"><ul class="pile" aria-label="Suggestions"></ul><p role="status">Would you cook this?</p><div class="tools"><button type="button">No</button><button type="button" disabled>Undo</button><button type="button">Yes</button></div></div>
 <script>
 document.querySelectorAll('.px-swipe-deck').forEach((root) => {
-  const dishes = [['Leek tart', 'One hour, mostly waiting'], ['Peanut noodles', 'Fifteen minutes, one pan'], ['Bean stew', 'Better the next day'], ['Beetroot curry', 'Stains everything, worth it']];
+  const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+  const dishes = [ // name, note and any picture
+    ['Leek tart', 'One hour, mostly waiting', `<circle cx="150" cy="110" r="92"/><circle cx="150" cy="110" r="78" fill="var(--px-g)"/>` + many(9, (i) => { const x = [150, 104, 196, 126, 174, 104, 196, 126, 174][i], y = [110, 92, 92, 58, 58, 134, 134, 164, 164][i]; return `<circle cx="${x}" cy="${y}" r="18"/><circle cx="${x}" cy="${y}" r="11" fill="var(--px-g)"/><circle cx="${x}" cy="${y}" r="5"/>`; })],
+    ['Peanut noodles', 'Fifteen minutes, one pan', `<path d="M50 112h200q0 84-100 84T50 112z"/>` + many(7, (i) => `<path d="M${66 + i * 24} 112q-10-36 12-44t16 44" fill="none" stroke="currentColor" stroke-width="7"/>`) + `<path d="M176 10 150 108M204 14 166 108" stroke="currentColor" stroke-width="7"/><path d="M78 140h144" stroke="var(--px-g)" stroke-width="6" stroke-dasharray="14 10"/>`],
+    ['Bean stew', 'Better the next day', `<path d="M56 80h188v86q0 34-34 34H90q-34 0-34-34zM40 92h16v30H40zM244 92h16v30h-16z"/><path d="M50 60h200v13H50zM136 44h28v16h-28z"/>` + many(8, (i) => `<ellipse cx="${88 + i % 4 * 42}" cy="${118 + (i >> 2) * 40}" rx="14" ry="9" fill="var(--px-g)" transform="rotate(${i * 40} ${88 + i % 4 * 42} ${118 + (i >> 2) * 40})"/>`)],
+    ['Beetroot curry', 'Stains everything, worth it', `<path d="M150 74c62 0 76 44 58 80-16 32-46 34-58 62-12-28-42-30-58-62-18-36-4-80 58-80z"/><path d="M146 78Q120 30 84 22M150 78V8M154 78Q180 30 216 22" fill="none" stroke="currentColor" stroke-width="8"/><path d="M104 122q46 20 92 0M116 152q34 14 68 0" fill="none" stroke="var(--px-g)" stroke-width="5"/>`],
+  ];
   const pile = root.querySelector('.pile'), status = root.querySelector('[role=status]'), [no, undo, yes] = root.querySelectorAll('button'), gone = []; let held;
-  const make = ([name, note]) => { const li = document.createElement('li'), h = document.createElement('h3'), p = document.createElement('p'); h.textContent = name; p.textContent = note; li.append(h, p); return li; };
+  const make = ([name, note, art], i) => { const li = document.createElement('li'), h = document.createElement('h3'), p = document.createElement('p'); h.textContent = name; p.textContent = note; li.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 300 220" fill="currentColor" aria-hidden="true">${art}</svg>`); li.className = `c${i % 3}`; li.append(h, p); return li; };
   pile.append(...dishes.map(make).reverse());
   const refresh = () => { undo.disabled = !gone.length; yes.disabled = no.disabled = !pile.children.length; };
-  const leave = (like) => { const card = pile.lastElementChild; if (!card) return; gone.push(card); card.style.transform = `translateX(${like ? 130 : -130}%) rotate(${like ? 14 : -14}deg)`; card.style.opacity = 0; status.textContent = `${card.firstChild.textContent}: ${like ? 'yes' : 'no'}${pile.children.length === 1 ? '. That was the last one' : ''}`; setTimeout(() => { card.remove(); refresh(); }, 220); };
+  const leave = (like) => { const card = pile.lastElementChild; if (!card) return; gone.push(card); card.style.transform = `translateX(${like ? 130 : -130}%) rotate(${like ? 14 : -14}deg)`; card.style.opacity = 0; status.textContent = `${card.querySelector('h3').textContent}: ${like ? 'yes' : 'no'}${pile.children.length === 1 ? '. That was the last one' : ''}`; setTimeout(() => { card.remove(); refresh(); }, 220); };
   yes.onclick = () => leave(true); no.onclick = () => leave(false);
   undo.onclick = () => { const card = gone.pop(); pile.append(card); card.offsetWidth; card.style.cssText = ''; status.textContent = 'Brought back'; refresh(); };
   pile.onpointerdown = (e) => { const card = pile.lastElementChild; if (!card?.contains(e.target)) return; held = { card, x: e.clientX, dx: 0 }; card.classList.add('held'); card.setPointerCapture(e.pointerId); };

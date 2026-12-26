@@ -38,6 +38,8 @@ test('copied parts define every variable they use', () => {
   for (const c of library) { const p = parts(c, DEFAULT_LOOK), all = p.css + p.html + p.js; for (const [, name] of all.matchAll(/var\((--[\w-]+)\)/g)) assert.ok(new RegExp(`${name}['"]?\\s*[:,]`).test(all), `${c.id} uses ${name} without defining it`); }
 });
 
+test('no component builds a variable name while it runs, because the copied code could not know it', () => { for (const c of library) assert.doesNotMatch(c.css + c.html + c.js, /var\(--\$\{|`--\$\{/, c.id); });
+
 test('a whole page contains no request to another place', () => { for (const c of library) assert.doesNotMatch(page(c, DEFAULT_LOOK).replaceAll('http://www.w3.org/', ''), /(?:src|href)="https?:|url\(['"]?https?:|import\(/, c.id); });
 
 test('prompts differ by tool and stay true to the component', () => {

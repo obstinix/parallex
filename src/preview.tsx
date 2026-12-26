@@ -52,7 +52,8 @@ export function Poster({ entry, n = 0 }: { entry: Entry; n?: number }) {
     if (stage.act === 'scroll') { let f = 0; const born = performance.now(), loop = (t: number) => { f = requestAnimationFrame(loop); const w = frame.current?.contentWindow, d = frame.current?.contentDocument?.documentElement; if (w && d) w.scrollTo(0, (d.scrollHeight - w.innerHeight) * (.5 - .5 * Math.cos((t - born) / 5200))); }; f = requestAnimationFrame(loop); return () => cancelAnimationFrame(f); }
     let k = 0; const beat = setInterval(() => {
       const d = frame.current?.contentDocument, el = d?.querySelectorAll<HTMLElement>(stage.press!); if (!el?.length || document.hidden) return; k++;
-      if (stage.act === 'key') el[0]!.dispatchEvent(new (d!.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: k % 9 ? 'ArrowRight' : 'Home', bubbles: true }));
+      if (stage.act === 'hover') el[k % el.length]!.dispatchEvent(new (d!.defaultView as unknown as typeof globalThis).PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }));
+      else if (stage.act === 'key') el[0]!.dispatchEvent(new (d!.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: k % 9 ? 'ArrowRight' : 'Home', bubbles: true }));
       else el[k % el.length]!.dispatchEvent(new (d!.defaultView as unknown as typeof globalThis).PointerEvent('pointerdown', { bubbles: true })), el[k % el.length]!.dispatchEvent(new (d!.defaultView as unknown as typeof globalThis).PointerEvent('pointerup', { bubbles: true })), el[k % el.length]!.click();
     }, 1700);
     return () => clearInterval(beat);

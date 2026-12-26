@@ -14,9 +14,9 @@
 -->
 <style>
 .px-growing-card button{border:0;font:600 16px var(--body);cursor:pointer}
-.px-growing-card .small{display:grid;gap:14px;width:min(270px,86vw);padding:0 0 18px;border:1px solid var(--line);border-radius:calc(var(--radius) + 4px);background:var(--surface);color:var(--text);text-align:left;overflow:hidden}
+.px-growing-card .small{display:grid;gap:14px;width:min(300px,86vw);padding:0 0 18px;border:1px solid var(--line);border-radius:calc(var(--radius) + 4px);background:var(--surface);color:var(--text);text-align:left;overflow:hidden}
 .px-growing-card svg{display:block;width:100%;background:var(--accent)}
-.px-growing-card .small span{padding:0 18px;font:700 23px/1.1 var(--display)}
+.px-growing-card .small span{padding:0 18px;font:800 27px/1.02 var(--display)}
 .px-growing-card dialog{width:min(580px,calc(100vw - 28px));padding:0;border:0;border-radius:calc(var(--radius) + 4px);background:var(--surface);color:var(--text);font:17px/1.65 var(--body)}
 .px-growing-card dialog::backdrop{background:#0009}
 .px-growing-card dialog div{padding:24px}
@@ -24,8 +24,8 @@
 .px-growing-card dialog button{min-height:46px;padding:0 20px;border-radius:var(--radius);background:var(--accent);color:var(--on-accent)}
 </style>
 <div class="px-growing-card">
-  <button type="button" class="small" aria-haspopup="dialog"><svg viewBox="0 0 270 150" aria-hidden="true"><path d="M0 150 90 46l52 62 40-46 88 88z" fill="var(--on-accent)"/></svg><span>Two nights in the high hut</span></button>
-  <dialog aria-labelledby="px-grow-title"><svg viewBox="0 0 270 110" aria-hidden="true"><path d="M0 110 90 16l52 58 40-42 88 78z" fill="var(--on-accent)"/></svg><div><h3 id="px-grow-title">Two nights in the high hut</h3><p>The path leaves the last farm behind after an hour. From there it is four more to the hut, with one spring on the way, so carry water.</p><p>The warden cooks one dish each evening and everyone eats it together. Bring earplugs.</p><button type="button">Close</button></div></dialog>
+  <button type="button" class="small" aria-haspopup="dialog"><svg viewBox="0 0 270 190" aria-hidden="true"><path d="M0 190 64 98l34 34 58-74 114 132z" fill="var(--on-accent)"/><path d="M156 58l-22 28 12 6 10-8 12 12 14-4z" fill="var(--accent)"/><circle cx="222" cy="34" r="16" fill="var(--on-accent)"/><path d="M30 190v-34l26-20 26 20v34z" fill="var(--accent)"/><path d="M24 160l32-25 32 25" fill="none" stroke="var(--on-accent)" stroke-width="5"/><path d="M48 160h16v16H48z" fill="var(--on-accent)"/></svg><span>Two nights in the high hut</span></button>
+  <dialog aria-labelledby="px-grow-title"><svg viewBox="0 0 270 150" aria-hidden="true"><path d="M0 150 64 62l34 34 58-74 114 130z" fill="var(--on-accent)"/><path d="M156 22l-22 28 12 6 10-8 12 12 14-4z" fill="var(--accent)"/><circle cx="222" cy="34" r="16" fill="var(--on-accent)"/><path d="M30 150v-34l26-20 26 20v34z" fill="var(--accent)"/><path d="M24 120l32-25 32 25" fill="none" stroke="var(--on-accent)" stroke-width="5"/><path d="M48 120h16v16H48z" fill="var(--on-accent)"/></svg><div><h3 id="px-grow-title">Two nights in the high hut</h3><p>The path leaves the last farm behind after an hour. From there it is four more to the hut, with one spring on the way, so carry water.</p><p>The warden cooks one dish each evening and everyone eats it together. Bring earplugs.</p><button type="button">Close</button></div></dialog>
 </div>
 <script>
 document.querySelectorAll('.px-growing-card').forEach((root) => {
