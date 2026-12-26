@@ -231,3 +231,19 @@ test('the docs menu follows the reader on a phone, down to the last part', async
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await expect(now).toHaveText('Licences'); await expect(now).toBeInViewport({ ratio: 1 });
 });
+
+test('on a phone the longest names leave room for both arrows', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/c/halftone/');
+  await expect(page.getByRole('link', { name: /^Next:/ })).toBeInViewport({ ratio: 1 });
+  // Every name is set into the same heading, which is much quicker than opening 126 pages.
+  const wide = await page.getByRole('heading', { level: 1 }).evaluate((h, names) => names.filter((name) => { h.textContent = name; h.style.setProperty('--n', String(Math.max(...name.split(' ').map((w) => w.length)))); return h.scrollWidth - h.clientWidth > 1 || document.querySelector('.name nav')!.getBoundingClientRect().right > innerWidth; }), library.map((c) => c.name));
+  expect(wide).toEqual([]);
+});
+
+test('an upright tablet gets the upright page', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 }); await page.goto('/');
+  await expect(page.locator('.stack.tall')).toBeAttached();
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await expect(page.locator('.stack:not(.tall)')).toBeAttached();
+});

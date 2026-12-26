@@ -32,7 +32,8 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
   if (!document.getElementById('css-frame')) { const s = document.createElement('style'); s.id = 'css-frame'; s.textContent = FRAME.replace(/^(\.px)/gm, '.stack $1'); document.head.append(s); }
 
   // The phone gets its own portrait page. It is not the desktop one made small.
-  let tall = innerWidth < 760, size: readonly [number, number] = tall ? NARROW : WIDE;
+  const upright = matchMedia('(max-width: 759px), (max-width: 1100px) and (orientation: portrait)');
+  let tall = upright.matches, size: readonly [number, number] = tall ? NARROW : WIDE;
   const slats = () => {
     const rows = tall ? ['PARA', 'LLEX'] : ['PARALLEX'], front = rows.length - 1;
     $('.word.back').innerHTML = wordmark(rows, (r, s) => !(r === front && s === 2)); $('.word.front').innerHTML = wordmark(rows, (r, s) => r === front && s === 2);
@@ -76,9 +77,10 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
   });
 
   // --- Camera.
+  let edge = 16, mark = 206, panel = 0;
   let p = -1, w = innerWidth, h = innerHeight, last = 0, frame = 0, scale = 1, tilt = 0, chapter = -2, landed = false;
   const born = performance.now(), rows = [...root.querySelectorAll<SVGGElement>('.word [data-slat]')];
-  const resize = () => { w = innerWidth; h = stage.clientHeight; const t = w < 760; if (t !== tall) { tall = t; slats(); rows.splice(0, rows.length, ...root.querySelectorAll<SVGGElement>('.word [data-slat]')); arrange(); } };
+  const resize = () => { w = innerWidth; h = stage.clientHeight; edge = w < 760 ? 16 : 24; mark = Math.min(w - edge * 2, h * .56) * .575; panel = 0; const t = upright.matches; if (t !== tall) { tall = t; slats(); rows.splice(0, rows.length, ...root.querySelectorAll<SVGGElement>('.word [data-slat]')); arrange(); } };
   addEventListener('resize', resize, listen); resize();
 
   const tick = (now: number) => {
@@ -91,20 +93,21 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
     const fly = between(p, START * .35, START * 1.5) * (1 - between(p, END - .05, END + .05)), flat = between(p, END - .02, END + .08);
     const along = clamp((p - START) / (END - START)) * CHAPTERS.length, i = Math.min(CHAPTERS.length - 1, Math.floor(along)), f = i + (i < CHAPTERS.length - 1 ? ease((along - i - .62) / .38) : 0);
     const next = p < START * .8 ? -1 : p > END ? CHAPTERS.length : Math.min(CHAPTERS.length - 1, Math.round(f));
-    if (next !== chapter) { if (chapter > -2) click(.7 + next * .12); chapter = next; on.chapter(next); stage.dataset.at = next < 0 ? 'open' : next < CHAPTERS.length ? 'fly' : 'done'; mode = next < 0 ? 'open' : next < CHAPTERS.length ? 'fly' : 'done'; }
+    if (next !== chapter) { if (chapter > -2) click(.7 + next * .12); chapter = next; panel = 0; on.chapter(next); stage.dataset.at = next < 0 ? 'open' : next < CHAPTERS.length ? 'fly' : 'done'; mode = next < 0 ? 'open' : next < CHAPTERS.length ? 'fly' : 'done'; }
     const done = p > END + .045; if (done !== landed) { landed = done; on.landed(done); }
     if (night !== p > END + .015) turnTo(p > END + .015);
 
     // Open: seen from above at an angle. Fly: almost face on, far apart. Done: flat.
-    const fit = tall ? Math.min(w / 390, (h - 380) / 464) : Math.min(w / 1440, h / 900), focus = 4 - f, lean = still ? 0 : Math.sin(f * 1.7 + .6);
-    const o = tall ? { t: 54, r: -20, g: 112, s: .63, x: 4, y: -122 } : { t: 57, r: -38, g: 126, s: .8, x: 0, y: -96 };
-    const g = tall ? { t: 14, r: 0, g: 560, s: .8, x: 0, y: -186 } : { t: 18, r: 0, g: 720, s: .8, x: 284, y: 4 };
-    const e = tall ? { s: .66, x: 0, y: -26 } : { s: .78, x: 86, y: -88 };
+    const fit = tall ? Math.min(w / 390, (h - 174 - mark) / 464) : Math.min(w / 1440, h / 900), focus = 4 - f, lean = still ? 0 : Math.sin(f * 1.7 + .6);
+    if (tall && !panel) panel = root.querySelector<HTMLElement>('.chapter.on')?.offsetHeight ?? 390;
+    const o = tall ? { t: 54, r: -20, g: 112, s: .63, x: 4, y: -(edge + mark + 22) / 2 } : { t: 57, r: -38, g: 126, s: .8, x: 0, y: -96 };
+    const g = tall ? { t: 14, r: 0, g: 560, s: .8, x: 0, y: -(panel - 20) / 2 } : { t: 18, r: 0, g: 720, s: .8, x: 284, y: 4 };
+    const e = tall ? { s: .66, x: 0, y: -(edge + mark - 170) / 2 } : { s: .78, x: 86, y: -88 };
     const spots = tall ? AIM.tall : AIM.wide, j = Math.min(CHAPTERS.length - 1, i + 1), near = tall ? .9 : .82, ax = lerp(spots[i]![0], spots[j]![0], f - i) * fly * near, ay = lerp(spots[i]![1], spots[j]![1], f - i) * fly * near;
     const amount = intro * (1 - flat), mix = (a: number, b: number) => lerp(a, b, fly);
     tilt = mix(o.t, still ? 0 : g.t) * amount - y * mix(6, 5) * (1 - flat * .6); scale = lerp(e.s, mix(o.s, g.s), amount) * fit;
     const turn = mix(o.r, lean * 9) * amount - x * mix(8, 2) * amount, yaw = x * lerp(mix(4, 9), 5, flat), gap = mix(o.g, g.g) * amount;
-    stack.style.transform = `translate3d(${((lerp(e.x * flat, mix(o.x, g.x), amount) - ax * g.s * amount) * fit).toFixed(1)}px,${((lerp(e.y, mix(o.y, g.y), amount) - ay * g.s * amount) * (tall ? Math.min(1, h / 844) : fit)).toFixed(1)}px,0) scale(${scale.toFixed(4)}) rotateX(${tilt.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg) rotateZ(${turn.toFixed(3)}deg)`;
+    stack.style.transform = `translate3d(${((lerp(e.x * flat, mix(o.x, g.x), amount) - ax * g.s * amount) * fit).toFixed(1)}px,${(tall ? lerp(e.y, mix(o.y, g.y), amount) - ay * g.s * amount * fit : (lerp(e.y, mix(o.y, g.y), amount) - ay * g.s * amount) * fit).toFixed(1)}px,0) scale(${scale.toFixed(4)}) rotateX(${tilt.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg) rotateZ(${turn.toFixed(3)}deg)`;
     const opened = clamp(gap / 70); stack.style.setProperty('--open', opened.toFixed(3)); stack.style.setProperty('--drop', `${(-gap + 2).toFixed(1)}px`); stack.style.setProperty('--shade', (opened * (1 - fly)).toFixed(3));
     layers.forEach((el, n) => {
       const q = pull[n]!; if (mode !== 'open') q.goal = 0; const want = q.goal + (chosen === n && mode === 'open' ? 64 : 0);

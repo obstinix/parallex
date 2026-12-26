@@ -159,7 +159,8 @@ input[type='search']:focus-visible { outline: 0; box-shadow: 0 3px 0 var(--key);
 .room iframe { display: block; width: 100%; height: 100%; border: 0; }
 .show .tools { display: flex; justify-content: space-between; align-items: center; padding: .4rem 1rem; background: #fff; color: #000; }
 .name { display: flex; justify-content: space-between; align-items: end; gap: 2rem; padding: 1.5rem var(--edge) 2.5rem; }
-.name nav { display: flex; gap: .5rem; }
+.name h1 { min-width: 0; }
+.name nav { display: flex; flex: none; gap: .5rem; }
 .name nav a { display: grid; place-items: center; width: 60px; height: 60px; background: #000; transition: background .16s ease, transform .16s var(--out); }
 .name nav a:active { transform: scale(.96); }
 .name nav svg { width: 26px; fill: none; stroke: #fff; stroke-width: 2; }
@@ -328,12 +329,31 @@ header .find svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 
   main.docs th, .docs td { padding-right: .5rem; }
   main.docs td i { width: 16px; height: 16px; margin-right: .3rem; }
   main.docs thead th:nth-child(n), .docs th code { font-size: .74rem; }
+@keyframes arrive { from { opacity: 0; } }
+.say p, .end p { font-size: 1.35rem; }
+  .trio, .related .trio { grid-template-columns: minmax(0, 1fr); }
+  .trio .tile, .trio .tile:first-child .poster { --h: 22rem; }
+  .door a { grid-template-columns: auto 1fr; }
+  .door i { grid-column: 1 / -1; }
+  .choices { justify-content: space-between; padding: 0; }
+  .wall { grid-template-columns: 1fr 1fr; grid-auto-rows: 62px; }
+  .wall .tile { grid-column: span 2; grid-row: span var(--rows); }
+  .room { height: 62vh; }
+  .name { gap: 1rem; padding-bottom: 1.75rem; }
+  .detail > .name { display: grid; }
+  .detail > .name h1 { font-size: min(2.7rem, calc((100vw - 32px) / var(--n) / 1.02)); } /* the longest word always fits */
+  .detail > .name nav { display: grid; grid-template-columns: 1fr 1fr; }
+  .name nav a { width: 100%; height: 48px; }
+  .finder li { grid-template-columns: 1fr; gap: 0; }
+}
+/* The opening, upright: phones, and tablets held that way. src/scene.ts asks the same question. */
+@media (max-width: 759px), (max-width: 1100px) and (orientation: portrait) {
+  .stage { --mark: min(100vw - var(--edge) * 2, 56vh); }
+  .word svg { width: var(--mark); }
   .track { height: 760vh; }
   .say, .end { top: 66px; }
   .say { animation: arrive .5s var(--out) 1.1s backwards; }
-@keyframes arrive { from { opacity: 0; } }
-.say p, .end p { font-size: 1.35rem; }
-  .pick { left: var(--edge); top: auto; bottom: calc(var(--edge) + (100vw - var(--edge) * 2) * .575 + 14px); gap: .5rem; justify-items: stretch; background: var(--key); }
+  .pick { left: var(--edge); top: auto; bottom: calc(var(--edge) + var(--mark) * .575 + 14px); gap: .5rem; justify-items: stretch; background: var(--key); }
   .pick ul { display: flex; justify-content: space-between; }
   .pick li button { min-height: 40px; padding: 0; font-size: .95rem; letter-spacing: -.01em; }
   .take { grid-template-columns: 1fr auto; align-items: center; justify-items: start; text-align: left; }
@@ -347,16 +367,5 @@ header .find svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 
   .chapter p { font-size: 1rem; }
   .chapter pre { padding: .7rem .9rem; font-size: .68rem; line-height: 1.55; }
   .chapter code span:nth-child(n+4) { display: none; }
-  .trio, .related .trio { grid-template-columns: minmax(0, 1fr); }
-  .trio .tile, .trio .tile:first-child .poster { --h: 22rem; }
-  .door a { grid-template-columns: auto 1fr; }
-  .door i { grid-column: 1 / -1; }
-  .choices { justify-content: space-between; padding: 0; }
-  .wall { grid-template-columns: 1fr 1fr; grid-auto-rows: 62px; }
-  .wall .tile { grid-column: span 2; grid-row: span var(--rows); }
-  .room { height: 62vh; }
-  .name { padding-bottom: 1.75rem; }
-  .name nav a { width: 48px; height: 48px; }
-  .finder li { grid-template-columns: 1fr; gap: 0; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01ms !important; } .open, .end, .chapter, .chapter.on { transform: none; transition: opacity .2s ease !important; } }
