@@ -1,0 +1,52 @@
+@import '@fontsource-variable/anybody/standard.css';
+@import '@fontsource-variable/schibsted-grotesk/index.css';
+@import '@fontsource-variable/martian-mono/standard.css';
+@import './base.css';
+:root{--key:#00b140;--ink:#000;--paper:#fff}
+body{background:var(--key);color:var(--ink);font:500 15px/1.35 'Schibsted Grotesk Variable',sans-serif}
+.track{height:520vh}
+header{position:absolute;inset:20px 24px auto;display:flex;justify-content:space-between;align-items:start;z-index:20}
+.mark{width:34px;height:34px}
+nav{display:flex;gap:22px}
+nav a{text-decoration:none;padding:6px 0}
+nav a:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.word{position:absolute;inset:0;pointer-events:none}
+.word svg{position:absolute;left:24px;width:calc(100% - 48px);bottom:24px;overflow:visible}
+.word.front{z-index:5}
+.word g{will-change:transform}
+.view{pointer-events:none;position:absolute;inset:0;perspective:2600px;z-index:3}
+.stack{position:absolute;left:50%;top:50%;width:1120px;height:700px;margin:-350px 0 0 -560px;transform-style:preserve-3d;pointer-events:none;
+ --bg:#fff;--surface:#fff;--text:#000;--muted:#3b423d;--line:#c9d3cc;--accent:#000;--on-accent:#fff;--radius:0px;--t:1;--display:'Anybody Variable',sans-serif;--body:'Schibsted Grotesk Variable',sans-serif}
+.layer{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none;outline:1.5px solid #0000;transition:outline-color .25s}
+.layer>.tag{position:absolute;left:100%;top:0;padding-left:16px;font:500 21px/1 'Martian Mono Variable',monospace;opacity:var(--open)}
+.exploded .layer.hot{outline-color:#fff}
+.crop{position:absolute;inset:-1px;opacity:var(--open);background:linear-gradient(#000 0 0) 0 0/44px 2px,linear-gradient(#000 0 0) 0 0/2px 44px,linear-gradient(#000 0 0) 100% 0/44px 2px,linear-gradient(#000 0 0) 100% 0/2px 44px,linear-gradient(#000 0 0) 0 100%/44px 2px,linear-gradient(#000 0 0) 0 100%/2px 44px,linear-gradient(#000 0 0) 100% 100%/44px 2px,linear-gradient(#000 0 0) 100% 100%/2px 44px;background-repeat:no-repeat}
+.item.white{--accent:#fff;--on-accent:#000}.night .item.white{--accent:#fff}
+.stack.night .px-weight-wave{font-size:76px}
+.item{position:absolute;pointer-events:auto;cursor:grab;touch-action:pan-y;transform-style:preserve-3d;transition:left .9s cubic-bezier(.7,0,.2,1),top .9s cubic-bezier(.7,0,.2,1)}
+.item:active{cursor:grabbing}
+.item.solid::before{content:'';position:absolute;inset:0;background:#000;opacity:calc(.2*var(--open));transform:translateZ(calc(var(--gap)*-1px + 2px))}
+.item>.body{position:relative}
+.sheet{inset:0;overflow:hidden;background:#fff}
+.sheet>.body{height:100%}
+.night{--bg:#000;--surface:#0b0b0b;--text:#fff;--muted:#b9c4bd;--line:#2c342f;--accent:#00b140;--on-accent:#000}
+.night .sheet{background:#000}
+.stack .px-weight-wave{font-size:126px;font-stretch:150%;letter-spacing:-.05em;text-align:left;white-space:nowrap}
+.stack .px-tilt-card h3{font-stretch:130%}
+.stack .px-event-ticket{width:520px}
+.stack .px-endless-band{margin:0;width:1120px}
+.stack .px-endless-band button{display:none}
+.say{transition:opacity .3s;position:absolute;left:24px;top:84px;margin:0;font:700 26px/1.05 'Schibsted Grotesk Variable',sans-serif;letter-spacing:-.02em;z-index:20}
+.busy .say{opacity:0}
+.read b,.read code{background:var(--key);padding-left:8px}
+.read{position:absolute;right:24px;top:84px;display:grid;justify-items:end;gap:5px;text-align:right;z-index:20;font:400 12px/1.4 'Martian Mono Variable',monospace}
+.read b{font:700 26px/1.05 'Schibsted Grotesk Variable',sans-serif;letter-spacing:-.02em}
+.read code{font:inherit}
+.read button{margin-top:6px;padding:9px 12px;border:0;background:#000;color:#fff;cursor:pointer}
+.read button:hover{background:#fff;color:#000}
+.go{position:absolute;right:24px;bottom:24px;z-index:21;display:none}
+@media (max-width:700px){
+ header{inset:14px 16px auto}.word svg{left:16px;width:calc(100% - 32px);bottom:16px}
+ .say{left:16px;top:64px;font-size:21px}.read{left:16px;right:16px;top:124px;justify-items:start;text-align:left;font-size:11px}.read b{font-size:16px;padding:0}.read code{display:none}.read button{position:absolute;right:0;top:-6px;margin:0}
+}
