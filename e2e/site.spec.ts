@@ -135,7 +135,7 @@ for (const [name, width, height] of [['desktop', 1280, 800], ['phone', 390, 844]
   for (const [at, title] of [[.16, 'Motion'], [.32, 'Buttons'], [.47, 'Type'], [.62, 'Cards'], [.76, 'Background']] as const) {
     await travel(page, at);
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
-    if (title === 'Cards') { await page.getByRole('slider', { name: 'Notch' }).fill('22'); await expect(page.locator('.stack .px-event-ticket')).toHaveCSS('--notch', '22px'); }
+    if (title === 'Cards') { await page.locator('.track').getByRole('slider', { name: 'Notch' }).fill('22'); await expect(page.locator('.stack .px-event-ticket')).toHaveCSS('--notch', '22px'); }
   }
   await travel(page, 1);
   await page.getByRole('button', { name: 'Copy this page' }).click();
@@ -172,11 +172,12 @@ test('the studio changes the page, the exports and every other preview', async (
   await page.goto('/studio/');
   const inside = page.frameLocator('iframe[title="A page made of library components"]'), call = inside.locator('.px-closing-call');
   await expect(call).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+  await page.getByRole('tab', { name: 'Colour' }).click();
   await page.getByRole('radio', { name: 'Fern' }).check({ force: true });
   await expect(call).toHaveCSS('background-color', 'rgb(15, 122, 77)');
   await page.getByRole('checkbox', { name: 'Dark first' }).check();
   await expect(call).toHaveCSS('background-color', 'rgb(95, 211, 155)');
-  await page.getByRole('tab', { name: 'Corners' }).click();
+  await page.getByRole('tab', { name: 'Shape' }).click();
   await page.getByRole('radio', { name: /Round/ }).check({ force: true });
   await page.getByRole('tab', { name: 'Take it' }).click();
   await page.getByRole('button', { name: 'Copy CSS variables' }).click();
@@ -194,12 +195,40 @@ test('the studio changes the page, the exports and every other preview', async (
 });
 
 test('a colour of your own becomes a whole look, and is still there tomorrow', async ({ page }) => {
-  await page.goto('/studio/');
+  await page.goto('/studio/'); await page.getByRole('tab', { name: 'Colour' }).click();
   const code = page.getByRole('textbox', { name: 'Your colour as a hex code' }); await code.fill('#ffd400'); await code.press('Tab');
   const call = page.frameLocator('iframe[title="A page made of library components"]').locator('.px-closing-call');
   await expect(call).toHaveCSS('background-color', 'rgb(255, 212, 0)'); await expect(call).toHaveCSS('color', 'rgb(0, 0, 0)');
   await page.reload();
   await expect(call).toHaveCSS('background-color', 'rgb(255, 212, 0)');
+});
+
+test('the studio shuffles, takes it back, shares a look by link and shows other pages', async ({ page }) => {
+  await page.goto('/studio/'); const name = page.getByRole('heading', { level: 1 }), inside = page.frameLocator('iframe[title="A page made of library components"]');
+  await expect(name).toHaveText('House');
+  await page.getByRole('radio', { name: 'Regatta' }).check({ force: true }); await expect(name).toHaveText('Regatta');
+  await page.getByRole('button', { name: 'Copy link' }).click(); const link = await page.evaluate(() => navigator.clipboard.readText());
+  await page.getByRole('button', { name: 'Shuffle' }).click(); await expect(name).not.toHaveText('Regatta');
+  await page.getByRole('button', { name: 'Undo' }).click(); await expect(name).toHaveText('Regatta');
+  for (const [scene, piece] of [['Dashboard', 'data-table'], ['Shop', 'plan-columns'], ['Forms', 'sign-in']] as const) { await page.getByRole('tab', { name: scene }).click(); await expect(inside.locator(`.px-${piece}`)).toBeAttached(); }
+  await check(page);
+  await page.evaluate(() => localStorage.clear()); await page.goto(link); await expect(name).toHaveText('Regatta');
+  await page.getByRole('tab', { name: 'Take it' }).click(); await page.getByRole('tab', { name: 'Tokens' }).click(); await page.getByRole('button', { name: 'Copy Tokens' }).click();
+  expect(JSON.parse(await page.evaluate(() => navigator.clipboard.readText())).color.light.primary.$value.hex).toBe('#2340d9');
+});
+
+test('no header is ever cut off, and the opening keeps clear of the title', async ({ page }) => {
+  for (const [width, height] of [[1366, 641], [1536, 730], [1920, 940], [1280, 600]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const path of ['/library/', '/studio/', '/docs/']) { await page.goto(path); const box = await page.locator('header nav a').first().boundingBox(); expect(box!.y, `${path} at ${width}`).toBeGreaterThan(8); }
+    await page.goto('/'); await page.waitForTimeout(2900);
+    const gap = await page.evaluate(() => { const low = Math.max(...[...document.querySelectorAll('.stack .piece, .stack .slab')].map((e) => e.getBoundingClientRect().bottom)); return document.querySelector('.word svg')!.getBoundingClientRect().top - low; });
+    expect(gap, `space between the stack and the title at ${width} by ${height}`).toBeGreaterThan(0);
+  }
+});
+
+test('no page is wider than a small phone', async ({ page }) => {
+  for (const width of [375, 320]) for (const path of ['/', '/library/', '/studio/', '/docs/', '/c/globe/']) { await page.setViewportSize({ width, height: 740 }); await page.goto(path); await page.waitForTimeout(500); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${path} at ${width}`).toBeLessThanOrEqual(0); }
 });
 
 test('every link in the docs leads somewhere, and the page is accessible', async ({ page }) => {
@@ -228,7 +257,7 @@ test('the docs menu follows the reader on a phone, down to the last part', async
   await page.setViewportSize({ width: 390, height: 844 }); await page.goto('/docs/');
   const now = page.locator('main.docs > nav [aria-current]');
   await expect(now).toHaveText('Start');
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await page.evaluate(() => scrollTo(0, document.querySelector('main')!.getBoundingClientRect().bottom + scrollY - innerHeight));
   await expect(now).toHaveText('Licences'); await expect(now).toBeInViewport({ ratio: 1 });
 });
 
@@ -236,7 +265,7 @@ test('on a phone the longest names leave room for both arrows', async ({ page })
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('/c/halftone/');
   await expect(page.getByRole('link', { name: /^Next:/ })).toBeInViewport({ ratio: 1 });
-  // Every name is set into the same heading, which is much quicker than opening 126 pages.
+  // Every name is set into the same heading, which is much quicker than opening every page.
   const wide = await page.getByRole('heading', { level: 1 }).evaluate((h, names) => names.filter((name) => { h.textContent = name; h.style.setProperty('--n', String(Math.max(...name.split(' ').map((w) => w.length)))); return h.scrollWidth - h.clientWidth > 1 || document.querySelector('.name nav')!.getBoundingClientRect().right > innerWidth; }), library.map((c) => c.name));
   expect(wide).toEqual([]);
 });
