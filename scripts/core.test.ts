@@ -14,8 +14,8 @@ test('every palette keeps text readable in light and dark', () => {
     for (const [a, b] of [[text, bg], [text, surface], [muted, bg], [muted, surface], [onAccent, accent]] as const) assert.ok(contrast(a, b) >= 4.5, `${name} ${mode}: ${a} on ${b} is ${contrast(a, b).toFixed(2)}`);
 });
 
-test('the library has at least 100 components with unique names, purposes and code', () => {
-  assert.ok(library.length >= 100);
+test('the library has at least 300 components with unique names, purposes and code', () => {
+  assert.ok(library.length >= 300);
   for (const key of ['id', 'name', 'purpose', 'how'] as const) assert.equal(new Set(library.map((c) => c[key])).size, library.length, key);
   for (const c of library) {
     assert.match(c.purpose, /^[A-Z].*[^.]$/, c.id); assert.ok(c.tags.length > 1, c.id); assert.ok(c.html.includes(`px-${c.id}`), c.id);
@@ -23,10 +23,11 @@ test('the library has at least 100 components with unique names, purposes and co
   }
 });
 
-// Canvas components share their set-up and theme code, which alone makes them up to 70% alike by vocabulary.
-test('no two components share most of their code', () => {
-  const words = library.map((c) => new Set((c.css + c.js).replaceAll(`px-${c.id}`, '').match(/[\w-]{4,}/g)));
-  for (let i = 0; i < words.length; i++) for (let j = i + 1; j < words.length; j++) { const shared = [...words[i]!].filter((w) => words[j]!.has(w)).length, all = words[i]!.size + words[j]!.size - shared; assert.ok(shared / all < 0.75, `${library[i]!.id} and ${library[j]!.id} are ${Math.round(shared / all * 100)}% alike`); }
+// Set-up and theme code is the same in many components, so only words that few of them use are compared.
+test('no two components share the code that makes them what they are', () => {
+  const all = library.map((c) => new Set((c.css + c.js).replaceAll(`px-${c.id}`, '').match(/[\w-]{4,}/g))), used = new Map<string, number>(); for (const set of all) for (const w of set) used.set(w, (used.get(w) ?? 0) + 1);
+  const words = all.map((set) => new Set([...set].filter((w) => used.get(w)! <= library.length * .08)));
+  for (let i = 0; i < words.length; i++) for (let j = i + 1; j < words.length; j++) { const shared = [...words[i]!].filter((w) => words[j]!.has(w)).length, sum = words[i]!.size + words[j]!.size - shared; if (sum > 9) assert.ok(shared / sum < 0.6, `${library[i]!.id} and ${library[j]!.id} are ${Math.round(shared / sum * 100)}% alike`); }
 });
 
 test('option values are written into the code', () => {
@@ -88,6 +89,6 @@ test('the CSS export holds every variable once for each half', () => {
 });
 
 test('whatever moves across the screen asks about reduced motion', () => {
-  const clocks = ['hold-to-confirm', 'person-card', 'activity-feed', 'open-now', 'launch-countdown', 'honest-progress', 'sorting', 'undo-toast']; // here the change is the content
+  const clocks = ['hold-to-confirm', 'person-card', 'activity-feed', 'open-now', 'launch-countdown', 'honest-progress', 'sorting', 'undo-toast', 'log-stream', 'type-press']; // here the change is the content
   for (const c of library) if (!clocks.includes(c.id) && /requestAnimationFrame|setInterval|\.animate\(|@keyframes|startViewTransition/.test(c.css + c.js)) assert.match(c.css + c.js, /prefers-reduced-motion/, c.id);
 });

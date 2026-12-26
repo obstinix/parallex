@@ -1,0 +1,29 @@
+<!--parallex
+{
+  "name": "Flip headline",
+  "purpose": "Turns each letter over to its other face when the pointer passes",
+  "how": "Every letter is a small two-sided card. The sides have different colours, and a letter turns back a moment later on its own.",
+  "tags": [
+    "3d",
+    "hover",
+    "letters"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-letter-flip{margin:0;font:850 clamp(44px,11vw,112px)/1 var(--display);color:var(--text);perspective:900px;white-space:nowrap}
+.px-letter-flip span{position:relative;display:inline-block;transform-style:preserve-3d;transition:transform calc(.55s*var(--t)) cubic-bezier(.3,1.2,.4,1)}
+.px-letter-flip i{display:block;padding:.02em .05em;font-style:normal;backface-visibility:hidden}
+.px-letter-flip i+i{position:absolute;inset:0;background:var(--accent);color:var(--on-accent);transform:rotateX(180deg)}
+.px-letter-flip span.over{transform:rotateX(180deg)}
+@media (prefers-reduced-motion:reduce){.px-letter-flip span{transition:none}}
+</style>
+<h2 class="px-letter-flip">Handmade</h2>
+<script>
+document.querySelectorAll('.px-letter-flip').forEach((root) => {
+  const text = root.textContent; root.setAttribute('aria-label', text);
+  root.replaceChildren(...[...text].map((c) => { const s = document.createElement('span'); s.setAttribute('aria-hidden', 'true'); s.append(...[0, 1].map(() => { const i = document.createElement('i'); i.textContent = c; return i; })); let timer = 0; s.addEventListener('pointermove', () => { s.classList.add('over'); clearTimeout(timer); timer = setTimeout(() => s.classList.remove('over'), 900); }); return s; }));
+});
+</script>

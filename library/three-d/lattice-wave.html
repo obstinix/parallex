@@ -1,0 +1,43 @@
+<!--parallex
+{
+  "name": "Lattice wave",
+  "purpose": "Lets a field of posts rise and fall like water",
+  "how": "Two hundred posts are drawn from back to front with their own top and sides. Their height is the sum of a slow swell and a ring around the pointer.",
+  "tags": [
+    "field",
+    "isometric",
+    "canvas",
+    "pointer"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "data-size",
+      "label": "Posts per side",
+      "min": 6,
+      "max": 22,
+      "step": 1,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-lattice-wave{position:relative;width:100%;height:100vh;min-height:380px;color:var(--text);background:var(--bg)}
+.px-lattice-wave canvas{display:block;width:100%;height:100%}
+</style>
+<div class="px-lattice-wave" data-size="15"><canvas role="img" aria-label="A field of posts moving like water"></canvas></div>
+<script>
+document.querySelectorAll('.px-lattice-wave').forEach((root) => {
+  const canvas = root.querySelector('canvas'), g = canvas.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let w = 0, h = 0;
+  const colour = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+  const size = () => { const d = Math.min(2, devicePixelRatio); w = root.clientWidth; h = root.clientHeight; canvas.width = w * d; canvas.height = h * d; g.setTransform(d, 0, 0, d, 0, 0); };
+  size();
+  const n = +root.dataset.size, aim = { x: 0, y: 0 };
+  const draw = (t) => { g.clearRect(0, 0, w, h); const s = Math.min(w / n * .62, h / n * .92), top = colour('--surface'), left = colour('--text'), right = colour('--accent') === left ? colour('--muted') : colour('--accent'); g.strokeStyle = left; g.lineWidth = 1; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = w / 2 + (i - j) * s * .78, y = h * .54 + (i + j - n + 1) * s * .4, d = Math.hypot(x - aim.x, (y - aim.y) * 1.7), z = 16 + 13 * Math.sin(t / 900 + (i + j) * .42) + 13 * Math.sin(t / 1300 - i * .5) + (aim.x ? 60 * Math.exp(-d * d / 18000) : 0) + s * .5, u = s * .72, k = s * .37; const face = (c, p) => { g.fillStyle = c; g.beginPath(); p.forEach(([a, b], m) => (m ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); g.fill(); g.stroke(); }; face(left, [[x - u, y - z], [x, y + k - z], [x, y + k], [x - u, y]]); face(right, [[x + u, y - z], [x, y + k - z], [x, y + k], [x + u, y]]); face(top, [[x, y - k - z], [x + u, y - z], [x, y + k - z], [x - u, y - z]]); } };
+  let frame = 0; const tick = (t) => { frame = requestAnimationFrame(tick); draw(t); };
+  if (still) draw(4000); else new IntersectionObserver(([e]) => { cancelAnimationFrame(frame); if (e.isIntersecting) frame = requestAnimationFrame(tick); }).observe(root);
+  new ResizeObserver(() => { size(); if (still) draw(4000); }).observe(root);
+  root.addEventListener('pointermove', (e) => { const b = root.getBoundingClientRect(); aim.x = e.clientX - b.left; aim.y = e.clientY - b.top; if (still) draw(4000); }); root.addEventListener('pointerleave', () => { aim.x = 0; });
+});
+</script>

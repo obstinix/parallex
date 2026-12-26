@@ -1,0 +1,36 @@
+<!--parallex
+{
+  "name": "Baseline wave",
+  "purpose": "Lets a line of text ride on a wave",
+  "how": "Every letter follows the same sine curve a little later than the one before and leans with its slope, so the line reads as one rope.",
+  "tags": [
+    "wave",
+    "letters",
+    "animation",
+    "css"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "--high",
+      "label": "Height of the wave",
+      "min": 2,
+      "max": 40,
+      "step": 1,
+      "unit": "px"
+    }
+  ]
+}
+-->
+<style>
+.px-baseline-wave{--high:14px;margin:0;padding:.5em 0;font:850 clamp(30px,7.6vw,76px)/1 var(--display);color:var(--text);white-space:nowrap}
+.px-baseline-wave span{display:inline-block;white-space:pre;animation:px-baseline-wave-up calc(2.4s*var(--t)) calc(var(--i)*-.17s) infinite linear}
+@keyframes px-baseline-wave-up{0%,100%{transform:translateY(0) rotate(-6deg)}12.5%{transform:translateY(calc(var(--high)*-.7)) rotate(-4deg)}25%{transform:translateY(calc(var(--high)*-1))}37.5%{transform:translateY(calc(var(--high)*-.7)) rotate(4deg)}50%{transform:translateY(0) rotate(6deg)}62.5%{transform:translateY(calc(var(--high)*.7)) rotate(4deg)}75%{transform:translateY(var(--high))}87.5%{transform:translateY(calc(var(--high)*.7)) rotate(-4deg)}}
+@media (prefers-reduced-motion:reduce){.px-baseline-wave span{animation:none}}
+</style>
+<h2 class="px-baseline-wave">Learn to float</h2>
+<script>
+document.querySelectorAll('.px-baseline-wave').forEach((root) => {
+  const text = root.textContent; root.setAttribute('aria-label', text); root.replaceChildren(...[...text].map((c, i) => { const s = document.createElement('span'); s.textContent = c; s.style.setProperty('--i', i); s.setAttribute('aria-hidden', 'true'); return s; }));
+});
+</script>

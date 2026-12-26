@@ -1,0 +1,33 @@
+<!--parallex
+{
+  "name": "Record button",
+  "purpose": "Starts and stops a recording and shows how long it has run",
+  "how": "The circle becomes a square, which is the usual sign for stop. The time is written once a second.",
+  "tags": [
+    "record",
+    "timer",
+    "toggle",
+    "morph"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-record-button{display:inline-flex;align-items:center;gap:18px;padding:12px 26px 12px 14px;border:2px solid var(--text);border-radius:calc(var(--radius)*3);background:var(--surface);color:var(--text);font:700 24px/1 var(--display);font-variant-numeric:tabular-nums;cursor:pointer}
+.px-record-button i{display:grid;place-items:center;width:52px;height:52px;border:3px solid var(--text);border-radius:50%}
+.px-record-button i::before{content:'';width:34px;height:34px;border-radius:50%;background:var(--accent);transition:border-radius calc(.25s*var(--t)),transform calc(.25s*var(--t)) cubic-bezier(.23,1,.32,1)}
+.px-record-button[aria-pressed=true] i::before{border-radius:3px;transform:scale(.66)}
+.px-record-button b{min-width:4.4ch;text-align:left;font-weight:inherit}
+.px-record-button:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+</style>
+<button class="px-record-button" type="button" aria-pressed="false"><i role="img" aria-label="Record"></i><b>00:00</b></button>
+<script>
+document.querySelectorAll('.px-record-button').forEach((root) => {
+  const text = root.querySelector('b'); let from = 0, timer = 0;
+  root.addEventListener('click', () => {
+  const on = root.getAttribute('aria-pressed') !== 'true'; root.setAttribute('aria-pressed', on); clearInterval(timer);
+  if (on) { from = Date.now(); const show = () => { const s = Math.floor((Date.now() - from) / 1000); text.textContent = [s / 60, s % 60].map((v) => String(Math.floor(v)).padStart(2, '0')).join(':'); }; show(); timer = setInterval(show, 250); }
+  }); // the change of the time is the content, so it runs with prefers-reduced-motion too
+});
+</script>

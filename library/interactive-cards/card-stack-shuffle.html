@@ -1,0 +1,31 @@
+<!--parallex
+{
+  "name": "Shuffled stack",
+  "purpose": "Deals the top card of a stack to the bottom, so all of them come round",
+  "how": "Cards are placed by their position in a list, each a bit smaller and higher. The front card flies out to the side before it goes to the back.",
+  "tags": [
+    "stack",
+    "cards",
+    "cycle"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-card-stack-shuffle{display:grid;justify-items:center;gap:26px;width:min(330px,90vw);color:var(--text);font:600 18px/1.4 var(--body)}
+.px-card-stack-shuffle ol{position:relative;width:100%;height:310px;margin:34px 0 0;padding:0;list-style:none}
+.px-card-stack-shuffle li{position:absolute;inset:0;display:grid;align-content:space-between;padding:24px;box-sizing:border-box;border:3px solid var(--text);border-radius:var(--radius);background:var(--surface);transform:translateY(calc(var(--n)*-15px)) scale(calc(1 - var(--n)*.055));z-index:calc(9 - var(--n));transform-origin:50% 0;transition:transform calc(.4s*var(--t)) cubic-bezier(.23,1,.32,1)}
+.px-card-stack-shuffle li:nth-child(even){background:var(--accent);color:var(--on-accent)}
+.px-card-stack-shuffle li b{font:850 34px/1 var(--display)}
+.px-card-stack-shuffle li.out{transform:translate(118%,10px) rotate(9deg);transition-duration:calc(.22s*var(--t))}
+.px-card-stack-shuffle button{min-height:52px;padding:0 24px;border:2px solid var(--text);border-radius:var(--radius);background:var(--text);color:var(--bg);font:700 17px var(--display);cursor:pointer}.px-card-stack-shuffle button:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){.px-card-stack-shuffle li{transition:none}}
+</style>
+<section class="px-card-stack-shuffle" aria-label="Things to do when it rains"><ol><li><b>Bake something flat</b>It does not have to rise to be good.</li><li><b>Write to an aunt</b>By hand. She will keep it.</li><li><b>Mend one sock</b>The other one can wait.</li><li><b>Go out anyway</b>Rain is only water.</li></ol><button type="button">Another idea</button></section>
+<script>
+document.querySelectorAll('.px-card-stack-shuffle').forEach((root) => {
+  let cards = [...root.querySelectorAll('li')], busy = false; const still = matchMedia('(prefers-reduced-motion: reduce)').matches, put = () => cards.forEach((c, i) => { c.style.setProperty('--n', i); c.setAttribute('aria-hidden', i > 0); }); put();
+  root.querySelector('button').onclick = () => { if (busy) return; const [top, ...rest] = cards, end = () => { cards = [...rest, top]; top.classList.remove('out'); put(); busy = false; }; if (still) return end(); busy = true; top.classList.add('out'); setTimeout(end, 230); };
+});
+</script>

@@ -1,0 +1,32 @@
+<!--parallex
+{
+  "name": "Zoom tiles",
+  "purpose": "Opens one tile over its neighbours without a new page",
+  "how": "The grid tracks themselves change size, so the neighbours make room and nothing covers them. Reading order stays the same.",
+  "tags": [
+    "grid",
+    "expand",
+    "layout"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-zoom-tiles{display:grid;grid-template:1fr 1fr/1fr 1fr 1fr;gap:6px;width:min(600px,92vw);height:410px;font-family:var(--body);transition:grid-template calc(.5s*var(--t)) cubic-bezier(.77,0,.175,1)}
+.px-zoom-tiles button{position:relative;min-width:0;padding:16px;border:0;border-radius:var(--radius);background:var(--text);color:var(--bg);text-align:left;cursor:pointer;overflow:hidden}
+.px-zoom-tiles button:nth-child(3n+2){background:var(--accent);color:var(--on-accent)}.px-zoom-tiles button:nth-child(3n){background:var(--line);color:var(--text)}
+.px-zoom-tiles b{position:absolute;left:16px;bottom:14px;font:850 22px/1 var(--display);white-space:nowrap}
+.px-zoom-tiles span{position:absolute;left:16px;top:16px;width:270px;font:600 17px/1.35 var(--body);opacity:0;transition:opacity calc(.15s*var(--t))}
+.px-zoom-tiles [aria-expanded=true] span{opacity:1;transition-delay:calc(.3s*var(--t))}
+.px-zoom-tiles button:focus-visible{outline:3px solid var(--text);outline-offset:-7px;outline-color:currentColor}
+@media (max-width:520px){.px-zoom-tiles b{font-size:16px}.px-zoom-tiles span{width:200px;font-size:15px}}
+@media (prefers-reduced-motion:reduce){.px-zoom-tiles,.px-zoom-tiles span{transition:none!important}}
+</style>
+<div class="px-zoom-tiles"><button type="button" aria-expanded="false"><span>Flour from the mill across the river, ground on Tuesdays.</span><b>Bread</b></button><button type="button" aria-expanded="false"><span>Caught before five, gone before noon.</span><b>Fish</b></button><button type="button" aria-expanded="false"><span>Whatever the garden has too much of.</span><b>Greens</b></button><button type="button" aria-expanded="false"><span>Nineteen kinds. Two of them are loud.</span><b>Cheese</b></button><button type="button" aria-expanded="false"><span>Roasted in the back, on the old machine.</span><b>Coffee</b></button><button type="button" aria-expanded="false"><span>Bring one back and take another.</span><b>Books</b></button></div>
+<script>
+document.querySelectorAll('.px-zoom-tiles').forEach((root) => {
+  const tiles = [...root.querySelectorAll('button')];
+  root.addEventListener('click', (e) => { const b = e.target.closest('button'), i = tiles.indexOf(b); if (i < 0) return; const on = b.getAttribute('aria-expanded') !== 'true'; tiles.forEach((t) => t.setAttribute('aria-expanded', t === b && on)); const track = (n, at) => Array.from({ length: n }, (_, k) => (on ? k === at ? '4fr' : '1fr' : '1fr')).join(' '); root.style.gridTemplate = `${track(2, Math.floor(i / 3))} / ${track(3, i % 3)}`; });
+});
+</script>

@@ -1,0 +1,32 @@
+<!--parallex
+{
+  "name": "How it goes",
+  "purpose": "Explains a service in four steps along one winding line",
+  "how": "The line is drawn behind the steps and only as far as someone has read. Steps alternate sides on wide screens and stand under each other on small ones.",
+  "tags": [
+    "steps",
+    "path",
+    "svg",
+    "scroll"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-how-it-goes{position:relative;max-width:980px;margin:auto;padding:70px 24px;color:var(--text);font:500 19px/1.45 var(--body)}
+.px-how-it-goes h2{margin:0 0 60px;font:850 clamp(40px,7vw,88px)/.92 var(--display);letter-spacing:-.03em}
+.px-how-it-goes ol{position:relative;margin:0;padding:0;list-style:none}
+.px-how-it-goes li{position:relative;width:44%;padding:0 0 70px}.px-how-it-goes li:nth-child(even){margin-left:56%}
+.px-how-it-goes li b{display:block;margin-bottom:8px;font:850 34px/1 var(--display)}
+.px-how-it-goes svg{position:absolute;inset:0;width:100%;height:100%;fill:none;overflow:visible}
+.px-how-it-goes path{stroke:var(--text);stroke-width:5;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.2}.px-how-it-goes path+path{opacity:1;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--at,0))}
+@media (max-width:640px){.px-how-it-goes li,.px-how-it-goes li:nth-child(even){width:auto;margin:0;padding:0 0 40px 40px}.px-how-it-goes svg{width:30px}}
+</style>
+<section class="px-how-it-goes"><h2>From wool to jumper</h2><ol><svg viewBox="0 0 100 400" preserveAspectRatio="none" aria-hidden="true" role="none"></svg><li><b>You choose a sheep</b>There are nineteen. Most of them have opinions.</li><li><b>We shear in May</b>You may come and help. Wear old shoes.</li><li><b>Runa spins it</b>That takes a month and a great deal of tea.</li><li><b>You knit, or we do</b>Both take longer than you think.</li></ol></section>
+<script>
+document.querySelectorAll('.px-how-it-goes').forEach((root) => {
+  const old = root.querySelector('svg'), ol = root.querySelector('ol'), box = document.createElement('div'); box.style.position = 'relative'; ol.replaceWith(box); box.append(old, ol); // only list items may stand in a list
+  const d = 'M47 6C47 60 53 40 53 100S47 150 47 200 53 250 53 300 48 350 50 396', draw = () => { old.innerHTML = `<path d="${d}"/><path pathLength="1" d="${d}"/>`; const look = () => { const b = box.getBoundingClientRect(); root.style.setProperty('--at', Math.max(0, Math.min(1, (innerHeight * .72 - b.top) / b.height)).toFixed(3)); }; addEventListener('scroll', look, { passive: true }); addEventListener('resize', look); look(); }; draw();
+});
+</script>

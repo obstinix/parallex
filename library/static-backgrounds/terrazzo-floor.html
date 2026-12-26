@@ -1,0 +1,36 @@
+<!--parallex
+{
+  "name": "Terrazzo",
+  "purpose": "Scatters stones over a floor without letting them touch",
+  "how": "Stones are placed with a smallest distance, so the floor is even but never regular. Each one is a polygon with soft corners.",
+  "tags": [
+    "pattern",
+    "terrazzo",
+    "svg",
+    "seed"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "data-seed",
+      "label": "Seed",
+      "min": 1,
+      "max": 99,
+      "step": 1,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-terrazzo-floor{width:100%;height:100vh;min-height:360px;background:var(--bg)}
+.px-terrazzo-floor svg{display:block;width:100%;height:100%;stroke-linejoin:round;stroke-width:7}
+</style>
+<div class="px-terrazzo-floor" data-seed="4"><svg role="img" aria-label="Stones in a floor"></svg></div>
+<script>
+document.querySelectorAll('.px-terrazzo-floor').forEach((root) => {
+  const svg = root.querySelector('svg'), ink = ['--text', '--accent', '--muted', '--surface'];
+  const draw = () => { let s = root.dataset.seed * 4241 + 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, w = root.clientWidth, h = root.clientHeight, put = []; for (let n = 0; n < 5200; n++) { const r = 7 + rnd() ** 2.6 * 40, x = rnd() * w, y = rnd() * h; if (put.every((p) => Math.hypot(p.x - x, p.y - y) > (p.r + r) * 1.16)) put.push({ x, y, r }); } svg.innerHTML = put.map(({ x, y, r }, i) => { const n = 4 + Math.floor(rnd() * 4), a = rnd() * 6, c = `var(${ink[i % 4]})`.replace('var(--surface)', 'var(--line)'); return `<path fill="${c}" stroke="${c}" d="M${Array.from({ length: n }, (_, k) => { const b = a + k / n * 6.283, q = r * (.62 + rnd() * .38) - 3; return `${(x + Math.cos(b) * q).toFixed(1)} ${(y + Math.sin(b) * q).toFixed(1)}`; }).join('L')}Z"/>`; }).join(''); };
+  new ResizeObserver(draw).observe(root);
+});
+</script>

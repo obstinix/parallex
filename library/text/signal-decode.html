@@ -1,0 +1,31 @@
+<!--parallex
+{
+  "name": "Signal decode",
+  "purpose": "Settles from random letters into a word, one place at a time",
+  "how": "Each place shows letters of the same script until its own moment comes. All places have a fixed width, so the line never shakes.",
+  "tags": [
+    "scramble",
+    "reveal",
+    "hover"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-signal-decode{display:grid;gap:4px;margin:0;color:var(--text);font:800 clamp(28px,6.4vw,58px)/1.1 var(--display);cursor:default}
+.px-signal-decode strong{display:flex;font-weight:inherit}
+.px-signal-decode i{display:inline-block;width:.86em;font-style:normal;text-align:center}
+.px-signal-decode i.on{background:var(--accent);color:var(--on-accent)}
+</style>
+<div class="px-signal-decode" role="group"><strong>NIGHT</strong><strong>FERRY</strong><strong>19:40</strong></div>
+<script>
+document.querySelectorAll('.px-signal-decode').forEach((root) => {
+  const signs = 'ABDEFGHKLMNPRSTUVXYZ0123456789', still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.querySelectorAll('strong').forEach((el, row) => {
+  const text = el.textContent, cells = [...text].map((c) => { const i = document.createElement('i'); i.textContent = c; i.setAttribute('aria-hidden', 'true'); return i; }), sr = document.createElement('span'); sr.textContent = text; sr.style.cssText = 'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)'; el.replaceChildren(sr, ...cells); let timer = 0;
+  const run = () => { if (still || timer) return; let k = 0; timer = setInterval(() => { k++; cells.forEach((c, i) => { const done = k > 5 + i * 4; c.className = done ? '' : 'on'; c.textContent = done ? text[i] : signs[Math.floor(Math.random() * signs.length)]; }); if (k > 6 + cells.length * 4) { clearInterval(timer); timer = 0; } }, 55); };
+  el.addEventListener('pointerenter', run); el.addEventListener('pointermove', run); setTimeout(run, 200 + row * 350);
+  });
+});
+</script>

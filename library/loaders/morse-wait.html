@@ -1,0 +1,38 @@
+<!--parallex
+{
+  "name": "Morse",
+  "purpose": "Says “wait” in Morse code",
+  "how": "The dots and dashes are the real code with its real pauses: three units between letters. A lamp blinks and the code runs along below it.",
+  "tags": [
+    "loader",
+    "code",
+    "light"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "data-unit",
+      "label": "Unit",
+      "min": 60,
+      "max": 240,
+      "step": 10,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-morse-wait{display:grid;justify-items:center;gap:20px;color:var(--text);font:700 18px/1 var(--display)}
+.px-morse-wait i{width:92px;height:92px;border:5px solid var(--text);border-radius:50%;background:var(--surface)}
+.px-morse-wait i.on{background:var(--accent)}
+.px-morse-wait p{display:flex;gap:6px;height:10px;margin:0}.px-morse-wait p u{width:10px;height:10px;background:var(--line)}.px-morse-wait p u.long{width:30px}.px-morse-wait p u.gap{width:14px;background:none}.px-morse-wait p u.on{background:var(--text)}
+</style>
+<div class="px-morse-wait" data-unit="130" role="status" aria-label="Please wait"><i></i><p aria-hidden="true"></p></div>
+<script>
+document.querySelectorAll('.px-morse-wait').forEach((root) => {
+  const lamp = root.querySelector('i'), line = root.querySelector('p'), unit = +root.dataset.unit, code = ['.--', '.-', '..', '-'].join(' '), marks = [...code].map((c) => { const u = document.createElement('u'); u.className = c === ' ' ? 'gap' : c === '-' ? 'long' : ''; line.append(u); return [c, u]; }); let i = 0;
+  // a blink on every second mark would be hard on the eyes, so it stands still when motion is reduced
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) marks.forEach(([, u]) => u.classList.add('on'));
+  else (function next() { if (i === marks.length) { i = 0; marks.forEach(([, u]) => u.classList.remove('on')); return setTimeout(next, unit * 7); } const [c, u] = marks[i++]; if (c === ' ') return setTimeout(next, unit * 2); u.classList.add('on'); lamp.classList.add('on'); setTimeout(() => { lamp.classList.remove('on'); setTimeout(next, unit); }, unit * (c === '-' ? 3 : 1)); })();
+});
+</script>

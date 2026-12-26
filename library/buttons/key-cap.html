@@ -1,0 +1,30 @@
+<!--parallex
+{
+  "name": "Key cap",
+  "purpose": "Feels like the key it stands for",
+  "how": "Each key is a cap on a darker body. Pressing it, or the real key on a keyboard, lowers the cap by the height of the body.",
+  "tags": [
+    "keyboard",
+    "press",
+    "keys"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-key-cap{display:flex;gap:10px;perspective:600px}
+.px-key-cap button{position:relative;width:min(74px,19vw);height:78px;padding:0 0 12px;border:0;border-radius:calc(var(--radius) + 6px);background:var(--line);color:var(--text);font:700 24px/1 var(--display);cursor:pointer}
+.px-key-cap span{display:grid;place-items:center;height:100%;border:2px solid var(--text);border-radius:inherit;background:var(--surface);transition:transform calc(.09s*var(--t))}
+.px-key-cap button:is(:active,.down) span{transform:translateY(10px);background:var(--accent);color:var(--on-accent)}
+.px-key-cap button:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+</style>
+<div class="px-key-cap" role="group" aria-label="Move the crane"><button type="button" data-key="ArrowLeft" aria-label="Left"><span>←</span></button><button type="button" data-key="ArrowDown" aria-label="Down"><span>↓</span></button><button type="button" data-key="ArrowUp" aria-label="Up"><span>↑</span></button><button type="button" data-key="ArrowRight" aria-label="Right"><span>→</span></button></div>
+<script>
+document.querySelectorAll('.px-key-cap').forEach((root) => {
+  const find = (e) => root.querySelector(`[data-key="${CSS.escape(e.key)}"]`);
+  root.addEventListener('keydown', (e) => { const b = find(e); if (b) { e.preventDefault(); b.focus(); b.classList.add('down'); } });
+  root.addEventListener('keyup', (e) => { const b = find(e); if (b) { b.classList.remove('down'); b.click(); } });
+  root.addEventListener('focusout', () => root.querySelectorAll('.down').forEach((b) => b.classList.remove('down')));
+});
+</script>

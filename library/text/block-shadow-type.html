@@ -1,0 +1,35 @@
+<!--parallex
+{
+  "name": "Block letters",
+  "purpose": "Gives a headline a solid side that turns away from the pointer",
+  "how": "The side is a stack of hard text shadows in one colour, one per pixel. The pointer decides its direction, like a lamp over raised letters.",
+  "tags": [
+    "depth",
+    "shadow",
+    "pointer",
+    "headline"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "data-depth",
+      "label": "Depth",
+      "min": 4,
+      "max": 40,
+      "step": 1,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-block-shadow-type{margin:0;padding:.3em;font:850 clamp(48px,13vw,132px)/.9 var(--display);font-stretch:130%;letter-spacing:-.01em;text-align:center;color:var(--surface);-webkit-text-stroke:2px var(--text);paint-order:stroke fill}
+</style>
+<h2 class="px-block-shadow-type" data-depth="16">Open<br>late</h2>
+<script>
+document.querySelectorAll('.px-block-shadow-type').forEach((root) => {
+  const deep = +root.dataset.depth, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const light = (a) => { root.style.textShadow = Array.from({ length: deep }, (_, i) => `${(Math.cos(a) * (i + 1)).toFixed(1)}px ${(Math.sin(a) * (i + 1)).toFixed(1)}px 0 var(--text)`).join(','); };
+  light(.8); if (!still) addEventListener('pointermove', (e) => { const b = root.getBoundingClientRect(); light(Math.atan2(b.top + b.height / 2 - e.clientY, b.left + b.width / 2 - e.clientX)); }, { passive: true });
+});
+</script>

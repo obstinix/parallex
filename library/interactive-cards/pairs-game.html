@@ -1,0 +1,41 @@
+<!--parallex
+{
+  "name": "Pairs game",
+  "purpose": "Makes people find matching pictures",
+  "how": "Cards turn in 3D and show a shape with a name, so it can be played with a screen reader too. The board is mixed fairly each time.",
+  "tags": [
+    "game",
+    "memory",
+    "3d"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-pairs-game{width:min(360px,92vw);color:var(--text);font:600 17px/1.3 var(--body)}
+.px-pairs-game div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;perspective:900px}
+.px-pairs-game div button{position:relative;aspect-ratio:3/4;padding:0;border:0;background:none;cursor:pointer;transform-style:preserve-3d;transition:transform calc(.4s*var(--t)) cubic-bezier(.4,0,.2,1)}
+.px-pairs-game div button.up{transform:rotateY(180deg)}
+.px-pairs-game i,.px-pairs-game b{position:absolute;inset:0;display:grid;place-items:center;border:2px solid var(--text);border-radius:var(--radius);backface-visibility:hidden}
+.px-pairs-game i{background:var(--text) repeating-linear-gradient(45deg,var(--text) 0 6px,var(--accent) 6px 8px)}
+.px-pairs-game b{background:var(--surface);transform:rotateY(180deg)}.px-pairs-game .won b{background:var(--accent);color:var(--on-accent)}
+.px-pairs-game svg{width:62%;fill:currentColor}
+.px-pairs-game p{display:flex;justify-content:space-between;margin:14px 0 0}
+.px-pairs-game p button{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+.px-pairs-game button:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.px-pairs-game div button{transition:none}}
+</style>
+<section class="px-pairs-game" aria-label="Find the pairs"><div></div><p><span role="status"></span><button type="button">Mix again</button></p></section>
+<script>
+document.querySelectorAll('.px-pairs-game').forEach((root) => {
+  const shapes = { Anchor: 'M10 1a3 3 0 0 1 1 5.800V8h4v2h-4v7q4-1 5-4l3 1q-2 6-9 6T1 14l3-1q1 3 5 4v-7H5V8h4V6.800A3 3 0 0 1 10 1z', Fish: 'M1 10q6-8 13-2l5-4v12l-5-4Q7 18 1 10z', Moon: 'M13 1a9 9 0 1 0 6 13A8 8 0 0 1 13 1z', Leaf: 'M2 18Q1 3 18 2q0 16-13 14l8-9-9 8z', House: 'M10 1l9 8h-3v10H4V9H1z', Star: 'M10 1l3 6 6 1-4.500 4.500L16 19l-6-3-6 3 1.500-6.500L1 8l6-1z' };
+  const board = root.querySelector('div'), text = root.querySelector('span'); let open = [], tries = 0, lock = false;
+  const deal = () => {
+  const deck = [...Object.keys(shapes), ...Object.keys(shapes)]; for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } open = []; tries = 0; lock = false; text.textContent = 'Turn two cards';
+  board.replaceChildren(...deck.map((name, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `Card ${i + 1}`); b.innerHTML = `<i></i><b><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${shapes[name]}"/></svg></b>`;
+    b.onclick = () => { if (lock || b.classList.contains('up')) return; b.classList.add('up'); b.setAttribute('aria-label', `Card ${i + 1}, ${name}`); open.push([b, name, i]); if (open.length < 2) return; tries++; const [x, y] = open; open = []; if (x[1] === y[1]) { x[0].classList.add('won'); y[0].classList.add('won'); text.textContent = board.querySelectorAll('.won').length === deck.length ? `Done in ${tries} tries` : `A pair: ${name}`; } else { lock = true; text.textContent = `${tries} ${tries === 1 ? 'try' : 'tries'}`; setTimeout(() => { for (const [c, , n] of [x, y]) { c.classList.remove('up'); c.setAttribute('aria-label', `Card ${n + 1}`); } lock = false; }, 900); } }; return b; }));
+  };
+  root.querySelector('p button').onclick = deal; deal();
+});
+</script>

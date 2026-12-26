@@ -1,0 +1,34 @@
+<!--parallex
+{
+  "name": "Type to confirm",
+  "purpose": "Asks for the name of the thing before it is gone for good",
+  "how": "The button wakes up only when the typed name is the same. The dialog says in numbers what will be lost.",
+  "tags": [
+    "delete",
+    "dialog",
+    "safety"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-type-to-confirm{color:var(--text);font:600 17px/1.4 var(--body)}
+.px-type-to-confirm button{min-height:50px;padding:0 20px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:700 17px var(--display);cursor:pointer}
+.px-type-to-confirm dialog{width:min(410px,calc(100vw - 32px));padding:26px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text)}
+.px-type-to-confirm dialog::backdrop{background:#000a}
+.px-type-to-confirm h3{margin:0 0 10px;font:850 29px/1 var(--display)}.px-type-to-confirm p{margin:0 0 16px}
+.px-type-to-confirm input{box-sizing:border-box;width:100%;height:52px;margin:6px 0 18px;padding:0 14px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:650 18px var(--body)}
+.px-type-to-confirm form>div{display:flex;flex-wrap:wrap;gap:10px}.px-type-to-confirm .go{background:var(--accent);color:var(--on-accent)}
+.px-type-to-confirm .go:disabled{background:none;color:var(--muted);border-style:dashed;cursor:not-allowed}
+.px-type-to-confirm :focus-visible{outline:3px solid var(--text);outline-offset:3px}
+</style>
+<div class="px-type-to-confirm"><button type="button">Close the archive</button><dialog aria-label="Close the archive"><form method="dialog"><h3>Close “Tide Notes”?</h3><p>214 pages and 1,030 pictures will be gone. Nobody can bring them back.</p><label>Type Tide Notes<input autocomplete="off" spellcheck="false"></label><div><button class="go" value="yes" disabled>Close it for good</button><button value="no" formnovalidate>Keep it</button></div></form></dialog><p role="status"></p></div>
+<script>
+document.querySelectorAll('.px-type-to-confirm').forEach((root) => {
+  const open = root.querySelector('button'), box = root.querySelector('dialog'), input = root.querySelector('input'), go = root.querySelector('.go'), text = root.querySelector('[role=status]');
+  open.onclick = () => { input.value = ''; go.disabled = true; text.textContent = ''; box.returnValue = ''; box.showModal(); input.focus(); };
+  input.oninput = () => { go.disabled = input.value.trim().toLowerCase() !== 'tide notes'; }; input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && go.disabled) e.preventDefault(); });
+  box.addEventListener('close', () => { text.textContent = box.returnValue === 'yes' ? 'The archive is closed.' : 'Nothing was changed.'; });
+});
+</script>

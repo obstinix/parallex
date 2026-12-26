@@ -1,0 +1,33 @@
+<!--parallex
+{
+  "name": "Top notice",
+  "purpose": "Tells everyone one important thing above the page, and moves the page down for it",
+  "how": "It pushes the content instead of covering it. Closing it folds the space away, and it stays closed for that message only.",
+  "tags": [
+    "banner",
+    "notice",
+    "alert"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-top-notice{width:100%;min-height:360px;background:var(--bg);color:var(--text);font:600 18px/1.35 var(--body)}
+.px-top-notice aside{display:grid;grid-template-rows:1fr;background:var(--accent);color:var(--on-accent);transition:grid-template-rows calc(.35s*var(--t)) cubic-bezier(.77,0,.175,1)}
+.px-top-notice.shut aside{grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows calc(.35s*var(--t)) cubic-bezier(.77,0,.175,1),visibility 0s .35s}
+.px-top-notice aside>div{overflow:hidden;min-height:0;display:flex;align-items:center;gap:18px;padding:0 24px}
+.px-top-notice aside svg{flex:none;width:34px;fill:none;stroke:currentColor;stroke-width:2.5}.px-top-notice aside p{flex:1;margin:18px 0}
+.px-top-notice aside a{color:inherit}
+.px-top-notice button{flex:none;min-width:44px;min-height:44px;border:2px solid currentColor;border-radius:var(--radius);background:none;color:inherit;font:700 16px var(--display);cursor:pointer;padding:0 14px}
+.px-top-notice main{padding:50px 24px}.px-top-notice h2{margin:0 0 16px;font:850 clamp(36px,7vw,72px)/.95 var(--display)}
+.px-top-notice :focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.px-top-notice aside{transition:none!important}}
+</style>
+<div class="px-top-notice"><aside aria-label="Notice"><div><svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 3 32 30H2zM17 13v8M17 25v1"/></svg><p>No boats after three today, the wind is too strong. <a href="#buses">Take the bus</a></p><button type="button">Close</button></div></aside><main><h2>Crossings</h2><button class="again" type="button" hidden>Show the notice again</button></main></div>
+<script>
+document.querySelectorAll('.px-top-notice').forEach((root) => {
+  const again = root.querySelector('.again'), set = (shut, focus) => { root.classList.toggle('shut', shut); again.hidden = !shut; again.style.display = shut ? '' : 'none'; if (focus) (shut ? again : root.querySelector('aside button')).focus({ preventScroll: true }); };
+  root.querySelector('aside button').onclick = () => set(true, true); again.onclick = () => set(false, true); set(false);
+});
+</script>

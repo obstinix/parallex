@@ -1,0 +1,34 @@
+<!--parallex
+{
+  "name": "Tear-off tabs",
+  "purpose": "Offers a contact on paper tabs that people tear from a notice",
+  "how": "Each strip is a button. Taking one swings it away and the number stays in the reader's hand, ready to copy.",
+  "tags": [
+    "notice",
+    "playful",
+    "contact",
+    "list"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-tear-off{width:min(350px,90vw);background:var(--surface);color:var(--text);border:2px solid var(--text);border-bottom:0;font-family:var(--body)}
+.px-tear-off h3{margin:0;padding:28px 24px 6px;font:850 33px/1 var(--display)}
+.px-tear-off p{margin:0;padding:0 24px 24px;font-size:17px}
+.px-tear-off ul{display:grid;grid-template-columns:repeat(7,1fr);margin:0 -2px;padding:0;list-style:none;height:134px}
+.px-tear-off button{width:100%;height:130px;padding:0;border:2px solid var(--text);border-width:2px 1px;border-top-style:dashed;background:var(--surface);color:inherit;font:650 15px var(--body);writing-mode:vertical-rl;cursor:pointer;transform-origin:50% 0;transition:transform calc(.5s*var(--t)) cubic-bezier(.4,0,.9,.6),opacity calc(.5s*var(--t))}
+.px-tear-off button:hover{background:var(--accent);color:var(--on-accent)}
+.px-tear-off button.gone{transform:translateY(180px) rotate(28deg);opacity:0;pointer-events:none;visibility:hidden;transition:transform calc(.5s*var(--t)) cubic-bezier(.4,0,.9,.6),opacity calc(.5s*var(--t)),visibility 0s .5s}
+.px-tear-off button:focus-visible{outline:3px solid var(--text);outline-offset:-6px}
+.px-tear-off output{display:block;min-height:50px;margin:0 -2px;padding:12px 24px;background:var(--text);color:var(--bg);font-weight:600}
+@media (prefers-reduced-motion:reduce){.px-tear-off button{transition:opacity .2s!important}.px-tear-off button.gone{transform:none}}
+</style>
+<section class="px-tear-off"><h3>Piano lessons</h3><p>At your home or in the old school. The first hour is free.</p><ul></ul><output>Take a strip</output></section>
+<script>
+document.querySelectorAll('.px-tear-off').forEach((root) => {
+  const list = root.querySelector('ul'), out = root.querySelector('output');
+  for (let i = 0; i < 7; i++) { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.textContent = 'Ask for Ida, ext. 214'; b.setAttribute('aria-label', `Ask for Ida, ext. 214, strip ${i + 1}`); b.onclick = () => { b.classList.add('gone'); const left = list.querySelectorAll('button:not(.gone)'); out.textContent = `Ask for Ida, extension 214. ${left.length} ${left.length === 1 ? 'strip' : 'strips'} left`; left[0]?.focus({ preventScroll: true }); }; li.append(b); list.append(li); }
+});
+</script>

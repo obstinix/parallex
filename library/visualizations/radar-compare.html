@@ -1,0 +1,35 @@
+<!--parallex
+{
+  "name": "Radar",
+  "purpose": "Compares a few things by the same five qualities",
+  "how": "Every quality is an axis from the middle outwards. The shapes are switched with checkboxes and use a line style as well as a fill, so they can be told apart without colour.",
+  "tags": [
+    "radar",
+    "compare",
+    "svg"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-radar-compare{width:min(350px,92vw);color:var(--text);font:600 16px/1.2 var(--body)}
+.px-radar-compare svg{display:block;width:100%;overflow:visible}
+.px-radar-compare .grid{fill:none;stroke:var(--line);stroke-width:1.5}
+.px-radar-compare text{fill:var(--text);font:650 15px var(--body);text-anchor:middle}
+.px-radar-compare .shape{stroke:var(--text);stroke-width:3;stroke-linejoin:round;transition:opacity calc(.2s*var(--t))}
+.px-radar-compare .shape[data-k="0"]{fill:var(--accent);fill-opacity:.85}.px-radar-compare .shape[data-k="1"]{fill:none;stroke-dasharray:3 7;stroke-width:5;stroke-linecap:round}.px-radar-compare .shape[data-k="2"]{fill:none;stroke-dasharray:16 6}
+.px-radar-compare .shape.off{opacity:0}
+.px-radar-compare fieldset{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:12px 0 0;padding:0;border:0}
+.px-radar-compare label{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}.px-radar-compare input{width:20px;height:20px;margin:0;accent-color:var(--text)}
+</style>
+<figure class="px-radar-compare" style="margin:0"><svg viewBox="-170 -150 340 300" role="img" aria-label="Three cheeses compared"></svg><fieldset aria-label="Shown"></fieldset></figure>
+<script>
+document.querySelectorAll('.px-radar-compare').forEach((root) => {
+  const axes = ['Salt', 'Age', 'Smell', 'Melts', 'Price'], data = { Harbour: [8, 3, 4, 9, 3], 'Old Ida': [6, 9, 8, 3, 7], Cloud: [2, 2, 2, 7, 5] }, svg = root.querySelector('svg'), set = root.querySelector('fieldset'), R = 112;
+  const at = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / axes.length; return [Math.cos(a) * r, Math.sin(a) * r].map((n) => n.toFixed(1)); }, ring = (f) => `M${axes.map((_, i) => at(i, f(i))).join('L')}Z`;
+  svg.innerHTML = [.25, .5, .75, 1].map((k) => `<path class="grid" d="${ring(() => R * k)}"/>`).join('') + axes.map((a, i) => { const [x, y] = at(i, R), [u, v] = at(i, R + 22); return `<path class="grid" d="M0 0L${x} ${y}"/><text x="${u}" y="${+v + 5}">${a}</text>`; }).join('') + Object.values(data).map((d, k) => `<path class="shape${k > 1 ? ' off' : ''}" data-k="${k}" d="${ring((i) => R * d[i] / 10)}"/>`).join('');
+  set.innerHTML = Object.keys(data).map((n, k) => `<label><input type="checkbox" value="${k}" ${k < 2 ? 'checked' : ''}>${n}</label>`).join('');
+  set.addEventListener('change', (e) => { svg.querySelector(`.shape[data-k="${e.target.value}"]`).classList.toggle('off', !e.target.checked); });
+});
+</script>

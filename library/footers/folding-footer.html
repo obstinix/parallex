@@ -1,0 +1,32 @@
+<!--parallex
+{
+  "name": "Folding footer",
+  "purpose": "Folds long groups of links on a phone and opens them on a wide screen",
+  "how": "Groups are details elements, so they work without a script. The script only opens them all when there is room.",
+  "tags": [
+    "links",
+    "accordion",
+    "mobile",
+    "details"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-folding-footer{width:100%;box-sizing:border-box;padding:28px clamp(18px,4vw,50px);background:var(--text);color:var(--bg);font:600 17px/1.4 var(--body)}
+.px-folding-footer .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:0 40px}
+.px-folding-footer details{border-top:2px solid var(--bg)}
+.px-folding-footer summary{display:flex;justify-content:space-between;align-items:center;min-height:56px;font:800 21px/1 var(--display);list-style:none;cursor:pointer}.px-folding-footer summary::-webkit-details-marker{display:none}
+.px-folding-footer summary::after{content:'';width:14px;height:14px;border:solid currentColor;border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg);transition:transform calc(.2s*var(--t))}.px-folding-footer [open] summary::after{transform:translateY(3px) rotate(225deg)}
+.px-folding-footer ul{margin:0;padding:0 0 20px;list-style:none}.px-folding-footer a{display:block;padding:7px 0;color:inherit;text-decoration:none}.px-folding-footer a:hover{text-decoration:underline}
+.px-folding-footer :is(a,summary):focus-visible{outline:3px solid var(--bg);outline-offset:-3px}
+.px-folding-footer p{margin:22px 0 0}
+@media (prefers-reduced-motion:reduce){.px-folding-footer summary::after{transition:none}}
+</style>
+<footer class="px-folding-footer"><div class="groups"><details open><summary>Travel</summary><ul><li><a href="#routes">Routes</a></li><li><a href="#tickets">Tickets</a></li><li><a href="#bikes">Bikes on board</a></li></ul></details><details><summary>Help</summary><ul><li><a href="#lost">Lost things</a></li><li><a href="#delays">Delays</a></li><li><a href="#steps">Step-free trips</a></li></ul></details><details><summary>About us</summary><ul><li><a href="#fleet">The fleet</a></li><li><a href="#jobs">Jobs</a></li></ul></details></div><p>Run by the people who sail it</p></footer>
+<script>
+document.querySelectorAll('.px-folding-footer').forEach((root) => {
+  const all = [...root.querySelectorAll('details')], fit = () => { if (root.clientWidth > 760) all.forEach((d) => { d.open = true; }); }; new ResizeObserver(fit).observe(root);
+});
+</script>

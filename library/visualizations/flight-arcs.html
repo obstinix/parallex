@@ -1,0 +1,31 @@
+<!--parallex
+{
+  "name": "Arcs between words",
+  "purpose": "Shows who writes to whom as arcs over one line of names",
+  "how": "Names stand on one line and an arc is as wide as the number of letters. Pointing at an arc or a name keeps only what belongs to it.",
+  "tags": [
+    "arc-diagram",
+    "relations",
+    "svg"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-flight-arcs{width:min(720px,96vw);margin:0;color:var(--text);font:600 17px/1.3 var(--body)}
+.px-flight-arcs svg{display:block;width:100%;overflow:visible}
+.px-flight-arcs path{fill:none;stroke:var(--accent);opacity:.75;transition:opacity calc(.15s*var(--t))}
+.px-flight-arcs text{fill:var(--text);font:800 18px var(--display);text-anchor:middle;cursor:default}.px-flight-arcs circle{fill:var(--text)}
+.px-flight-arcs.pick :is(path,text){opacity:.14}.px-flight-arcs.pick :is(path,text).on{opacity:1}
+.px-flight-arcs p{min-height:1.300em;margin:8px 0 0;text-align:center}
+@media (max-width:560px){.px-flight-arcs text{font-size:23px}}
+</style>
+<figure class="px-flight-arcs"><svg viewBox="0 0 720 350" role="img" aria-label="Letters between seven people. Ida and Olav write the most"></svg><p role="status">Point at a name</p></figure>
+<script>
+document.querySelectorAll('.px-flight-arcs').forEach((root) => {
+  const names = ['Ada', 'Olav', 'Mei', 'Ida', 'Femi', 'Runa', 'Zeno'], links = [[0, 1, 5], [0, 3, 12], [1, 3, 22], [1, 5, 7], [2, 3, 4], [2, 6, 15], [3, 4, 9], [4, 5, 18], [0, 6, 3]], svg = root.querySelector('svg'), text = root.querySelector('p'), x = (i) => 50 + i * 103;
+  svg.innerHTML = links.map(([a, b, n], i) => { const r = (x(b) - x(a)) / 2; return `<path data-i="${i}" stroke-width="${2 + n * .75}" d="M${x(a)} 300A${r} ${Math.min(r, 285)} 0 0 1 ${x(b)} 300"/>`; }).join('') + names.map((n, i) => `<circle cx="${x(i)}" cy="300" r="8"/><text data-n="${i}" x="${x(i)}" y="334">${n}</text>`).join('');
+  svg.addEventListener('pointermove', (e) => { const { i, n } = e.target.dataset ?? {}, on = i !== undefined ? [+i] : n !== undefined ? links.map((l, k) => (l[0] === +n || l[1] === +n ? k : -1)).filter((k) => k >= 0) : []; root.classList.toggle('pick', on.length > 0); svg.querySelectorAll('path').forEach((p, k) => p.classList.toggle('on', on.includes(k))); svg.querySelectorAll('text').forEach((t, k) => t.classList.toggle('on', on.some((o) => links[o][0] === k || links[o][1] === k))); text.textContent = i !== undefined ? `${names[links[i][0]]} and ${names[links[i][1]]}, ${links[i][2]} letters` : n !== undefined ? `${names[n]}, ${on.reduce((a, k) => a + links[k][2], 0)} letters in all` : 'Point at a name'; }); svg.addEventListener('pointerleave', () => root.classList.remove('pick'));
+});
+</script>

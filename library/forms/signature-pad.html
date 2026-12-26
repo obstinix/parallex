@@ -1,0 +1,39 @@
+<!--parallex
+{
+  "name": "Signature pad",
+  "purpose": "Takes a signature with a finger, a pen or a mouse",
+  "how": "The line gets thinner the faster it is drawn, as ink does. The result is an SVG path, and people who cannot draw can type their name instead.",
+  "tags": [
+    "canvas",
+    "drawing",
+    "sign",
+    "touch"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-signature-pad{width:min(520px,92vw);color:var(--text);font:600 16px/1.3 var(--body)}
+.px-signature-pad .pad{position:relative;height:210px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);overflow:hidden}
+.px-signature-pad .pad::before{content:'';position:absolute;left:28px;right:28px;bottom:52px;border-top:2px dashed var(--line)}
+.px-signature-pad svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;fill:none;stroke:var(--text);stroke-linecap:round}
+.px-signature-pad .hint{position:absolute;left:28px;bottom:20px;color:var(--muted);pointer-events:none}
+.px-signature-pad .typed{position:absolute;left:28px;bottom:54px;font:italic 500 44px/1 var(--display);pointer-events:none}
+.px-signature-pad .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.px-signature-pad label{flex:1;display:flex;align-items:center;gap:10px;min-width:200px}
+.px-signature-pad input{flex:1;min-width:0;height:46px;padding:0 12px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:inherit;font:inherit}
+.px-signature-pad button{min-height:46px;padding:0 18px;border:2px solid var(--text);border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:700 16px var(--display);cursor:pointer}
+.px-signature-pad :is(input,button):focus-visible{outline:3px solid var(--text);outline-offset:3px}
+</style>
+<div class="px-signature-pad"><div class="pad"><svg role="img" aria-label="Your signature"></svg><span class="typed"></span><span class="hint">Sign on the line</span></div><div class="row"><label>Or type it <input autocomplete="name" value="Ada Holm"></label><button type="button">Clear</button></div></div>
+<script>
+document.querySelectorAll('.px-signature-pad').forEach((root) => {
+  const svg = root.querySelector('svg'), typed = root.querySelector('.typed'), input = root.querySelector('input'); let last = null, thick = 4;
+  svg.addEventListener('pointerdown', (e) => { svg.setPointerCapture(e.pointerId); last = [e.offsetX, e.offsetY, e.timeStamp]; thick = 4; typed.textContent = ''; input.value = ''; });
+  svg.addEventListener('pointermove', (e) => { if (!last) return; const [x, y, t] = last, d = Math.hypot(e.offsetX - x, e.offsetY - y); if (d < 2) return; const want = Math.max(1.2, 5.5 - d / Math.max(1, e.timeStamp - t) * 2.6); const next = thick + (want - thick) * .3, p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', `M${x} ${y}L${e.offsetX} ${e.offsetY}`); p.setAttribute('stroke-width', next.toFixed(2)); svg.append(p); thick = next; last = [e.offsetX, e.offsetY, e.timeStamp]; });
+  svg.addEventListener('pointerup', () => { last = null; root.dispatchEvent(new CustomEvent('signed', { bubbles: true, detail: svg.innerHTML })); });
+  const show = () => { typed.textContent = input.value; if (input.value) svg.replaceChildren(); }; input.oninput = show; show();
+  root.querySelector('button').onclick = () => { svg.replaceChildren(); input.value = ''; typed.textContent = ''; };
+});
+</script>

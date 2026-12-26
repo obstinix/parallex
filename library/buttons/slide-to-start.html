@@ -1,0 +1,36 @@
+<!--parallex
+{
+  "name": "Slide to start",
+  "purpose": "Starts something only after a deliberate slide, so a pocket cannot do it",
+  "how": "It is a range input with a large thumb. Let go before the end and it glides back. The keyboard moves it too, and reaching the end sends one event.",
+  "tags": [
+    "slider",
+    "confirm",
+    "drag",
+    "touch"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-slide-to-start{position:relative;display:block;width:min(330px,88vw);height:68px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);overflow:hidden;font:700 18px/1 var(--display)}
+.px-slide-to-start i{position:absolute;inset:0 auto 0 0;width:calc(34px + var(--at,0)*(100% - 68px));background:var(--accent)}
+.px-slide-to-start b{position:absolute;inset:0;display:grid;place-items:center;padding-left:60px;opacity:calc(1 - var(--at,0)*2.2)}
+.px-slide-to-start input{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;background:none;cursor:grab}
+.px-slide-to-start input::-webkit-slider-thumb{appearance:none;width:64px;height:64px;border:0;border-radius:var(--radius);background:var(--text) conic-gradient(from 45deg at 58% 50%,#0000 0 25%,#0000 0) no-repeat;box-shadow:inset 0 0 0 20px var(--text),inset 0 0 0 40px var(--bg)}
+.px-slide-to-start input::-moz-range-thumb{width:64px;height:64px;border:0;border-radius:var(--radius);background:var(--text)}
+.px-slide-to-start.done i{width:100%}.px-slide-to-start.done b{opacity:1;color:var(--on-accent);padding:0}
+.px-slide-to-start:focus-within{outline:3px solid var(--text);outline-offset:4px}
+.px-slide-to-start input:focus{outline:0}
+</style>
+<label class="px-slide-to-start"><i></i><b>Slide to start the pump</b><input type="range" min="0" max="100" value="0" aria-label="Slide to start the pump"></label>
+<script>
+document.querySelectorAll('.px-slide-to-start').forEach((root) => {
+  const input = root.querySelector('input'), text = root.querySelector('b'), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let frame = 0;
+  const show = () => root.style.setProperty('--at', input.value / 100);
+  const back = () => { cancelAnimationFrame(frame); if (root.classList.contains('done') || +input.value >= 100) return; input.value = still ? 0 : input.value * .82; show(); if (+input.value > 0) frame = requestAnimationFrame(back); };
+  input.addEventListener('input', () => { cancelAnimationFrame(frame); show(); if (+input.value >= 100) { root.classList.add('done'); text.textContent = 'The pump is running'; input.disabled = true; root.dispatchEvent(new Event('start', { bubbles: true })); } });
+  input.addEventListener('pointerup', back); input.addEventListener('blur', back);
+});
+</script>

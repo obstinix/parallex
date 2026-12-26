@@ -1,0 +1,27 @@
+<!--parallex
+{
+  "name": "Boarding pass",
+  "purpose": "Puts the four things a traveller looks for in the largest type",
+  "how": "Gate, seat and time share one grid, so they line up even with long city names. The route is drawn between the two codes.",
+  "tags": [
+    "travel",
+    "ticket",
+    "pass"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-boarding-pass{display:grid;grid-template-columns:1fr auto;width:min(620px,92vw);background:var(--surface);color:var(--text);border-radius:var(--radius);font-family:var(--body);overflow:hidden}
+.px-boarding-pass .main{padding:26px 28px}
+.px-boarding-pass .route{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;font:850 clamp(36px,8vw,62px)/1 var(--display)}
+.px-boarding-pass svg{width:100%;height:40px;fill:none;stroke:currentColor;stroke-width:2.5;overflow:visible}
+.px-boarding-pass small{display:block;margin-top:4px;font:500 15px/1.3 var(--body)}
+.px-boarding-pass dl{display:flex;flex-wrap:wrap;gap:14px 32px;margin:24px 0 0}
+.px-boarding-pass dt{color:var(--muted);font-size:15px}.px-boarding-pass dd{margin:0;font:800 25px/1.1 var(--display)}
+.px-boarding-pass aside{display:grid;align-content:space-between;justify-items:center;gap:10px;padding:26px 20px;background:var(--accent);color:var(--on-accent);border-left:3px dashed var(--surface);text-align:center}
+.px-boarding-pass aside b{font:850 44px/1 var(--display)}
+@media (max-width:560px){.px-boarding-pass{grid-template-columns:1fr}.px-boarding-pass aside{grid-auto-flow:column;align-items:center;border-left:0;border-top:3px dashed var(--surface);padding:16px 28px}}
+</style>
+<article class="px-boarding-pass" aria-label="Boarding pass from Bergen to Lisbon"><div class="main"><div class="route"><span>BGO<small>Bergen</small></span><svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M4 34Q100-18 196 34" stroke-dasharray="7 7"/></svg><span>LIS<small>Lisbon</small></span></div><dl><div><dt>Boards</dt><dd>14:05</dd></div><div><dt>Gate</dt><dd>C 31</dd></div><div><dt>Seat</dt><dd>18 A</dd></div><div><dt>Bags</dt><dd>1</dd></div></dl></div><aside><span>Group</span><b>2</b><span>Window side</span></aside></article>

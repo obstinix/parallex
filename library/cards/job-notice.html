@@ -1,0 +1,35 @@
+<!--parallex
+{
+  "name": "Job notice",
+  "purpose": "Answers the first four questions about a job before anyone clicks",
+  "how": "Pay, place, hours and the last day to apply come before the description. The days left are worked out in the visitor's browser.",
+  "tags": [
+    "job",
+    "list",
+    "link"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-job-notice{position:relative;display:grid;grid-template-columns:1fr auto;gap:18px 30px;width:min(600px,92vw);padding:28px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:17px/1.4 var(--body);transition:transform calc(.2s*var(--t)) cubic-bezier(.23,1,.32,1),box-shadow calc(.2s*var(--t))}
+.px-job-notice h3{margin:0;font:850 clamp(26px,5vw,36px)/1 var(--display)}
+.px-job-notice h3 a{color:inherit;text-decoration:none}.px-job-notice h3 a::after{content:'';position:absolute;inset:0}
+.px-job-notice p{margin:8px 0 0;color:var(--muted)}
+.px-job-notice dl{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));margin:0;border-top:2px solid var(--text)}
+.px-job-notice dl div{padding:12px 12px 0 0}.px-job-notice dt{color:var(--muted);font-size:15px}.px-job-notice dd{margin:2px 0 0;font-weight:700}
+.px-job-notice output{align-self:start;padding:9px 13px;background:var(--accent);color:var(--on-accent);border-radius:var(--radius);font:700 16px var(--display);white-space:nowrap}
+@media (hover:hover){.px-job-notice:hover{transform:translate(-5px,-5px);box-shadow:7px 7px 0 var(--text)}}
+.px-job-notice:has(a:focus-visible){outline:3px solid var(--text);outline-offset:4px}.px-job-notice a:focus{outline:0}
+@media (max-width:480px){.px-job-notice{grid-template-columns:1fr}.px-job-notice output{justify-self:start}}
+@media (prefers-reduced-motion:reduce){.px-job-notice{transition:none}}
+</style>
+<article class="px-job-notice" data-days="12"><div><h3><a href="#bridge-keeper">Bridge keeper</a></h3><p>City of Haarlem, waterways</p></div><output></output><dl><div><dt>Pay</dt><dd>€2,950 a month</dd></div><div><dt>Hours</dt><dd>32, in shifts</dd></div><div><dt>Place</dt><dd>On the bridge</dd></div><div><dt>Apply by</dt><dd></dd></div></dl></article>
+<script>
+document.querySelectorAll('.px-job-notice').forEach((root) => {
+  const until = new Date(Date.now() + root.dataset.days * 864e5), left = Math.ceil((until - Date.now()) / 864e5); // use a real date from your page
+  root.querySelector('dl div:last-child dd').textContent = until.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+  root.querySelector('output').textContent = left > 1 ? `${left} days left` : left === 1 ? 'Last day' : 'Closed';
+});
+</script>

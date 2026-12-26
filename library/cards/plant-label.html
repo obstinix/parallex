@@ -1,0 +1,26 @@
+<!--parallex
+{
+  "name": "Plant label",
+  "purpose": "Explains how to keep a plant alive on a label stuck in its pot",
+  "how": "Light, water and size are drawn as filled steps with the words beside them. The label's point is one clip path. There is no script.",
+  "tags": [
+    "garden",
+    "shop",
+    "css"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-plant-label{width:min(270px,84vw);padding:26px 26px 110px;background:var(--accent);color:var(--on-accent);clip-path:polygon(0 0,100% 0,100% calc(100% - 90px),50% 100%,0 calc(100% - 90px));font:16px/1.35 var(--body)}
+.px-plant-label svg{display:block;width:120px;margin:0 auto 14px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round}
+.px-plant-label h3{margin:0;font:850 32px/1 var(--display)}.px-plant-label p{margin:6px 0 18px}
+.px-plant-label dl{display:grid;gap:12px;margin:0}
+.px-plant-label div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding-top:10px;border-top:2px solid}
+.px-plant-label dt{font-weight:700}.px-plant-label dd{display:contents}
+.px-plant-label dd i{display:inline-block;width:15px;height:15px;margin-left:4px;border:2px solid;border-radius:50%}
+.px-plant-label dd i.on{background:currentColor}
+.px-plant-label small{grid-column:1/-1;font-size:15px}
+</style>
+<article class="px-plant-label"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 116V40M60 84C30 84 14 66 12 44c28 0 46 14 48 40zM60 66c0-28 14-46 46-52 2 30-14 50-46 52zM60 40c-10-10-10-24 0-34 10 10 10 24 0 34z"/></svg><h3>Sea kale</h3><p>Comes back every spring</p><dl><div><dt>Light</dt><dd><span aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i></span><small>Full sun, six hours or more</small></dd></div><div><dt>Water</dt><dd><span aria-hidden="true"><i class="on"></i><i></i><i></i></span><small>Only when the soil is dry</small></dd></div><div><dt>Height</dt><dd><span aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span><small>Up to 70 cm</small></dd></div></dl></article>

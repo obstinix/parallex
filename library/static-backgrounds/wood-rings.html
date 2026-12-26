@@ -1,0 +1,36 @@
+<!--parallex
+{
+  "name": "Wood rings",
+  "purpose": "Draws the rings of a tree that had good and bad years",
+  "how": "Every ring follows the one inside it, a little wider or narrower. The bumps grow outwards, as they do in real wood, and a number decides the tree.",
+  "tags": [
+    "wood",
+    "rings",
+    "svg",
+    "seed"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "data-seed",
+      "label": "Tree",
+      "min": 1,
+      "max": 99,
+      "step": 1,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-wood-rings{width:100%;height:100vh;min-height:360px;overflow:hidden;background:var(--bg)}
+.px-wood-rings svg{display:block;width:100%;height:100%}.px-wood-rings path{fill:none;stroke:var(--text);stroke-linejoin:round}
+</style>
+<div class="px-wood-rings" data-seed="12"><svg role="img" aria-label="Rings of a tree"></svg></div>
+<script>
+document.querySelectorAll('.px-wood-rings').forEach((root) => {
+  const svg = root.querySelector('svg');
+  const grow = () => { let s = root.dataset.seed * 6007 + 3; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, w = root.clientWidth, h = root.clientHeight, x = w * .4, y = h * .56, far = Math.hypot(w, h) * .75, n = 96, waves = Array.from({ length: 6 }, (_, k) => [k + 2, rnd() * 6.283, rnd() / (k + 1.500)]), knot = rnd() * 6.283; let r = 5, out = ''; while (r < far) { const year = 5 + rnd() * 13, thick = year * (.18 + rnd() * .42); const p = Array.from({ length: n }, (_, i) => { const a = i / n * 6.283, bump = waves.reduce((m, [f, o, z]) => m + Math.sin(a * f + o) * z, 0) * .09 * Math.min(1, r / 120), turn = Math.abs((a - knot + 9.425) % 6.283 - 3.142), q = r * (1 + bump) * (1 - .16 * Math.exp(-turn * turn * 26) * Math.min(1, r / 160)); return `${(x + Math.cos(a) * q * 1.120).toFixed(1)} ${(y + Math.sin(a) * q).toFixed(1)}`; }); out += `<path stroke-width="${thick.toFixed(1)}" d="M${p.join('L')}Z"/>`; r += year; } svg.innerHTML = out; };
+  new ResizeObserver(grow).observe(root);
+});
+</script>

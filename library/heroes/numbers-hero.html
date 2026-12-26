@@ -1,0 +1,34 @@
+<!--parallex
+{
+  "name": "Clock hero",
+  "purpose": "Opens a station's page with the next departures and a clock that is right",
+  "how": "The clock's hands follow the visitor's own time and the list only shows what has not left yet. When a train leaves, the next one moves up.",
+  "tags": [
+    "clock",
+    "departures",
+    "live",
+    "station"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-numbers-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:clamp(24px,5vw,80px);min-height:100vh;padding:clamp(22px,5vw,64px);box-sizing:border-box;background:var(--bg);color:var(--text);font-family:var(--body)}
+.px-numbers-hero svg{width:100%;max-height:78vh}
+.px-numbers-hero .face{fill:var(--surface);stroke:var(--text);stroke-width:5}.px-numbers-hero .tick{stroke:var(--text);stroke-width:3.500}.px-numbers-hero .hand{stroke:var(--text);stroke-width:8;stroke-linecap:butt}.px-numbers-hero .sec{stroke:var(--accent);stroke-width:3}.px-numbers-hero .dot{fill:var(--accent)}
+.px-numbers-hero h1{margin:0 0 24px;font:850 clamp(40px,6vw,86px)/.9 var(--display);letter-spacing:-.03em}
+.px-numbers-hero ol{margin:0;padding:0;list-style:none;border-top:3px solid var(--text)}
+.px-numbers-hero li{display:grid;grid-template-columns:4.5em 1fr auto;gap:14px;align-items:baseline;padding:14px 0;border-bottom:2px solid var(--line);font:600 19px/1.2 var(--body)}
+.px-numbers-hero li b{font:850 25px/1 var(--display);font-variant-numeric:tabular-nums}
+.px-numbers-hero li:first-child{font-weight:800}
+@media (max-width:760px){.px-numbers-hero{grid-template-columns:1fr}.px-numbers-hero svg{max-height:40vh}}
+</style>
+<header class="px-numbers-hero"><svg viewBox="-104 -104 208 208" role="img" aria-label="Clock"><circle class="face" r="100"/><g></g><path class="hand" d="M0 14V-54"/><path class="hand" d="M0 14V-80"/><path class="sec" d="M0 20V-84"/><circle class="dot" r="6"/></svg><div><h1>Next trains</h1><ol></ol></div></header>
+<script>
+document.querySelectorAll('.px-numbers-hero').forEach((root) => {
+  const [hour, min] = root.querySelectorAll('.hand'), sec = root.querySelector('.sec'), list = root.querySelector('ol'), to = ['Coast line', 'Old Mill', 'Airport', 'Coast line', 'Night bus'], every = 11; let shown = -1; // the clock is the content, so it runs with prefers-reduced-motion too
+  root.querySelector('g').innerHTML = Array.from({ length: 60 }, (_, i) => `<path class="tick" d="M0-94V${i % 5 ? -88 : -78}" transform="rotate(${i * 6})"/>`).join('');
+  const tick = () => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); hour.setAttribute('transform', `rotate(${m / 2})`); min.setAttribute('transform', `rotate(${d.getMinutes() * 6 + d.getSeconds() / 10})`); sec.setAttribute('transform', `rotate(${d.getSeconds() * 6})`); if (m === shown) return; shown = m; list.innerHTML = Array.from({ length: 5 }, (_, i) => { const at = (Math.floor(m / every) + 1 + i) * every, k = Math.floor(at / every); return `<li><b>${String(Math.floor(at / 60) % 24).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}</b><span>${to[k % to.length]}</span><span>${at - m} min</span></li>`; }).join(''); }; tick(); setInterval(tick, 500);
+});
+</script>

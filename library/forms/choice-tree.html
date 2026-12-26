@@ -1,0 +1,36 @@
+<!--parallex
+{
+  "name": "Choice tree",
+  "purpose": "Chooses groups and single items in one list",
+  "how": "The box of a group is checked, empty or half, worked out from what is inside. Checking the group sets everything below it.",
+  "tags": [
+    "checkbox",
+    "tree",
+    "filter",
+    "indeterminate"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-choice-tree{width:min(330px,92vw);margin:0;padding:20px 22px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:600 17px/1.2 var(--body)}
+.px-choice-tree ul{margin:0;padding:0;list-style:none}.px-choice-tree ul ul{margin-left:12px;padding-left:22px;border-left:2px solid var(--line)}
+.px-choice-tree label{display:flex;align-items:center;gap:12px;min-height:40px;cursor:pointer}
+.px-choice-tree input{appearance:none;flex:none;display:grid;place-items:center;width:24px;height:24px;margin:0;border:2px solid var(--text);border-radius:calc(var(--radius)/2);background:var(--surface);cursor:pointer}
+.px-choice-tree input::before{content:'';width:12px;height:12px;background:var(--on-accent);clip-path:polygon(12% 45%,0 60%,40% 100%,100% 18%,84% 4%,38% 68%);transform:scale(0);transition:transform calc(.12s*var(--t))}
+.px-choice-tree input:is(:checked,:indeterminate){background:var(--accent);border-color:var(--accent)}
+.px-choice-tree input:is(:checked,:indeterminate)::before{transform:none}
+.px-choice-tree input:indeterminate::before{clip-path:inset(38% 0)}
+.px-choice-tree input:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.px-choice-tree p{margin:12px 0 0;padding-top:12px;border-top:2px solid var(--text)}
+@media (prefers-reduced-motion:reduce){.px-choice-tree input::before{transition:none}}
+</style>
+<form class="px-choice-tree" aria-label="Send a parcel with"><ul><li><label><input type="checkbox">Books</label><ul><li><label><input type="checkbox" checked>Atlases</label></li><li><label><input type="checkbox">Novels</label></li><li><label><input type="checkbox" checked>Cookbooks</label></li></ul></li><li><label><input type="checkbox">Seeds</label><ul><li><label><input type="checkbox">Beans</label></li><li><label><input type="checkbox">Poppies</label></li></ul></li></ul><p role="status"></p></form>
+<script>
+document.querySelectorAll('.px-choice-tree').forEach((root) => {
+  const text = root.querySelector('p'), leaves = [...root.querySelectorAll('ul ul input')];
+  const draw = () => { root.querySelectorAll(':scope > ul > li').forEach((li) => { const [top, ...rest] = li.querySelectorAll('input'), n = rest.filter((i) => i.checked).length; top.checked = n === rest.length; top.indeterminate = n > 0 && n < rest.length; }); const on = leaves.filter((i) => i.checked); text.textContent = on.length ? on.map((i) => i.parentNode.textContent).join(', ') : 'Nothing chosen'; };
+  root.addEventListener('change', (e) => { const li = e.target.closest('li'); if (li.querySelector('ul')) li.querySelectorAll('ul input').forEach((i) => { i.checked = e.target.checked; }); draw(); }); draw();
+});
+</script>

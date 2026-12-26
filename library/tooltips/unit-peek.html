@@ -1,0 +1,30 @@
+<!--parallex
+{
+  "name": "Unit peek",
+  "purpose": "Converts a measure in a recipe or a manual when someone asks for it",
+  "how": "The text keeps the author's unit. Pressing the measure opens the same amount in other units, all calculated on the spot.",
+  "tags": [
+    "units",
+    "convert",
+    "inline",
+    "text"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-unit-peek{max-width:360px;margin:0;color:var(--text);font:500 21px/1.7 var(--body)}
+.px-unit-peek button{padding:0 .3em;border:0;border-bottom:3px dotted var(--accent);background:none;color:inherit;font:750 1em/1.3 var(--body);cursor:pointer}
+.px-unit-peek button:is(:hover,[aria-expanded=true]){background:var(--accent);color:var(--on-accent)}
+.px-unit-peek button:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.px-unit-peek output{display:grid;grid-template-columns:auto 1fr;gap:0 14px;margin-top:16px;padding:14px 18px;min-height:4.4em;box-sizing:border-box;border-left:6px solid var(--accent);background:var(--surface);font:600 17px/1.5 var(--body)}
+.px-unit-peek output b{text-align:right;font:800 19px/1.35 var(--display)}
+</style>
+<div class="px-unit-peek">Warm <button type="button" data-v="300" data-u="ml">300 ml</button> of milk to <button type="button" data-v="37" data-u="c">37 °C</button>, then add <button type="button" data-v="25" data-u="g">25 g</button> of yeast and let it stand in a tin <button type="button" data-v="24" data-u="cm">24 cm</button> wide.<output aria-live="polite"><span>Press a measure</span></output></div>
+<script>
+document.querySelectorAll('.px-unit-peek').forEach((root) => {
+  const table = { ml: (v) => [[v / 236.6, 'cups', 2], [v / 29.57, 'US fluid ounces', 1], [v / 15, 'tablespoons', 0]], c: (v) => [[v * 1.8 + 32, 'degrees Fahrenheit', 0], [v + 273.15, 'kelvin', 0]], g: (v) => [[v / 28.35, 'ounces', 2], [v / 3.1, 'teaspoons of dry yeast', 0]], cm: (v) => [[v / 2.54, 'inches', 1], [v * 10, 'millimetres', 0]] }, out = root.querySelector('output'), all = [...root.querySelectorAll('button')];
+  const show = (b) => { all.forEach((x) => x.setAttribute('aria-expanded', x === b)); out.innerHTML = table[b.dataset.u](+b.dataset.v).map(([v, name, d]) => `<b>${v.toFixed(d)}</b><span>${name}</span>`).join(''); }; all.forEach((b) => { b.onclick = () => show(b); }); show(all[1]);
+});
+</script>

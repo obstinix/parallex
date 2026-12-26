@@ -1,0 +1,37 @@
+<!--parallex
+{
+  "name": "Day programme",
+  "purpose": "Lists a day's events and marks the ones that clash",
+  "how": "Choosing two events at the same time marks both and says so. The chosen ones build a day of one's own, with the gaps in minutes.",
+  "tags": [
+    "schedule",
+    "events",
+    "conflict",
+    "conference"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-day-programme{max-width:900px;margin:auto;padding:54px 24px;color:var(--text);font:600 17px/1.35 var(--body)}
+.px-day-programme h2{margin:0 0 6px;font:850 clamp(38px,6vw,72px)/.92 var(--display);letter-spacing:-.03em}.px-day-programme p{margin:0 0 24px;min-height:1.4em;font-size:19px}
+.px-day-programme ul{margin:0;padding:0;list-style:none;border-top:3px solid var(--text)}
+.px-day-programme li{border-bottom:2px solid var(--line)}
+.px-day-programme button{display:grid;grid-template-columns:7.4em 1fr auto;gap:16px;align-items:center;width:100%;padding:16px 10px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.px-day-programme button:hover{background:var(--line)}
+.px-day-programme button b{font:800 23px/1.1 var(--display)}.px-day-programme button small{display:block;font:500 16px/1.35 var(--body)}
+.px-day-programme button i{display:grid;place-items:center;width:34px;height:34px;border:2px solid currentColor;font:800 20px/1 var(--display);font-style:normal}.px-day-programme button i::before{content:'+'}
+.px-day-programme [aria-pressed=true]{background:var(--accent)!important;color:var(--on-accent)}.px-day-programme [aria-pressed=true] i::before{content:'✓'}
+.px-day-programme .clash{background:repeating-linear-gradient(-45deg,var(--accent) 0 12px,var(--surface) 12px 14px)!important}.px-day-programme .clash>span,.px-day-programme .clash>i{background:var(--accent)}
+.px-day-programme button:focus-visible{outline:3px solid var(--text);outline-offset:-5px}
+@media (max-width:560px){.px-day-programme button{grid-template-columns:4.600em 1fr auto;gap:10px}}
+</style>
+<section class="px-day-programme"><h2>Saturday</h2><p role="status">Choose what you want to see</p><ul></ul></section>
+<script>
+document.querySelectorAll('.px-day-programme').forEach((root) => {
+  const all = [[600, 45, 'Knots for beginners', 'Net loft'], [630, 60, 'How to read a chart', 'Library'], [720, 60, 'Soup', 'Everywhere'], [780, 45, 'The sound of ice', 'Church'], [800, 90, 'Tar workshop', 'Slipway, wear old clothes'], [930, 40, 'A very short film', 'Boathouse']].map(([a, n, t, w]) => ({ a, z: a + n, t, w })), clock = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`, text = root.querySelector('p');
+  root.querySelector('ul').innerHTML = all.map((e) => `<li><button type="button" aria-pressed="false"><span>${clock(e.a)}–${clock(e.z)}</span><span><b>${e.t}</b><small>${e.w}</small></span><i aria-hidden="true"></i></button></li>`).join(''); const rows = [...root.querySelectorAll('button')];
+  rows.forEach((b) => { b.onclick = () => { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); const on = all.filter((_, i) => rows[i].getAttribute('aria-pressed') === 'true'), bad = on.filter((e) => on.some((o) => o !== e && o.a < e.z && e.a < o.z)); rows.forEach((r, i) => r.classList.toggle('clash', bad.includes(all[i]))); const gap = on.slice(1).reduce((s, e, i) => s + Math.max(0, e.a - on[i].z), 0); text.textContent = !on.length ? 'Choose what you want to see' : bad.length ? `${bad.map((e) => `“${e.t}”`).join(' and ')} are at the same time` : `${on.length} chosen, with ${gap} minutes in between`; }; });
+});
+</script>

@@ -1,0 +1,32 @@
+<!--parallex
+{
+  "name": "Booking hero",
+  "purpose": "Starts with the question every guest has: is there a room on that day",
+  "how": "The form is the headline. Each answer is a button inside the sentence that steps through its choices, and the sentence stays correct.",
+  "tags": [
+    "booking",
+    "sentence",
+    "form",
+    "travel"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-booking-hero{display:grid;align-content:space-between;gap:40px;min-height:100vh;padding:clamp(22px,5vw,64px);box-sizing:border-box;background:var(--bg);color:var(--text);font-family:var(--body)}
+.px-booking-hero h1{margin:0;font:850 clamp(36px,7.6vw,112px)/1.06 var(--display);letter-spacing:-.03em;text-wrap:balance}
+.px-booking-hero h1 span{white-space:nowrap}
+.px-booking-hero button{padding:0 .12em;border:0;border-bottom:.07em solid var(--accent);background:none;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer}
+.px-booking-hero button:hover{background:var(--accent);color:var(--on-accent)}
+.px-booking-hero button:focus-visible,.px-booking-hero a:focus-visible{outline:4px solid var(--text);outline-offset:4px}
+.px-booking-hero div{display:flex;flex-wrap:wrap;align-items:center;gap:22px 34px;font:600 20px/1.35 var(--body)}
+.px-booking-hero a{padding:20px 30px;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:700 21px/1 var(--display);text-decoration:none}
+</style>
+<header class="px-booking-hero"><h1>A room for <span><button type="button" data-all="one,two,three,four" data-at="1"></button>,</span> from <span><button type="button" data-all="Friday,Saturday,Sunday,Monday" data-at="0"></button>,</span> for <span><button type="button" data-all="one night,two nights,a week" data-at="1"></button>,</span> with <span><button type="button" data-all="the sea,the garden,breakfast in bed" data-at="0"></button>.</span></h1><div><a href="#book">Book it</a><span role="status"></span></div></header>
+<script>
+document.querySelectorAll('.px-booking-hero').forEach((root) => {
+  const all = [...root.querySelectorAll('button')], text = root.querySelector('[role=status]'), show = () => { const [n, , long, view] = all.map((b) => +b.dataset.at), sum = [64, 88, 112, 131][n] * [1, 1.9, 5.6][long] + [18, 0, 12][view]; text.textContent = `€${Math.round(sum)} in all. Two rooms are left. Press a word to change it`; };
+  all.forEach((b, i) => { const list = b.dataset.all.split(','), set = (k) => { b.dataset.at = k; b.textContent = list[k]; b.setAttribute('aria-label', `${list[k]}, ${['people', 'day', 'length', 'with'][i]}, press to change`); }; set(+b.dataset.at); b.onclick = () => { set((+b.dataset.at + 1) % list.length); show(); }; }); show();
+});
+</script>

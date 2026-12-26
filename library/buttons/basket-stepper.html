@@ -1,0 +1,34 @@
+<!--parallex
+{
+  "name": "Basket stepper",
+  "purpose": "Turns from an add button into a counter in the same place",
+  "how": "The first press adds one and opens the counter. Taking the last one away brings the button back and moves the focus with it.",
+  "tags": [
+    "shop",
+    "quantity",
+    "button"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-basket-stepper{position:relative;width:236px;height:64px;color:var(--on-accent);font:700 19px/1 var(--display)}
+.px-basket-stepper button{border:0;background:var(--accent);color:inherit;font:inherit;cursor:pointer}
+.px-basket-stepper .add{position:absolute;inset:0;width:100%;border-radius:var(--radius);transition:clip-path calc(.3s*var(--t)) cubic-bezier(.77,0,.175,1);clip-path:inset(0)}
+.px-basket-stepper div{display:grid;grid-template-columns:64px 1fr 64px;height:100%;border-radius:var(--radius);overflow:hidden;background:var(--accent)}
+.px-basket-stepper div button{font-size:28px}.px-basket-stepper div button:hover{background:var(--text);color:var(--bg)}
+.px-basket-stepper output{display:grid;place-items:center}
+.px-basket-stepper.open .add{clip-path:inset(0 50%);visibility:hidden;transition:clip-path calc(.3s*var(--t)) cubic-bezier(.77,0,.175,1),visibility 0s .3s}
+.px-basket-stepper:not(.open) div{visibility:hidden}
+.px-basket-stepper :focus-visible{outline:3px solid var(--text);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.px-basket-stepper .add{transition:none!important}}
+</style>
+<div class="px-basket-stepper"><div role="group" aria-label="Rye loaf in the basket"><button type="button" aria-label="One less">−</button><output>0</output><button type="button" aria-label="One more">+</button></div><button class="add" type="button">Add rye loaf</button></div>
+<script>
+document.querySelectorAll('.px-basket-stepper').forEach((root) => {
+  const add = root.querySelector('.add'), out = root.querySelector('output'), [less, more] = root.querySelectorAll('div button'); let n = 0;
+  const set = (v) => { const was = n; n = Math.max(0, v); out.textContent = `${n} in basket`; root.classList.toggle('open', n > 0); if (!was && n) more.focus({ preventScroll: true }); if (was && !n) add.focus({ preventScroll: true }); };
+  add.onclick = () => set(1); less.onclick = () => set(n - 1); more.onclick = () => set(n + 1);
+});
+</script>

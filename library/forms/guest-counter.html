@@ -1,0 +1,43 @@
+<!--parallex
+{
+  "name": "Guest counter",
+  "purpose": "Asks how many people, by age, without a dropdown",
+  "how": "Children cannot travel alone and the boat has a limit, so the buttons switch off when a rule would be broken and the line below says which one.",
+  "tags": [
+    "booking",
+    "stepper",
+    "travel",
+    "rules"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "data-room",
+      "label": "Places in the boat",
+      "min": 2,
+      "max": 12,
+      "step": 1,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-guest-counter{width:min(330px,92vw);padding:6px 22px 20px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:16px/1.3 var(--body)}
+.px-guest-counter div{display:grid;grid-template-columns:1fr 44px 34px 44px;align-items:center;gap:4px;padding:16px 0;border-bottom:1px solid var(--line)}
+.px-guest-counter b{display:block;font:700 19px/1.1 var(--display)}.px-guest-counter small{font-size:15px;color:var(--muted)}
+.px-guest-counter button{height:44px;padding:0;border:2px solid var(--text);border-radius:50%;background:none;color:inherit;font:700 21px/1 var(--display);cursor:pointer}
+.px-guest-counter button:disabled{border-color:var(--line);color:var(--muted);cursor:not-allowed}
+.px-guest-counter button:hover:enabled{background:var(--accent);color:var(--on-accent)}
+.px-guest-counter output{text-align:center;font:800 20px/1 var(--display)}
+.px-guest-counter p{margin:16px 0 0;font-weight:650}
+.px-guest-counter button:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+</style>
+<section class="px-guest-counter" aria-label="Who is coming" data-room="6"><div data-n="2"><span><b>Adults</b><small>From 16</small></span><button type="button" aria-label="One adult less">−</button><output></output><button type="button" aria-label="One adult more">+</button></div><div data-n="1"><span><b>Children</b><small>4 to 15</small></span><button type="button" aria-label="One child less">−</button><output></output><button type="button" aria-label="One child more">+</button></div><div data-n="0"><span><b>Dogs</b><small>On a lead</small></span><button type="button" aria-label="One dog less">−</button><output></output><button type="button" aria-label="One dog more">+</button></div><p role="status"></p></section>
+<script>
+document.querySelectorAll('.px-guest-counter').forEach((root) => {
+  const rows = [...root.querySelectorAll('div')], room = +root.dataset.room, text = root.querySelector('p'), n = rows.map((r) => +r.dataset.n);
+  const draw = () => { const full = n[0] + n[1] >= room; rows.forEach((r, i) => { const [less, more] = r.querySelectorAll('button'); r.querySelector('output').textContent = n[i]; less.disabled = i ? !n[i] : n[0] <= (n[1] || n[2] ? 1 : 0); more.disabled = i < 2 ? full || (i === 1 && !n[0]) : n[2] >= 2 || !n[0]; }); text.textContent = full ? `The boat is full with ${room} people` : n[1] && n[0] === 1 ? 'Children need one adult with them' : `${n[0] + n[1]} of ${room} places`; };
+  rows.forEach((r, i) => { const [less, more] = r.querySelectorAll('button'); less.onclick = () => { n[i]--; draw(); }; more.onclick = () => { n[i]++; draw(); }; }); draw();
+});
+</script>

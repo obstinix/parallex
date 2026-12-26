@@ -1,0 +1,34 @@
+<!--parallex
+{
+  "name": "Shortcut sheet",
+  "purpose": "Lists the keyboard shortcuts of an app and shows them live",
+  "how": "Press a combination while the sheet is open and its line lights up. The question mark opens it from anywhere, except inside a field.",
+  "tags": [
+    "keyboard",
+    "help",
+    "dialog"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-shortcut-sheet{color:var(--text);font:600 17px/1.3 var(--body)}
+.px-shortcut-sheet button{min-height:48px;padding:0 18px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:700 16px var(--display);cursor:pointer}
+.px-shortcut-sheet dialog{width:min(600px,calc(100vw - 32px));padding:26px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text)}.px-shortcut-sheet dialog::backdrop{background:#000c}
+.px-shortcut-sheet header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.px-shortcut-sheet h3{margin:0;font:850 28px/1 var(--display)}
+.px-shortcut-sheet ul{columns:2;column-gap:34px;margin:0;padding:0;list-style:none}
+.px-shortcut-sheet li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 8px;border-top:1px solid var(--line);break-inside:avoid}
+.px-shortcut-sheet li.hit{background:var(--accent);color:var(--on-accent)}
+.px-shortcut-sheet kbd{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 7px;border:2px solid currentColor;border-bottom-width:5px;border-radius:calc(var(--radius) + 4px);font:700 14px var(--body)}
+.px-shortcut-sheet :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media (max-width:560px){.px-shortcut-sheet ul{columns:1}}
+</style>
+<div class="px-shortcut-sheet"><button type="button">Shortcuts, or press ?</button><dialog aria-label="Shortcuts"><header><h3>Shortcuts</h3><button type="button">Close</button></header><ul><li data-k="n">New page <kbd>N</kbd></li><li data-k="f">Find <kbd>F</kbd></li><li data-k="g">Go to a page <kbd>G</kbd></li><li data-k="d">Double it <kbd>D</kbd></li><li data-k="z">Undo <kbd>Z</kbd></li><li data-k="ArrowUp">Move up <kbd>↑</kbd></li><li data-k="ArrowDown">Move down <kbd>↓</kbd></li><li data-k="Escape">Close <kbd>Esc</kbd></li></ul></dialog></div>
+<script>
+document.querySelectorAll('.px-shortcut-sheet').forEach((root) => {
+  const box = root.querySelector('dialog'), [open, close] = root.querySelectorAll('button'), light = (k, on) => root.querySelector(`[data-k="${CSS.escape(k)}"]`)?.classList.toggle('hit', on);
+  open.onclick = () => box.showModal(); close.onclick = () => box.close(); box.addEventListener('close', () => root.querySelectorAll('.hit').forEach((l) => l.classList.remove('hit')));
+  addEventListener('keydown', (e) => { if (box.open) { if (/^Arrow/.test(e.key)) e.preventDefault(); light(e.key.length === 1 ? e.key.toLowerCase() : e.key, true); } else if (e.key === '?' && !e.target.closest?.('input,textarea,[contenteditable]')) box.showModal(); }); addEventListener('keyup', (e) => light(e.key.length === 1 ? e.key.toLowerCase() : e.key, false));
+});
+</script>

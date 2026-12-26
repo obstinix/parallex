@@ -1,0 +1,44 @@
+<!--parallex
+{
+  "name": "Window card",
+  "purpose": "Looks through a card into a scene that has real depth",
+  "how": "Five flat drawings stand behind the frame at different distances. The pointer turns the frame, and perspective moves the far ones less.",
+  "tags": [
+    "3d",
+    "pointer",
+    "parallax",
+    "svg"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "--deep",
+      "label": "Depth",
+      "min": 20,
+      "max": 120,
+      "step": 10,
+      "unit": "px"
+    }
+  ]
+}
+-->
+<style>
+.px-window-card{--deep:70px;width:min(310px,84vw);height:410px;perspective:900px;color:var(--text);font-family:var(--body)}
+.px-window-card .frame{position:relative;height:100%;transform-style:preserve-3d;transform:rotateY(var(--ry,0deg)) rotateX(var(--rx,0deg))}
+.px-window-card .hole{position:absolute;inset:0;overflow:hidden;background:var(--accent);border-radius:var(--radius);perspective:700px;perspective-origin:calc(50% + var(--px,0)*120%) calc(50% + var(--py,0)*80%)}
+.px-window-card svg{position:absolute;left:-30%;bottom:-6%;width:160%;height:118%;transform:translateZ(calc(var(--n)*var(--deep)*-1))}
+.px-window-card .edge{position:absolute;inset:0;border:14px solid var(--surface);border-radius:var(--radius);box-shadow:inset 0 0 0 2px var(--text);pointer-events:none}
+.px-window-card h3{position:absolute;left:34px;bottom:30px;margin:0;font:850 31px/1 var(--display);color:var(--bg);transform:translateZ(46px)}
+</style>
+<article class="px-window-card"><div class="frame"><div class="hole" aria-hidden="true"><svg viewBox="0 0 400 500" style="--n:5"><circle cx="230" cy="130" r="64" fill="var(--on-accent)"/></svg><svg viewBox="0 0 400 500" style="--n:4"><path d="M0 330 90 190l60 80 70-130 90 150 40-40 50 80v170H0z" fill="var(--surface)"/></svg><svg viewBox="0 0 400 500" style="--n:3"><path d="M0 350q80-60 160-10t240-30v190H0z" fill="var(--line)"/></svg><svg viewBox="0 0 400 500" style="--n:2"><path d="M110 340h70v-30l-35-30-35 30zM0 390q120-50 220 0t180-10v120H0z" fill="var(--muted)"/></svg><svg viewBox="0 0 400 500" style="--n:1"><path d="M60 500V300l-26 40 26-90 26 90-26-40M330 500V280l-30 50 30-110 30 110-30-50M0 440q200-50 400 0v60H0z" fill="var(--text)" stroke="var(--text)" stroke-width="6"/></svg></div><div class="edge"></div><h3>Cabin 4</h3></div></article>
+<script>
+document.querySelectorAll('.px-window-card').forEach((root) => {
+  if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+  const frame = root.querySelector('.frame'), aim = { x: 0, y: 0 }, now = { x: 0, y: 0 }; let id = 0;
+  const step = () => { now.x += (aim.x - now.x) * .12; now.y += (aim.y - now.y) * .12; frame.style.setProperty('--ry', `${now.x * 24}deg`); frame.style.setProperty('--rx', `${-now.y * 18}deg`); frame.style.setProperty('--px', -now.x); frame.style.setProperty('--py', -now.y); id = Math.hypot(aim.x - now.x, aim.y - now.y) > .002 ? requestAnimationFrame(step) : 0; };
+  const to = (x, y) => { aim.x = x; aim.y = y; id ||= requestAnimationFrame(step); };
+  root.addEventListener('pointermove', (e) => { const b = root.getBoundingClientRect(); to((e.clientX - b.left) / b.width - .5, (e.clientY - b.top) / b.height - .5); });
+  root.addEventListener('pointerleave', () => to(0, 0));
+  }
+});
+</script>

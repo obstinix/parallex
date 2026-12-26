@@ -1,0 +1,31 @@
+<!--parallex
+{
+  "name": "Language switch",
+  "purpose": "Changes the language with each language written in its own words",
+  "how": "The choices are radio buttons with a lang attribute, so every name is spoken correctly. No flags, because a flag is a country and not a language.",
+  "tags": [
+    "language",
+    "radio",
+    "international"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-language-switch{width:min(270px,88vw);margin:0;padding:0;border:0;color:var(--text);font:600 17px/1.2 var(--body)}
+.px-language-switch legend{padding:0 0 14px;font:850 30px/1 var(--display)}
+.px-language-switch label{position:relative;display:flex;align-items:center;gap:14px;height:46px;border-top:2px solid var(--line);cursor:pointer}
+.px-language-switch input{appearance:none;width:0;height:22px;margin:0;background:var(--accent);transition:width calc(.25s*var(--t)) cubic-bezier(.23,1,.32,1)}
+.px-language-switch input:checked{width:22px}
+.px-language-switch input:checked+span{font-weight:800}
+.px-language-switch label:hover input:not(:checked){width:8px}
+.px-language-switch label:has(:focus-visible){outline:3px solid var(--accent);outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){.px-language-switch input{transition:none}}
+</style>
+<fieldset class="px-language-switch"><legend>Welcome</legend><label><input type="radio" name="px-lang" value="en" data-hi="Welcome" checked><span lang="en">English</span></label><label><input type="radio" name="px-lang" value="cy" data-hi="Croeso"><span lang="cy">Cymraeg</span></label><label><input type="radio" name="px-lang" value="ja" data-hi="ようこそ"><span lang="ja">日本語</span></label><label><input type="radio" name="px-lang" value="pt" data-hi="Boas-vindas"><span lang="pt">Português</span></label><label><input type="radio" name="px-lang" value="ar" data-hi="أهلا"><span lang="ar" dir="rtl">العربية</span></label></fieldset>
+<script>
+document.querySelectorAll('.px-language-switch').forEach((root) => {
+  const title = root.querySelector('legend'); root.addEventListener('change', (e) => { title.textContent = e.target.dataset.hi; title.lang = e.target.value; root.dispatchEvent(new CustomEvent('language', { bubbles: true, detail: e.target.value })); });
+});
+</script>

@@ -1,0 +1,29 @@
+<!--parallex
+{
+  "name": "Lock",
+  "purpose": "Locks and unlocks something with a drawn padlock",
+  "how": "The shackle lifts and turns out of the body in two steps. When it closes it falls faster than it opened, like the real thing.",
+  "tags": [
+    "toggle",
+    "security",
+    "svg"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-lock-toggle{display:grid;justify-items:center;gap:12px;padding:16px 26px;border:0;background:none;color:var(--text);font:800 22px/1 var(--display);cursor:pointer}
+.px-lock-toggle svg{width:86px;overflow:visible}
+.px-lock-toggle .body{fill:var(--accent)}.px-lock-toggle .hole{fill:var(--on-accent)}
+.px-lock-toggle .bow{fill:none;stroke:var(--text);stroke-width:9;transform-origin:62px 50px;transition:transform calc(.13s*var(--t)) cubic-bezier(.5,0,1,.6)}
+.px-lock-toggle[aria-pressed=false] .bow{transform:translateY(-12px) rotateY(180deg);transition:transform calc(.35s*var(--t)) cubic-bezier(.3,1.4,.5,1)}
+.px-lock-toggle:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){.px-lock-toggle .bow{transition:none!important}}
+</style>
+<button class="px-lock-toggle" type="button" aria-pressed="true"><svg viewBox="0 0 86 100" aria-hidden="true"><path class="bow" d="M24 54V30a19 19 0 0 1 38 0v24"/><path class="body" d="M8 46h70v50H8z"/><path class="hole" d="M43 58a7 7 0 0 0-3.500 13v13h7V71A7 7 0 0 0 43 58z"/></svg><span>Locked</span></button>
+<script>
+document.querySelectorAll('.px-lock-toggle').forEach((root) => {
+  root.addEventListener('click', () => { const on = root.getAttribute('aria-pressed') !== 'true'; root.setAttribute('aria-pressed', on); root.querySelector('span').textContent = on ? 'Locked' : 'Open'; });
+});
+</script>

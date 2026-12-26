@@ -1,0 +1,28 @@
+<!--parallex
+{
+  "name": "Fish scales",
+  "purpose": "Covers a wall in overlapping scales",
+  "how": "It is a pure CSS background of radial gradients with hard edges. Two rows are shifted by half a scale, and there is no picture and no script.",
+  "tags": [
+    "pattern",
+    "css",
+    "gradient",
+    "scales"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "--size",
+      "label": "Scale size",
+      "min": 24,
+      "max": 120,
+      "step": 4,
+      "unit": "px"
+    }
+  ]
+}
+-->
+<style>
+.px-fish-scales{--size:64px;width:100%;height:100vh;min-height:360px;background-color:var(--bg);background-image:radial-gradient(circle at 50% 0,var(--bg) 0 36%,var(--text) 36.5% 41%,var(--surface) 41.5% 56%,var(--text) 56.5% 62%,var(--accent) 62.5% 66%,var(--text) 66.5% 70%,#0000 70.5%),radial-gradient(circle at 50% 0,var(--bg) 0 36%,var(--text) 36.5% 41%,var(--surface) 41.5% 56%,var(--text) 56.5% 62%,var(--accent) 62.5% 66%,var(--text) 66.5% 70%,#0000 70.5%);background-size:var(--size) var(--size);background-position:0 0,calc(var(--size)/2) calc(var(--size)/2)}
+</style>
+<div class="px-fish-scales" role="img" aria-label="Overlapping scales"></div>

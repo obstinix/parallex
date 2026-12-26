@@ -1,0 +1,39 @@
+<!--parallex
+{
+  "name": "Falling letters",
+  "purpose": "Drops the letters of a word into a heap that can be thrown around",
+  "how": "Each letter is a box in a small physics simulation written for this piece: gravity, walls, a floor and collisions. The word is put back in order with a button.",
+  "tags": [
+    "physics",
+    "drag",
+    "playful"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-falling-letters{position:relative;width:100%;height:100vh;min-height:420px;overflow:hidden;color:var(--text);background:var(--bg);touch-action:pan-y;user-select:none}
+.px-falling-letters span{position:absolute;left:0;top:0;display:grid;place-items:center;width:var(--w);height:var(--w);background:var(--accent);color:var(--on-accent);border-radius:var(--radius);font:850 calc(var(--w)*.66)/1 var(--display);cursor:grab}
+.px-falling-letters span:nth-of-type(3n){background:var(--text);color:var(--bg)}
+.px-falling-letters button{position:absolute;right:20px;bottom:20px;min-height:46px;padding:0 18px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:700 16px var(--display);cursor:pointer}
+.px-falling-letters button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+</style>
+<div class="px-falling-letters" role="group" aria-label="Playground"><button type="button">Let go</button></div>
+<script>
+document.querySelectorAll('.px-falling-letters').forEach((root) => {
+  const word = root.getAttribute('aria-label').toUpperCase(), button = root.querySelector('button'), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let W = 0, H = 0, s = 60, loose = false, frame = 0, held = null;
+  const all = [...word].map((c) => { const el = document.createElement('span'); el.textContent = c; el.setAttribute('aria-hidden', 'true'); root.insertBefore(el, button); return { el, x: 0, y: 0, vx: 0, vy: 0, a: 0, va: 0 }; });
+  const put = (p) => { p.el.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) rotate(${p.a.toFixed(1)}deg)`; };
+  const order = () => { W = root.clientWidth; H = root.clientHeight; s = Math.min(92, (W - 32) / all.length - 6); root.style.setProperty('--w', `${s}px`); const left = (W - all.length * (s + 6) + 6) / 2; all.forEach((p, i) => { Object.assign(p, { x: left + i * (s + 6), y: H * .32, vx: 0, vy: 0, a: 0, va: 0 }); put(p); }); };
+  const step = () => {
+  frame = requestAnimationFrame(step);
+  for (const p of all) { if (p !== held) { p.vy += .55; p.x += p.vx; p.y += p.vy; p.a += p.va; p.vx *= .992; } if (p.y > H - s) { p.y = H - s; p.vy *= -.34; p.vx *= .86; p.va = p.vx * .6; if (Math.abs(p.vy) < 1) { p.vy = 0; p.a += (Math.round(p.a / 90) * 90 - p.a) * .25; } } if (p.x < 0 || p.x > W - s) { p.x = Math.max(0, Math.min(W - s, p.x)); p.vx *= -.5; } }
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j], dx = b.x - a.x, dy = b.y - a.y, ox = s - Math.abs(dx), oy = s - Math.abs(dy); if (ox <= 0 || oy <= 0) continue; const k = ox < oy ? 'x' : 'y', o = Math.min(ox, oy) / 2 * Math.sign(k === 'x' ? dx || 1 : dy || 1), v = `v${k}`; if (a !== held) a[k] -= o; if (b !== held) b[k] += o; const t = a[v]; a[v] = b[v] * .6; b[v] = t * .6; }
+  all.forEach(put);
+  };
+  const toggle = () => { loose = !loose; button.textContent = loose ? 'Put it back' : 'Let go'; cancelAnimationFrame(frame); if (!loose) return order(); if (still) { all.forEach((p, i) => { p.y = H - s; p.a = 0; put(p); }); return; } all.forEach((p) => { p.vx = (Math.random() - .5) * 7; p.va = p.vx * 2; }); step(); };
+  button.onclick = toggle; all.forEach((p) => p.el.addEventListener('pointerdown', (e) => { if (still) return; if (!loose) toggle(); held = p; const b = root.getBoundingClientRect(), ox = e.clientX - b.left - p.x, oy = e.clientY - b.top - p.y; p.el.setPointerCapture(e.pointerId); p.el.onpointermove = (m) => { const x = m.clientX - b.left - ox, y = m.clientY - b.top - oy; p.vx = (x - p.x) * .7; p.vy = (y - p.y) * .7; p.x = x; p.y = y; }; p.el.onpointerup = p.el.onpointercancel = () => { held = null; p.el.onpointermove = null; }; }));
+  order(); new ResizeObserver(() => { if (loose) { W = root.clientWidth; H = root.clientHeight; } else order(); }).observe(root);
+});
+</script>

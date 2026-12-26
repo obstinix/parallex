@@ -1,0 +1,32 @@
+<!--parallex
+{
+  "name": "Shift handover",
+  "purpose": "Passes work from one shift to the next as a short list to sign",
+  "how": "The sign button waits until everything is ticked and says how much is left. The time and the name are written down when it is signed.",
+  "tags": [
+    "checklist",
+    "work",
+    "sign"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-shift-handover{width:min(360px,92vw);padding:24px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:600 17px/1.3 var(--body)}
+.px-shift-handover h3{margin:0 0 12px;font:850 27px/1 var(--display)}
+.px-shift-handover label{display:grid;grid-template-columns:28px 1fr;gap:14px;align-items:start;padding:13px 0;border-top:1px solid var(--line);cursor:pointer}
+.px-shift-handover input{appearance:none;width:28px;height:28px;margin:0;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);cursor:pointer}
+.px-shift-handover input:checked{background:linear-gradient(45deg,#0000 43%,var(--text) 43% 57%,#0000 57%),linear-gradient(-45deg,#0000 43%,var(--text) 43% 57%,#0000 57%)}
+.px-shift-handover button{width:100%;min-height:54px;margin-top:14px;border:2px solid var(--text);border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:700 17px var(--display);cursor:pointer}
+.px-shift-handover button:disabled{background:none;color:var(--text);border-style:dashed;cursor:not-allowed}
+.px-shift-handover :focus-visible{outline:3px solid var(--text);outline-offset:3px}
+</style>
+<form class="px-shift-handover"><h3>Night to morning</h3><label><input type="checkbox">Pump 2 is loud. It was looked at and is safe</label><label><input type="checkbox">The Marianne comes in at seven, not six</label><label><input type="checkbox">Someone left a red hat</label><button disabled></button></form>
+<script>
+document.querySelectorAll('.px-shift-handover').forEach((root) => {
+  const boxes = [...root.querySelectorAll('input')], button = root.querySelector('button');
+  const draw = () => { const left = boxes.filter((b) => !b.checked).length; button.disabled = left > 0; button.textContent = left ? `${left} still to read` : 'Take over the shift'; }; root.addEventListener('change', draw); draw();
+  root.addEventListener('submit', (e) => { e.preventDefault(); boxes.forEach((b) => { b.disabled = true; }); button.disabled = true; button.textContent = `Taken over at ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`; });
+});
+</script>

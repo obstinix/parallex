@@ -1,0 +1,36 @@
+<!--parallex
+{
+  "name": "Storage meter",
+  "purpose": "Shows what fills a disk and what can be cleared",
+  "how": "Parts lie side by side in one bar at their true share. Removing one closes the gap and the free space is said in words.",
+  "tags": [
+    "storage",
+    "bar",
+    "quota"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-storage-meter{width:min(540px,92vw);padding:24px;border-radius:var(--radius);background:var(--surface);color:var(--text);font:600 16px/1.3 var(--body)}
+.px-storage-meter h3{display:flex;justify-content:space-between;margin:0 0 14px;font:800 23px/1.1 var(--display)}
+.px-storage-meter .bar{display:flex;height:46px;background:var(--line);border-radius:var(--radius);overflow:hidden}
+.px-storage-meter .bar i{flex:none;width:var(--w);border-right:3px solid var(--surface);transition:width calc(.4s*var(--t)) cubic-bezier(.77,0,.175,1)}
+.px-storage-meter .bar i.none{border:0}
+.px-storage-meter [data-k="0"]{background:var(--accent)}.px-storage-meter [data-k="1"]{background:var(--text)}.px-storage-meter [data-k="2"]{background:repeating-linear-gradient(-45deg,var(--text) 0 4px,var(--surface) 4px 9px)}.px-storage-meter [data-k="3"]{background:radial-gradient(circle,var(--accent) 32%,#0000 35%) 0 0/9px 9px,var(--surface)}
+.px-storage-meter ul{margin:14px 0 0;padding:0;list-style:none}
+.px-storage-meter li{display:grid;grid-template-columns:22px 1fr auto auto;gap:14px;align-items:center;min-height:48px;border-top:1px solid var(--line)}
+.px-storage-meter li>i{width:22px;height:22px;outline:2px solid var(--text)}
+.px-storage-meter button{min-height:36px;padding:0 12px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:650 15px var(--body);cursor:pointer}
+.px-storage-meter button:hover{background:var(--text);color:var(--surface)}.px-storage-meter :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.px-storage-meter .bar i{transition:none}}
+</style>
+<section class="px-storage-meter" data-size="256"><h3>This phone <span role="status"></span></h3><div class="bar"></div><ul></ul></section>
+<script>
+document.querySelectorAll('.px-storage-meter').forEach((root) => {
+  const size = +root.dataset.size, parts = [['Photos', 96], ['Music', 41], ['Maps', 28], ['Old backups', 53]].map(([name, n]) => ({ name, n })), bar = root.querySelector('.bar'), list = root.querySelector('ul'), text = root.querySelector('span');
+  bar.innerHTML = parts.map((p, i) => `<i data-k="${i}"></i>`).join('');
+  const draw = () => { parts.forEach((p, i) => { bar.children[i].style.setProperty('--w', `${p.n / size * 100}%`); bar.children[i].classList.toggle('none', !p.n); }); list.replaceChildren(...parts.map((p, i) => { const li = document.createElement('li'), k = document.createElement('i'), name = document.createElement('span'), n = document.createElement('span'), b = document.createElement('button'); k.dataset.k = i; name.textContent = p.name; n.textContent = `${p.n} GB`; b.type = 'button'; b.textContent = 'Clear'; b.setAttribute('aria-label', `Clear ${p.name}`); b.onclick = () => { p.n = 0; draw(); list.querySelector('button')?.focus({ preventScroll: true }); }; li.append(k, name, n, ...(p.n ? [b] : [])); return li; })); text.textContent = `${size - parts.reduce((a, p) => a + p.n, 0)} GB free`; }; draw();
+});
+</script>

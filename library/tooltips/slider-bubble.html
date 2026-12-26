@@ -1,0 +1,41 @@
+<!--parallex
+{
+  "name": "Slider bubble",
+  "purpose": "Shows the value of a slider in a bubble that leans with the movement",
+  "how": "The bubble sits exactly over the thumb and tilts by the speed of the drag, then swings back. The value is also in the slider itself.",
+  "tags": [
+    "slider",
+    "value",
+    "spring"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "data-value",
+      "label": "Start",
+      "min": 0,
+      "max": 48,
+      "step": 1,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-slider-bubble{position:relative;width:min(320px,76vw);padding-top:84px;color:var(--text);font:600 17px/1.3 var(--body)}
+.px-slider-bubble output{position:absolute;top:0;left:0;display:grid;place-items:center;min-width:84px;height:58px;padding:0 10px;box-sizing:border-box;background:var(--accent);color:var(--on-accent);font:850 23px/1 var(--display);transform-origin:50% 130%;white-space:nowrap}
+.px-slider-bubble output::after{content:'';position:absolute;left:50%;top:100%;width:20px;height:12px;margin-left:-10px;background:inherit;clip-path:polygon(0 0,100% 0,50% 100%)}
+.px-slider-bubble input{appearance:none;display:block;width:100%;height:34px;margin:0;background:linear-gradient(var(--text) 0 0) center/100% 4px no-repeat;cursor:grab}
+.px-slider-bubble input::-webkit-slider-thumb{appearance:none;width:26px;height:26px;border:4px solid var(--text);border-radius:50%;background:var(--surface)}
+.px-slider-bubble input::-moz-range-thumb{width:18px;height:18px;border:4px solid var(--text);border-radius:50%;background:var(--surface)}
+.px-slider-bubble input:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+.px-slider-bubble label{display:block;margin-top:8px}
+</style>
+<div class="px-slider-bubble" data-value="17"><output></output><input type="range" min="0" max="48"><label>Collect it at</label></div>
+<script>
+document.querySelectorAll('.px-slider-bubble').forEach((root) => {
+  const input = root.querySelector('input'), out = root.querySelector('output'), label = root.querySelector('label'), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let x = 0, lean = 0, v = 0, frame = 0; input.id = `at-${Math.random().toString(36).slice(2, 8)}`; label.htmlFor = input.id; input.value = root.dataset.value;
+  const put = () => { out.style.transform = `translateX(${(x - out.offsetWidth / 2).toFixed(1)}px) rotate(${lean.toFixed(1)}deg)`; }, swing = () => { v += -lean * .16; v *= .82; lean += v; put(); frame = Math.abs(lean) + Math.abs(v) > .1 ? requestAnimationFrame(swing) : 0; if (!frame) { lean = v = 0; put(); } };
+  const show = () => { const was = x, t = input.value / 48, text = `${String(Math.floor(input.value / 2)).padStart(2, '0')}:${input.value % 2 ? '30' : '00'}`; x = 13 + t * (input.clientWidth - 26); out.textContent = text; input.setAttribute('aria-valuetext', text); if (was && !still) { lean = Math.max(-32, Math.min(32, lean - (x - was) * .7)); frame ||= requestAnimationFrame(swing); } put(); }; input.oninput = show; new ResizeObserver(show).observe(input);
+});
+</script>

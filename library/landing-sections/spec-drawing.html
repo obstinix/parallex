@@ -1,0 +1,35 @@
+<!--parallex
+{
+  "name": "Measured drawing",
+  "purpose": "Shows the measurements of a product on its drawing",
+  "how": "Rows of the table and lines in the drawing belong together, and pointing at one marks the other. Millimetres can be changed to inches.",
+  "tags": [
+    "specification",
+    "product",
+    "drawing",
+    "table"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-spec-drawing{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,5vw,70px);align-items:center;max-width:1100px;margin:auto;padding:54px 24px;color:var(--text);font:600 18px/1.35 var(--body)}
+.px-spec-drawing svg{width:100%;overflow:visible;fill:none;stroke:var(--text);stroke-width:3}
+.px-spec-drawing .thing{fill:var(--surface);stroke-width:4;stroke-linejoin:round}
+.px-spec-drawing g{stroke:var(--muted);stroke-width:1.500}.px-spec-drawing g text{fill:var(--text);stroke:none;font:600 15px var(--body);text-anchor:middle}
+.px-spec-drawing g.on{stroke:var(--text);stroke-width:5}.px-spec-drawing g.on text{font:850 19px var(--display)}
+.px-spec-drawing h2{margin:0 0 18px;font:850 clamp(36px,5vw,62px)/.92 var(--display);letter-spacing:-.03em}
+.px-spec-drawing table{width:100%;border-collapse:collapse}.px-spec-drawing :is(th,td){padding:11px 8px;border-top:2px solid var(--text);text-align:left;font-weight:600}.px-spec-drawing td{text-align:right;font-variant-numeric:tabular-nums}
+.px-spec-drawing tr.on{background:var(--accent);color:var(--on-accent)}
+.px-spec-drawing button{min-height:44px;margin-top:18px;padding:0 16px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:700 16px var(--display);cursor:pointer}.px-spec-drawing button:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+@media (max-width:760px){.px-spec-drawing{grid-template-columns:1fr}}
+</style>
+<section class="px-spec-drawing"><svg viewBox="0 0 460 420" role="img" aria-label="A stool from the side, with its measurements"><path class="thing" d="M120 90h220v26H120zM140 116h26l-30 234h-24zM294 116h26l28 234h-24zM136 246h188v14H134z"/><g data-k="0"><path d="M120 60h220M120 50v20M340 50v20"/><text x="230" y="48"></text></g><g data-k="1"><path d="M400 90v260M390 90h20M390 350h20"/><text x="432" y="226"></text></g><g data-k="2"><path d="M112 384h236M112 374v20M348 374v20"/><text x="230" y="408"></text></g><g data-k="3"><path d="M84 90v26M74 90h20M74 116h20"/><text x="52" y="108"></text></g></svg><div><h2>Three-legged friend</h2><table><tbody><tr data-k="0"><th scope="row">Seat</th><td data-mm="340"></td></tr><tr data-k="1"><th scope="row">Height</th><td data-mm="450"></td></tr><tr data-k="2"><th scope="row">Stand</th><td data-mm="375"></td></tr><tr data-k="3"><th scope="row">Thickness</th><td data-mm="28"></td></tr></tbody></table><button type="button">Show inches</button></div></section>
+<script>
+document.querySelectorAll('.px-spec-drawing').forEach((root) => {
+  const cells = [...root.querySelectorAll('td')], button = root.querySelector('button'); let inch = false;
+  const draw = () => { cells.forEach((c, i) => { const t = inch ? `${(c.dataset.mm / 25.4).toFixed(1)} in` : `${c.dataset.mm} mm`; c.textContent = t; root.querySelector(`g[data-k="${i}"] text`).textContent = inch ? t : c.dataset.mm; }); button.textContent = inch ? 'Show millimetres' : 'Show inches'; }; button.onclick = () => { inch = !inch; draw(); }; draw();
+  const mark = (k) => root.querySelectorAll('[data-k]').forEach((x) => x.classList.toggle('on', x.dataset.k === k)); root.addEventListener('pointermove', (e) => mark(e.target.closest?.('[data-k]')?.dataset.k)); root.addEventListener('pointerleave', () => mark());
+});
+</script>

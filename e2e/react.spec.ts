@@ -13,7 +13,7 @@ async function bundle(id: string, use: string) {
   return `<!doctype html><title>x</title><style>:root{--accent:#00b140;--surface:#fff}body{margin:0;height:100vh}#root{height:100%}</style><div id="root"></div><script>${out.output[0].code.replaceAll('</script', '<\\/script')}</script>`;
 }
 
-const groups = Array.from({ length: 6 }, (_, k) => library.filter((_, i) => i % 6 === k));
+const groups = Array.from({ length: 14 }, (_, k) => library.filter((_, i) => i % 14 === k));
 for (const [k, group] of groups.entries()) test(`the generated React versions mount, look the same and stop, part ${k + 1}`, async ({ page }) => {
   test.setTimeout(60_000);
   const folder = mkdtempSync(join(resolve('node_modules'), '.react-')); // inside the project, so react is found

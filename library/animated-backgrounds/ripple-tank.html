@@ -1,0 +1,43 @@
+<!--parallex
+{
+  "name": "Ripple tank",
+  "purpose": "Shows how waves from several points add up",
+  "how": "Two sources swing in step, and a press adds another. Where their waves meet they are added, so quiet lines appear by themselves.",
+  "tags": [
+    "waves",
+    "interference",
+    "canvas",
+    "physics"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "data-length",
+      "label": "Wavelength",
+      "min": 30,
+      "max": 140,
+      "step": 5,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-ripple-tank{position:relative;width:100%;height:100vh;min-height:360px;color:var(--text);background:var(--bg);cursor:crosshair}
+.px-ripple-tank canvas{display:block;width:100%;height:100%}
+</style>
+<div class="px-ripple-tank" data-length="80"><canvas role="img" aria-label="Waves from several points crossing each other"></canvas></div>
+<script>
+document.querySelectorAll('.px-ripple-tank').forEach((root) => {
+  const canvas = root.querySelector('canvas'), g = canvas.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let w = 0, h = 0;
+  const colour = (name) => getComputedStyle(root).getPropertyValue(name).trim();
+  const size = () => { const d = Math.min(2, devicePixelRatio); w = root.clientWidth; h = root.clientHeight; canvas.width = w * d; canvas.height = h * d; g.setTransform(d, 0, 0, d, 0, 0); };
+  size();
+  const sources = [[.32, .5], [.68, .5]], length = root.dataset.length / 6.283;
+  const draw = (t) => { g.clearRect(0, 0, w, h); const s = 15, c = Math.ceil(w / s), r = Math.ceil(h / s), q = t / 420; g.fillStyle = colour('--text'); g.beginPath(); for (let j = 0; j <= r; j++) for (let i = 0; i <= c; i++) { const x = i * s, y = j * s; let v = 0; for (const [a, b] of sources) { const d = Math.hypot(x - a * w, y - b * h); v += Math.sin(d / length - q) / (1 + d / 460); } const k = (v / sources.length + 1) / 2 * s * .68; if (k > .7) { g.moveTo(x + k, y); g.arc(x, y, k, 0, 7); } } g.fill(); g.strokeStyle = colour('--text'); g.fillStyle = colour('--bg'); g.lineWidth = 4; for (const [a, b] of sources) { g.beginPath(); g.arc(a * w, b * h, 10, 0, 7); g.fill(); g.stroke(); } };
+  let frame = 0; const tick = (t) => { frame = requestAnimationFrame(tick); draw(t); };
+  if (still) draw(4000); else new IntersectionObserver(([e]) => { cancelAnimationFrame(frame); if (e.isIntersecting) frame = requestAnimationFrame(tick); }).observe(root);
+  new ResizeObserver(() => { size(); if (still) draw(4000); }).observe(root);
+  root.addEventListener('pointerdown', (e) => { const b = root.getBoundingClientRect(); if (!e.clientX && !e.clientY) return; sources.push([(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height]); if (sources.length > 5) sources.splice(0, 1); if (still) draw(4000); });
+});
+</script>

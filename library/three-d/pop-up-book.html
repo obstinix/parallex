@@ -1,0 +1,36 @@
+<!--parallex
+{
+  "name": "Pop-up book",
+  "purpose": "Opens a card whose picture stands up by itself",
+  "how": "The two pages turn around the fold, and the figures are tied to their angle. When the card is flat, they stand upright.",
+  "tags": [
+    "paper",
+    "card",
+    "open",
+    "3d"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-pop-up-book{display:grid;justify-items:center;gap:16px;width:min(560px,94vw);color:var(--text)}
+.px-pop-up-book .scene{width:100%;height:330px;perspective:1300px;perspective-origin:50% -10%}
+.px-pop-up-book .book{position:absolute;left:50%;top:150px;transform-style:preserve-3d;transform:rotateX(-28deg)}
+.px-pop-up-book .scene{position:relative}
+.px-pop-up-book .page{position:absolute;left:-200px;width:400px;height:150px;background:var(--surface);border:2px solid var(--text);box-sizing:border-box;transition:transform calc(.9s*var(--t)) cubic-bezier(.5,0,.2,1)}
+.px-pop-up-book .floor{top:0;transform-origin:50% 0;transform:rotateX(90deg)}
+.px-pop-up-book .wall{bottom:0;transform-origin:50% 100%;transform:rotateX(86deg);background:var(--accent)}
+.px-pop-up-book .fig{position:absolute;bottom:0;transform-origin:50% 100%;fill:var(--surface);stroke:var(--text);stroke-width:3;transition:transform calc(.9s*var(--t)) cubic-bezier(.5,0,.2,1);transform:translateZ(var(--z)) rotateX(88deg)}
+.px-pop-up-book.open .wall{transform:none}.px-pop-up-book.open .fig{transform:translateZ(var(--z))}
+.px-pop-up-book .fig.b{fill:var(--bg)}
+.px-pop-up-book button{min-height:52px;padding:0 24px;border:2px solid var(--text);border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:700 18px var(--display);cursor:pointer}.px-pop-up-book button:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+@media (max-width:520px){.px-pop-up-book .scene{zoom:.72}}
+@media (prefers-reduced-motion:reduce){.px-pop-up-book .page,.px-pop-up-book .fig{transition:none}}
+</style>
+<section class="px-pop-up-book" aria-label="Pop-up card"><div class="scene" role="img" aria-label="A paper harbour with a lighthouse, houses and a boat"><div class="book"><div class="page wall"></div><div class="page floor"></div><svg class="fig" style="--z:30px;left:-170px" width="340" height="110" viewBox="0 0 340 110"><path d="M0 110V60l30-26 30 26v50zM70 110V46h50v64zM130 110V70l24-20 24 20v40zM250 110l10-80h24l10 80zM256 26h32V10h-32z"/></svg><svg class="fig b" style="--z:80px;left:-120px" width="150" height="100" viewBox="0 0 150 100"><path d="M10 74h130l-20 24H32zM72 68V6l50 62zM64 68V20L26 68z"/></svg><svg class="fig" style="--z:122px;left:-190px" width="380" height="30" viewBox="0 0 380 30"><path d="M0 30V12q19-14 38 0t38 0 38 0 38 0 38 0 38 0 38 0 38 0 38 0 38 0v18z"/></svg></div></div><button type="button" aria-expanded="false">Open the card</button></section>
+<script>
+document.querySelectorAll('.px-pop-up-book').forEach((root) => {
+  const button = root.querySelector('button'); button.onclick = () => { const on = root.classList.toggle('open'); button.setAttribute('aria-expanded', on); button.textContent = on ? 'Close the card' : 'Open the card'; };
+});
+</script>

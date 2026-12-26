@@ -1,0 +1,37 @@
+<!--parallex
+{
+  "name": "Dice",
+  "purpose": "Rolls two dice that really land on the result",
+  "how": "The numbers are drawn first with the browser's safe random source. The cubes then turn to the matching face with a few extra rounds.",
+  "tags": [
+    "dice",
+    "cube",
+    "random",
+    "game"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-dice-roll{display:grid;justify-items:center;gap:36px;color:var(--text);font:800 24px/1.2 var(--display)}
+.px-dice-roll .table{display:flex;gap:70px;height:170px;align-items:center;perspective:900px}
+.px-dice-roll .die{position:relative;width:110px;height:110px;transform-style:preserve-3d;transform:rotateX(var(--x)) rotateY(var(--y));transition:transform calc(1.3s*var(--t)) cubic-bezier(.2,.8,.2,1)}
+.px-dice-roll .die i{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);padding:14px;box-sizing:border-box;background:var(--surface);border:3px solid var(--text);border-radius:calc(var(--radius) + 4px)}
+.px-dice-roll .die u{width:20px;height:20px;place-self:center;border-radius:50%}.px-dice-roll .die u.on{background:var(--text)}
+.px-dice-roll .die+.die i{background:var(--accent)}.px-dice-roll .die+.die u.on{background:var(--on-accent)}
+.px-dice-roll div:last-child{display:flex;align-items:center;gap:20px}
+.px-dice-roll button{min-height:54px;padding:0 26px;border:2px solid var(--text);border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:700 19px var(--display);cursor:pointer}.px-dice-roll button:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+.px-dice-roll output{min-width:7em}
+@media (max-width:420px){.px-dice-roll .table{gap:40px;zoom:.8}}
+@media (prefers-reduced-motion:reduce){.px-dice-roll .die{transition:none}}
+</style>
+<section class="px-dice-roll" aria-label="Two dice"><div class="table" aria-hidden="true"><div class="die"></div><div class="die"></div></div><div><button type="button">Roll</button><output></output></div></section>
+<script>
+document.querySelectorAll('.px-dice-roll').forEach((root) => {
+  const pips = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }, faces = { 1: 'translateZ(55px)', 6: 'rotateY(180deg) translateZ(55px)', 3: 'rotateY(90deg) translateZ(55px)', 4: 'rotateY(-90deg) translateZ(55px)', 2: 'rotateX(90deg) translateZ(55px)', 5: 'rotateX(-90deg) translateZ(55px)' }, turn = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] };
+  const dice = [...root.querySelectorAll('.die')], out = root.querySelector('output'); let round = 0; dice.forEach((d) => { d.innerHTML = Object.entries(faces).map(([n, t]) => `<i style="transform:${t}">${Array.from({ length: 9 }, (_, k) => `<u class="${pips[n].includes(k) ? 'on' : ''}"></u>`).join('')}</i>`).join(''); });
+  const show = (v) => dice.forEach((d, i) => { const [x, y] = turn[v[i]]; d.style.setProperty('--x', `${x - 18 + 360 * round * (i ? 1 : -1)}deg`); d.style.setProperty('--y', `${y + 24 + 360 * round * 2}deg`); }), any = () => { const a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= 4294967292); return a[0] % 6 + 1; };
+  show([3, 5]); out.textContent = '3 and 5'; root.querySelector('button').onclick = () => { const v = [any(), any()]; round++; show(v); out.textContent = v[0] === v[1] ? `A pair of ${v[0]}s` : `${v[0]} and ${v[1]}`; };
+});
+</script>

@@ -1,0 +1,28 @@
+<!--parallex
+{
+  "name": "Paper strips headline",
+  "purpose": "Puts a headline together from torn strips, as in a ransom note",
+  "how": "Every letter is cut from another paper with its own shape and tilt, chosen from its place in the word. New scraps are chosen on request.",
+  "tags": [
+    "collage",
+    "letters",
+    "random",
+    "playful"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-peeling-headline{display:grid;justify-items:start;gap:26px;max-width:760px;color:var(--text)}
+.px-peeling-headline h2{display:flex;flex-wrap:wrap;gap:.12em .02em;margin:0;font-size:clamp(38px,8.500vw,88px);line-height:1}
+.px-peeling-headline h2 span{display:inline-grid;place-items:center;min-width:.82em;height:1.120em;padding:0 .1em;transform:rotate(var(--r)) translateY(var(--y));clip-path:var(--cut)}.px-peeling-headline h2 span.gap{min-width:.3em;padding:0}
+.px-peeling-headline button{min-height:48px;padding:0 20px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:700 17px var(--display);cursor:pointer}.px-peeling-headline button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+</style>
+<section class="px-peeling-headline"><h2>We have your sandwich</h2><button type="button">Cut it again</button></section>
+<script>
+document.querySelectorAll('.px-peeling-headline').forEach((root) => {
+  const head = root.querySelector('h2'), text = head.textContent; head.setAttribute('aria-label', text); let seed = 3; const looks = [['--accent', '--on-accent', '850'], ['--text', '--bg', '500'], ['--surface', '--text', '850'], ['--line', '--text', '700'], ['--muted', '--bg', '800']];
+  const cut = () => { const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, e = () => (rnd() * 9).toFixed(1); let last = -1; head.replaceChildren(...text.split(' ').flatMap((word, w) => [...(w ? [' '] : []), ...word]).map((c) => { const s = document.createElement('span'); s.setAttribute('aria-hidden', 'true'); if (c === ' ') { s.className = 'gap'; return s; } let k = Math.floor(rnd() * looks.length); if (k === last) k = (k + 1) % looks.length; last = k; const [b, f, wt] = looks[k]; s.textContent = rnd() < .4 ? c.toUpperCase() : c; const style = getComputedStyle(root); s.style.cssText = `background:${style.getPropertyValue(b)};color:${style.getPropertyValue(f)};font-weight:${wt};font-family:${rnd() < .3 ? 'Georgia,serif' : style.getPropertyValue(rnd() < .5 ? '--display' : '--body')}`; s.style.setProperty('--r', `${(rnd() * 14 - 7).toFixed(1)}deg`); s.style.setProperty('--y', `${(rnd() * 10 - 5).toFixed(0)}%`); s.style.setProperty('--cut', `polygon(${e()}% ${e()}%,${100 - e()}% ${e()}%,${100 - e()}% ${100 - e()}%,${e()}% ${100 - e()}%)`); return s; })); }; root.querySelector('button').onclick = cut; cut();
+});
+</script>

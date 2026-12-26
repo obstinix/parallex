@@ -1,0 +1,40 @@
+<!--parallex
+{
+  "name": "Podcast episode",
+  "purpose": "Plays an episode from its own waveform",
+  "how": "The bars are the loudness of the episode and also the seek bar. A range input lies on top, so arrow keys and screen readers can use it.",
+  "tags": [
+    "audio",
+    "player",
+    "waveform"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-podcast-episode{display:grid;grid-template-columns:auto 1fr;gap:18px 20px;align-items:center;width:min(560px,92vw);padding:24px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:var(--body)}
+.px-podcast-episode button{display:grid;place-items:center;width:74px;height:74px;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);cursor:pointer}
+.px-podcast-episode button svg{width:30px;fill:currentColor}
+.px-podcast-episode h3{margin:0;font:800 23px/1.1 var(--display)}.px-podcast-episode p{margin:5px 0 0;color:var(--muted)}
+.px-podcast-episode .wave{position:relative;grid-column:1/-1;height:76px}
+.px-podcast-episode canvas{display:block;width:100%;height:100%}
+.px-podcast-episode input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.px-podcast-episode .wave:focus-within,.px-podcast-episode button:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+.px-podcast-episode .time{grid-column:1/-1;display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;font-weight:600}
+</style>
+<article class="px-podcast-episode"><button type="button" aria-label="Play" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2l17 10L5 22z"/></svg></button><div><h3>The last lamp keeper</h3><p>Low Water, episode 12</p></div><div class="wave"><canvas></canvas><input type="range" min="0" max="1874" value="412" aria-label="Position in the episode"></div><div class="time"><span></span><span></span></div></article>
+<script>
+document.querySelectorAll('.px-podcast-episode').forEach((root) => {
+  const canvas = root.querySelector('canvas'), g = canvas.getContext('2d'), input = root.querySelector('input'), button = root.querySelector('button'), [now, left] = root.querySelectorAll('.time span'), mark = root.querySelector('button path'); let timer = 0;
+  const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, loud = (i) => .16 + .84 * Math.abs(Math.sin(i * .37) * Math.sin(i * .113 + 1) * Math.cos(i * .71));
+  const draw = () => {
+  const w = canvas.clientWidth, h = canvas.clientHeight, d = devicePixelRatio, n = Math.floor(w / 7), at = input.value / input.max, c = getComputedStyle(root); canvas.width = w * d; canvas.height = h * d; g.scale(d, d);
+  for (let i = 0; i < n; i++) { const b = loud(i) * h; g.fillStyle = c.getPropertyValue(i / n < at ? '--accent' : '--line'); g.fillRect(i * w / n, (h - b) / 2, 4, b); }
+  now.textContent = clock(+input.value); left.textContent = `−${clock(input.max - input.value)}`; input.setAttribute('aria-valuetext', `${clock(+input.value)} of ${clock(+input.max)}`);
+  };
+  // The clock stands in for an <audio> element. The bars only change when the position does, so they need no prefers-reduced-motion rule.
+  button.onclick = () => { const on = button.getAttribute('aria-pressed') !== 'true'; button.setAttribute('aria-pressed', on); button.setAttribute('aria-label', on ? 'Pause' : 'Play'); mark.setAttribute('d', on ? 'M4 2h6v20H4zM14 2h6v20h-6z' : 'M5 2l17 10L5 22z'); clearInterval(timer); if (on) timer = setInterval(() => { input.value = +input.value + 1; draw(); }, 1000); };
+  input.oninput = draw; new ResizeObserver(draw).observe(canvas);
+});
+</script>

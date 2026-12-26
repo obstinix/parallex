@@ -1,0 +1,41 @@
+<!--parallex
+{
+  "name": "Curtain menu",
+  "purpose": "Fills the screen with a few large links and a drawing for each",
+  "how": "Three curtains fall at different speeds and the links wait until they are down. The drawing on the side belongs to the link in focus.",
+  "tags": [
+    "fullscreen",
+    "menu",
+    "dialog"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-curtain-menu{position:relative;width:100%;height:100vh;min-height:480px;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--body)}
+.px-curtain-menu .bar{position:relative;z-index:3;display:flex;justify-content:space-between;align-items:center;padding:20px 28px;font:800 24px/1 var(--display)}
+.px-curtain-menu .bar button{min-height:46px;padding:0 20px;border:2px solid currentColor;border-radius:var(--radius);background:none;color:inherit;font:700 17px var(--display);cursor:pointer}
+.px-curtain-menu.open .bar{color:var(--bg)}
+.px-curtain-menu i{position:absolute;top:0;left:calc(var(--n)*33.34%);width:33.4%;height:100%;background:var(--text);transform:translateY(-101%);transition:transform calc(.5s*var(--t)) cubic-bezier(.77,0,.175,1) calc(var(--d)*1s)}
+.px-curtain-menu.open i{transform:none}
+.px-curtain-menu nav{position:absolute;inset:80px 28px 28px;z-index:2;display:grid;grid-template-columns:1fr auto;align-items:center;color:var(--bg);visibility:hidden}
+.px-curtain-menu.open nav{visibility:visible}
+.px-curtain-menu ul{margin:0;padding:0;list-style:none}
+.px-curtain-menu a{display:inline-block;color:inherit;font:850 clamp(36px,7.4vw,84px)/1.06 var(--display);text-decoration:none;opacity:0;transform:translateY(30px);transition:opacity 0s,transform 0s}
+.px-curtain-menu.open a{opacity:1;transform:none;transition:opacity calc(.3s*var(--t)) calc(.4s*var(--t)),transform calc(.4s*var(--t)) cubic-bezier(.23,1,.32,1) calc(.4s*var(--t))}
+.px-curtain-menu a:is(:hover,:focus-visible){text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.1em}
+.px-curtain-menu svg{width:min(30vw,260px);fill:none;stroke:currentColor;stroke-width:3}
+.px-curtain-menu :focus-visible{outline:3px solid currentColor;outline-offset:4px}
+@media (max-width:640px){.px-curtain-menu svg{display:none}}
+@media (prefers-reduced-motion:reduce){.px-curtain-menu i,.px-curtain-menu a{transition:none!important}}
+</style>
+<header class="px-curtain-menu"><i style="--n:0;--d:0"></i><i style="--n:1;--d:.09"></i><i style="--n:2;--d:.04"></i><div class="bar"><span>Halvorsen</span><button type="button" aria-expanded="false">Menu</button></div><nav aria-label="Main"><ul><li><a href="#rooms" data-d="M20 180V60h160v120M20 120h160M50 120V90h40v30M70 180v-30h60v30">Rooms</a></li><li><a href="#kitchen" data-d="M30 90h140v30q0 50-70 50T30 120zM60 70q-12-16 0-34M100 70q-12-16 0-34M140 70q-12-16 0-34">Kitchen</a></li><li><a href="#garden" data-d="M100 180V70M100 130q-60 0-70-60 60 0 70 60zM100 100q0-60 66-70 0 66-66 70z">Garden</a></li><li><a href="#find-us" data-d="M100 186Q36 120 36 78a64 64 0 0 1 128 0q0 42-64 108zM100 54a24 24 0 1 0 0 48 24 24 0 0 0 0-48">Find us</a></li></ul><svg viewBox="0 0 200 200" aria-hidden="true"><path/></svg></nav></header>
+<script>
+document.querySelectorAll('.px-curtain-menu').forEach((root) => {
+  const button = root.querySelector('button'), path = root.querySelector('path'), links = [...root.querySelectorAll('a')], draw = (a) => path.setAttribute('d', a.dataset.d);
+  const set = (on) => { root.classList.toggle('open', on); button.setAttribute('aria-expanded', on); button.textContent = on ? 'Close' : 'Menu'; };
+  button.onclick = () => set(!root.classList.contains('open')); links.forEach((a) => { a.addEventListener('pointerenter', () => draw(a)); a.addEventListener('focus', () => draw(a)); a.addEventListener('click', () => set(false)); }); draw(links[0]);
+  root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.classList.contains('open')) { set(false); button.focus(); } });
+});
+</script>

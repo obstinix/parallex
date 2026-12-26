@@ -1,0 +1,34 @@
+<!--parallex
+{
+  "name": "Like burst",
+  "purpose": "Celebrates a like with one short burst",
+  "how": "Twelve lines are drawn by one path with a dash that runs outwards. Taking the like back is quiet, because nobody celebrates that.",
+  "tags": [
+    "like",
+    "toggle",
+    "svg"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-like-burst{display:inline-flex;align-items:center;gap:14px;padding:12px 20px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:800 22px/1 var(--display);cursor:pointer}
+.px-like-burst svg{width:38px;overflow:visible}
+.px-like-burst .heart{fill:none;stroke:currentColor;stroke-width:2.5;transition:transform calc(.2s*var(--t)) cubic-bezier(.3,1.8,.5,1);transform-origin:12px 13px}
+.px-like-burst .rays{fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:0 1;opacity:0}
+.px-like-burst[aria-pressed=true] .heart{fill:currentColor}
+.px-like-burst:active .heart{transform:scale(.7)}
+.px-like-burst.go .rays{animation:px-like-burst-ray calc(.5s*var(--t)) cubic-bezier(.23,1,.32,1)}
+.px-like-burst:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+@keyframes px-like-burst-ray{from{opacity:1;stroke-dasharray:0 1;stroke-dashoffset:0}50%{opacity:1;stroke-dasharray:.6 1}to{opacity:1;stroke-dasharray:0 1;stroke-dashoffset:-1}}
+@media (prefers-reduced-motion:reduce){.px-like-burst.go .rays{animation:none}.px-like-burst .heart{transition:none}}
+</style>
+<button class="px-like-burst" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" role="img" aria-label="Like"><path class="heart" d="M12 21C4 15 2 11 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 3-2 7-10 13z"/><g class="rays"></g></svg><span>128</span></button>
+<script>
+document.querySelectorAll('.px-like-burst').forEach((root) => {
+  root.querySelector('.rays').innerHTML = Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, p = (r) => `${(12 + Math.cos(a) * r).toFixed(1)} ${(12.500 + Math.sin(a) * r).toFixed(1)}`; return `<path pathLength="1" d="M${p(15)}L${p(23)}"/>`; }).join('');
+  const text = root.querySelector('span'); let n = +text.textContent;
+  root.addEventListener('click', () => { const on = root.getAttribute('aria-pressed') !== 'true'; root.setAttribute('aria-pressed', on); text.textContent = n += on ? 1 : -1; root.classList.remove('go'); if (on) { root.getBoundingClientRect(); root.classList.add('go'); } });
+});
+</script>

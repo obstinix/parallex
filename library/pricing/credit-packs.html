@@ -1,0 +1,34 @@
+<!--parallex
+{
+  "name": "Credit packs",
+  "purpose": "Sells amounts of something, with the price of one in every pack",
+  "how": "Packs are radio buttons drawn as piles whose height is the real amount. The saving is worked out against the smallest pack.",
+  "tags": [
+    "price",
+    "packs",
+    "radio"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-credit-packs{width:min(600px,94vw);margin:0;padding:0;border:0;color:var(--text);font:600 16px/1.3 var(--body)}
+.px-credit-packs legend{padding:0 0 18px;font:850 30px/1 var(--display)}
+.px-credit-packs .packs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.px-credit-packs label{position:relative;display:grid;align-content:end;gap:3px;height:230px;padding:14px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);cursor:pointer;transition:transform calc(.18s*var(--t)) cubic-bezier(.23,1,.32,1)}
+.px-credit-packs input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.px-credit-packs label:has(:checked){background:var(--accent);color:var(--on-accent);transform:translateY(-10px)}
+.px-credit-packs label:has(:focus-visible){outline:3px solid var(--text);outline-offset:4px}
+.px-credit-packs i{display:block;height:calc(var(--n)*2.4px);margin-bottom:8px;background:repeating-linear-gradient(currentColor 0 4px,#0000 4px 7px)}
+.px-credit-packs b{font:850 28px/1 var(--display)}
+@media (max-width:560px){.px-credit-packs .packs{grid-template-columns:1fr 1fr}.px-credit-packs label{height:180px}.px-credit-packs i{height:calc(var(--n)*1.6px)}}
+@media (prefers-reduced-motion:reduce){.px-credit-packs label{transition:none}}
+</style>
+<fieldset class="px-credit-packs"><legend>Laundry tokens</legend><div class="packs"></div></fieldset>
+<script>
+document.querySelectorAll('.px-credit-packs').forEach((root) => {
+  const packs = [[4, 10], [10, 22], [20, 40], [40, 72]], one = packs[0][1] / packs[0][0], group = `pack-${Math.random().toString(36).slice(2, 7)}`;
+  root.querySelector('.packs').innerHTML = packs.map(([n, p], i) => `<label style="--n:${n}"><input type="radio" name="${group}" ${i === 1 ? 'checked' : ''}><i></i><b>${n}</b><span>€${p}</span><span>${i ? `${Math.round(100 - p / n / one * 100)}% less each` : `€${one.toFixed(2)} each`}</span></label>`).join('');
+});
+</script>

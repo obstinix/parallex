@@ -1,0 +1,35 @@
+<!--parallex
+{
+  "name": "Counting road",
+  "purpose": "Walks along a road where the distance is the scroll",
+  "how": "The road runs to a point on the horizon and its stripes come nearer with every step of the scroll. Signs stand at real distances.",
+  "tags": [
+    "road",
+    "perspective",
+    "canvas",
+    "distance"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-counting-road{position:relative;height:500vh;color:var(--text)}
+.px-counting-road .pin{position:sticky;top:0;height:100vh;overflow:hidden}
+.px-counting-road canvas{display:block;width:100%;height:100%}
+.px-counting-road output{position:absolute;left:clamp(20px,5vw,60px);top:clamp(20px,5vw,60px);font:850 clamp(48px,10vw,120px)/.9 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+</style>
+<section class="px-counting-road" aria-label="A road of twelve kilometres. Village at 2, bridge at 5, inn at 8, sea at 12"><div class="pin"><canvas aria-hidden="true"></canvas><output aria-hidden="true"></output></div></section>
+<script>
+document.querySelectorAll('.px-counting-road').forEach((root) => {
+  const canvas = root.querySelector('canvas'), g = canvas.getContext('2d'), out = root.querySelector('output'), signs = [[2, 'Village'], [5, 'Bridge'], [8, 'Inn'], [12, 'The sea']]; let w, h;
+  const draw = () => {
+  const b = root.getBoundingClientRect(), at = Math.max(0, Math.min(1, -b.top / Math.max(1, b.height - innerHeight))) * 12, c = getComputedStyle(root), far = h * .42, y = (z) => far + (h - far) / z, ink = c.getPropertyValue('--text'); out.textContent = `${at.toFixed(1)} km`;
+  g.fillStyle = c.getPropertyValue('--bg'); g.fillRect(0, 0, w, h); g.fillStyle = c.getPropertyValue('--line'); g.fillRect(0, far, w, h); g.fillStyle = ink; g.beginPath(); g.moveTo(w / 2, far); g.lineTo(w * 1.02, h); g.lineTo(-w * .02, h); g.fill(); g.fillStyle = c.getPropertyValue('--surface');
+  for (let i = 60; i >= 0; i--) { const z = 1 + (i * .5 - at * 6 % .5), z2 = z + .24; if (z < .6) continue; const a = y(z), d = y(z2), p = w * .014 / z, q = w * .014 / z2; g.beginPath(); g.moveTo(w / 2 - p, a); g.lineTo(w / 2 + p, a); g.lineTo(w / 2 + q, d); g.lineTo(w / 2 - q, d); g.fill(); }
+  for (const [km, name] of [...signs].reverse()) { const z = 1 + (km - at) * 6; if (z < .75 || z > 34) continue; const s = Math.min(w, 900) / z, x = w / 2 + w * .56 / z, base = y(z), hi = s * .42, wide = s * .4; g.fillStyle = ink; g.fillRect(x - s * .01, base - hi, s * .02, hi); g.fillStyle = c.getPropertyValue('--accent'); g.fillRect(x - wide / 2, base - hi - s * .1, wide, s * .13); g.fillStyle = c.getPropertyValue('--on-accent'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${s * .066}px ${c.getPropertyValue('--display')}`; g.fillText(name, x, base - hi - s * .034); }
+  };
+  const size = () => { const r = Math.min(2, devicePixelRatio); w = canvas.clientWidth; h = canvas.clientHeight; canvas.width = w * r; canvas.height = h * r; g.setTransform(r, 0, 0, r, 0, 0); draw(); }; // it moves only with the reader's own scroll, so it is fine with prefers-reduced-motion
+  let frame = 0; addEventListener('scroll', () => { frame ||= requestAnimationFrame(() => { frame = 0; draw(); }); }, { passive: true }); new ResizeObserver(size).observe(canvas);
+});
+</script>

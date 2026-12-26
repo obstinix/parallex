@@ -1,0 +1,28 @@
+<!--parallex
+{
+  "name": "Moon tonight",
+  "purpose": "Shows the moon as it stands tonight, with its light and its next full night",
+  "how": "The phase is counted from a known new moon in steps of 29.53 days. The lit part is drawn with two arcs, so it is right on every day.",
+  "tags": [
+    "moon",
+    "astronomy",
+    "svg",
+    "date"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-moon-tonight{display:grid;justify-items:center;gap:16px;width:min(320px,90vw);padding:26px;box-sizing:border-box;border-radius:var(--radius);background:var(--surface);color:var(--text);font:600 17px/1.35 var(--body);text-align:center}
+.px-moon-tonight svg{width:190px}.px-moon-tonight circle{fill:var(--line)}.px-moon-tonight path{fill:var(--accent)}
+.px-moon-tonight h3{margin:0;font:850 30px/1 var(--display)}.px-moon-tonight p{margin:0}
+.px-moon-tonight input{width:100%;height:32px;accent-color:var(--accent)}.px-moon-tonight input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+</style>
+<section class="px-moon-tonight"><svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="96"/><path/></svg><h3></h3><p role="status"></p><input type="range" min="0" max="29" value="0" aria-label="Days from today"></section>
+<script>
+document.querySelectorAll('.px-moon-tonight').forEach((root) => {
+  const month = 29.530588, start = Date.UTC(2000, 0, 6, 18, 14) / 864e5, path = root.querySelector('path'), input = root.querySelector('input'), names = ['New moon', 'Growing crescent', 'First quarter', 'Growing moon', 'Full moon', 'Shrinking moon', 'Last quarter', 'Shrinking crescent'];
+  const draw = () => { const day = Date.now() / 864e5 + +input.value, age = ((day - start) % month + month) % month, p = age / month, k = Math.cos(2 * Math.PI * p), R = 96, grow = p < .5; path.setAttribute('d', `M0 ${-R}A${R} ${R} 0 0 ${grow ? 1 : 0} 0 ${R}A${Math.abs(k) * R} ${R} 0 0 ${(k > 0) === grow ? 0 : 1} 0 ${-R}Z`); root.querySelector('h3').textContent = names[Math.round(p * 8) % 8]; const lit = Math.round((1 - k) / 2 * 100), full = Math.round((month / 2 - age + month) % month), when = new Date(day * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }); root.querySelector('p').textContent = `${+input.value ? when : 'Tonight'}, ${lit}% lit. ${full ? `Full in ${full} ${full === 1 ? 'day' : 'days'}` : 'Full now'}`; input.setAttribute('aria-valuetext', when); }; input.oninput = draw; draw();
+});
+</script>

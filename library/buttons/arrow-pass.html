@@ -1,0 +1,25 @@
+<!--parallex
+{
+  "name": "Arrow pass",
+  "purpose": "Sends its arrow out on one side and brings it in from the other",
+  "how": "Two arrows stand in a small window that hides what is outside. Hover moves both by one window width.",
+  "tags": [
+    "link",
+    "hover",
+    "arrow",
+    "css"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-arrow-pass{display:inline-flex;align-items:center;gap:20px;padding:10px 10px 10px 26px;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:700 20px/1.1 var(--display);text-decoration:none}
+.px-arrow-pass span{display:flex;width:48px;height:48px;border-radius:var(--radius);background:var(--on-accent);color:var(--accent);overflow:hidden}
+.px-arrow-pass svg{flex:none;width:48px;padding:12px;fill:none;stroke:currentColor;stroke-width:3;transform:translateX(-100%);transition:transform calc(.35s*var(--t)) cubic-bezier(.77,0,.175,1)}
+.px-arrow-pass:is(:hover,:focus-visible) svg{transform:none}
+.px-arrow-pass:active{transform:scale(.98)}
+.px-arrow-pass:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){.px-arrow-pass svg{transition:none}}
+</style>
+<a class="px-arrow-pass" href="#route">Plan a route<span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12h19M13 4l8 8-8 8"/></svg><svg viewBox="0 0 24 24"><path d="M2 12h19M13 4l8 8-8 8"/></svg></span></a>

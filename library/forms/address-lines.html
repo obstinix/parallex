@@ -1,0 +1,32 @@
+<!--parallex
+{
+  "name": "Address on an envelope",
+  "purpose": "Takes an address by letting people write it on a drawn envelope",
+  "how": "The fields lie where the lines of an envelope are, and the stamp gets its postmark when the address is complete. It uses the browser's own autofill names.",
+  "tags": [
+    "address",
+    "form",
+    "autofill",
+    "envelope"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-address-lines{position:relative;width:min(560px,94vw);min-height:320px;padding:130px 28px 26px 34%;box-sizing:border-box;border:3px solid var(--text);background:var(--surface);color:var(--text);font:600 15px/1.2 var(--body)}
+.px-address-lines::before{content:'';position:absolute;left:0;right:0;top:0;height:10px;background:repeating-linear-gradient(-55deg,var(--accent) 0 14px,#0000 14px 24px,var(--text) 24px 38px,#0000 38px 48px)}
+.px-address-lines label{display:block}.px-address-lines input{display:block;width:100%;box-sizing:border-box;height:36px;padding:0;border:0;border-bottom:2px solid var(--text);border-radius:0;background:none;color:inherit;font:650 20px var(--body);outline:0}.px-address-lines input:focus{border-bottom-width:5px}
+.px-address-lines label+label{margin-top:10px}.px-address-lines .two{display:grid;grid-template-columns:7em 1fr;gap:16px;margin-top:10px}.px-address-lines .two label{margin:0}
+.px-address-lines svg{position:absolute;right:24px;top:28px;width:150px;overflow:visible}
+.px-address-lines .stamp{fill:var(--accent)}.px-address-lines .pic{fill:var(--on-accent)}
+.px-address-lines .mark{fill:none;stroke:var(--text);stroke-width:3;opacity:0;transform:scale(1.500) rotate(12deg);transform-origin:44px 50px;transition:opacity calc(.12s*var(--t)),transform calc(.18s*var(--t)) ease-in}.px-address-lines.done .mark{opacity:1;transform:none}
+@media (max-width:480px){.px-address-lines{padding-left:22px}}
+@media (prefers-reduced-motion:reduce){.px-address-lines .mark{transition:none}}
+</style>
+<form class="px-address-lines"><svg viewBox="0 0 150 96" aria-hidden="true"><path class="stamp" d="M72 0h72v90H72z"/><path class="pic" d="M82 66h52l-9 14H91zM106 62V18l28 40zM102 62V28L84 58z"/><g class="mark"><circle cx="44" cy="50" r="30"/><circle cx="44" cy="50" r="21"/><path d="M72 36q16-8 32 0t32 0M74 50q16-8 32 0t32 0M72 64q16-8 32 0t32 0"/></g></svg><label>Name<input autocomplete="name"></label><label>Street<input autocomplete="street-address"></label><div class="two"><label>Code<input autocomplete="postal-code"></label><label>Town<input autocomplete="address-level2"></label></div></form>
+<script>
+document.querySelectorAll('.px-address-lines').forEach((root) => {
+  const all = [...root.querySelectorAll('input')], look = () => root.classList.toggle('done', all.every((i) => i.value.trim().length > 1)); root.addEventListener('input', look); root.addEventListener('submit', (e) => e.preventDefault()); look();
+});
+</script>

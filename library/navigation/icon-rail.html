@@ -1,0 +1,35 @@
+<!--parallex
+{
+  "name": "Icon rail",
+  "purpose": "Keeps the sections of an app in a thin rail that widens to show their names",
+  "how": "Icons keep their place while the rail grows, so the eye never loses them. The choice is kept, and names are always there for screen readers.",
+  "tags": [
+    "sidebar",
+    "app",
+    "collapse"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-icon-rail{display:flex;height:400px;width:min(400px,92vw);border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:600 17px/1 var(--body);overflow:hidden}
+.px-icon-rail nav{display:flex;flex-direction:column;width:66px;padding:8px;border-right:2px solid var(--text);transition:width calc(.28s*var(--t)) cubic-bezier(.77,0,.175,1);overflow:hidden}
+.px-icon-rail.open nav{width:216px}
+.px-icon-rail :is(a,.wide){display:flex;align-items:center;gap:16px;width:196px;height:50px;padding:0 13px;border:0;border-radius:var(--radius);background:none;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
+.px-icon-rail a:hover,.px-icon-rail .wide:hover{background:var(--line)}
+.px-icon-rail [aria-current]{background:var(--accent)!important;color:var(--on-accent)}
+.px-icon-rail svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2}
+.px-icon-rail .wide{margin-top:auto}.px-icon-rail .wide svg{transition:rotate calc(.28s*var(--t))}.px-icon-rail.open .wide svg{rotate:180deg}
+.px-icon-rail p{position:relative;flex:1;margin:0;padding:26px;background:var(--surface);font:800 27px/1.05 var(--display)}
+.px-icon-rail :focus-visible{outline:3px solid var(--text);outline-offset:-3px}
+@media (prefers-reduced-motion:reduce){.px-icon-rail *{transition:none!important}}
+</style>
+<div class="px-icon-rail"><nav aria-label="Sections"><a href="#today" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10H3z"/></svg>Today</a><a href="#routes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c0-10 16-4 16-16M4 20h.1M20 4h.1"/></svg>Routes</a><a href="#crew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21q0-7 8-7t8 7"/></svg>Crew</a><a href="#weather"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h13a3 3 0 1 0-3-3M2 14h17a3 3 0 1 1-3 3M2 19h8"/></svg>Weather</a><button class="wide" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>Show names</button></nav><p>Today</p></div>
+<script>
+document.querySelectorAll('.px-icon-rail').forEach((root) => {
+  const button = root.querySelector('.wide'), title = root.querySelector('p');
+  button.onclick = () => { const on = root.classList.toggle('open'); button.setAttribute('aria-expanded', on); button.lastChild.data = on ? 'Hide names' : 'Show names'; };
+  root.querySelector('nav').addEventListener('click', (e) => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); root.querySelector('[aria-current]').removeAttribute('aria-current'); a.setAttribute('aria-current', 'page'); title.textContent = a.textContent; });
+});
+</script>

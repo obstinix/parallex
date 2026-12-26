@@ -1,0 +1,38 @@
+<!--parallex
+{
+  "name": "Page minimap",
+  "purpose": "Draws the whole page small beside it and lets people drag through it",
+  "how": "The map is measured from the real headings and paragraphs, so it always fits. The dark frame is the visible part and is a scrollbar in its own right.",
+  "tags": [
+    "scroll",
+    "overview",
+    "map",
+    "drag"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-page-minimap{display:grid;grid-template-columns:1fr 104px;gap:30px;max-width:900px;margin:auto;padding:40px 24px;color:var(--text);font:18px/1.6 var(--body)}
+.px-page-minimap h2{margin:0 0 .5em;font:850 40px/1 var(--display)}.px-page-minimap h3{margin:2em 0 .4em;font:800 25px/1.1 var(--display)}.px-page-minimap p{margin:0 0 1.1em}
+.px-page-minimap .map{position:sticky;top:20px;height:min(420px,calc(100vh - 40px));align-self:start;background:var(--surface);border:2px solid var(--text);cursor:grab;touch-action:none}
+.px-page-minimap .map i{position:absolute;left:10px;background:var(--line);height:4px}.px-page-minimap .map i.h{background:var(--text);height:7px}
+.px-page-minimap .map b{position:absolute;left:-2px;right:-2px;border:4px solid var(--accent);background:color-mix(in srgb,var(--accent) 16%,#0000)}
+.px-page-minimap .map:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+@media (max-width:520px){.px-page-minimap{grid-template-columns:1fr 60px;gap:16px}}
+</style>
+<article class="px-page-minimap"><div><h2>On keeping bees in a city</h2></div><div class="map" role="scrollbar" tabindex="0" aria-label="Page" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="vertical"><b></b></div></article>
+<script>
+document.querySelectorAll('.px-page-minimap').forEach((root) => {
+  const text = root.querySelector('div'), map = root.querySelector('.map'), view = root.querySelector('b'), page = document.scrollingElement;
+  [['The roof', 3], ['Neighbours', 2], ['What they eat', 4], ['The first winter', 3], ['Honey, in the end', 2]].forEach(([t, n]) => { const h = document.createElement('h3'); h.textContent = t; text.append(h); for (let i = 0; i < n; i++) { const p = document.createElement('p'); p.textContent = 'A hive needs less room than a bicycle and more patience than a dog. Ours stands between two chimneys, faces the morning, and has not once asked for anything.'; text.append(p); } });
+  if (!text.id) text.id = `map-${Math.random().toString(36).slice(2, 8)}`; map.setAttribute('aria-controls', text.id);
+  const draw = () => { map.querySelectorAll('i').forEach((i) => i.remove()); const k = map.clientHeight / text.offsetHeight, top = text.getBoundingClientRect().top; for (const el of text.children) { const b = el.getBoundingClientRect(), lines = el.tagName === 'P' ? Math.round(b.height / 29) : 1; for (let n = 0; n < lines; n++) { const i = document.createElement('i'); if (lines === 1 && el.tagName !== 'P') i.className = 'h'; i.style.cssText = `top:${(b.top - top + n * 29 + 8) * k}px;width:${el.tagName === 'P' ? n === lines - 1 ? 40 : 76 : 50}%`; i.style.height = `${Math.max(1.5, 9 * k)}px`; map.append(i); } } move(); };
+  const move = () => { const b = text.getBoundingClientRect(), k = map.clientHeight / b.height, a = Math.max(0, -b.top), z = Math.min(b.height, innerHeight - b.top); view.style.top = `${a * k}px`; view.style.height = `${Math.max(20, (z - a) * k)}px`; map.setAttribute('aria-valuenow', Math.round(a / Math.max(1, b.height - innerHeight) * 100) || 0); };
+  const go = (e) => { const b = map.getBoundingClientRect(), t = text.getBoundingClientRect(); page.scrollTop += t.top + (e.clientY - b.top) / b.height * t.height - innerHeight / 2; };
+  map.addEventListener('pointerdown', (e) => { map.setPointerCapture(e.pointerId); go(e); map.onpointermove = go; }); map.addEventListener('pointerup', () => { map.onpointermove = null; });
+  map.addEventListener('keydown', (e) => { const d = { ArrowDown: 60, ArrowUp: -60, PageDown: 500, PageUp: -500 }[e.key]; if (d) { e.preventDefault(); page.scrollTop += d; } });
+  addEventListener('scroll', move, { passive: true }); new ResizeObserver(draw).observe(text);
+});
+</script>

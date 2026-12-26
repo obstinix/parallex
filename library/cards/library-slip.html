@@ -1,0 +1,36 @@
+<!--parallex
+{
+  "name": "Library slip",
+  "purpose": "Shows a loan by its due date, stamped in a column like before computers",
+  "how": "Dates are stamped one under the other. Extending the loan stamps the next one and crosses out the last, so the history stays readable.",
+  "tags": [
+    "book",
+    "dates",
+    "history"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-library-slip{width:min(310px,90vw);padding:24px 24px 26px;border-radius:var(--radius);background:var(--surface);color:var(--text);font:16px/1.4 var(--body)}
+.px-library-slip h3{margin:0;font:850 27px/1.05 var(--display)}
+.px-library-slip p{margin:6px 0 18px;color:var(--muted)}
+.px-library-slip ol{margin:0;padding:0;list-style:none;border:2px solid var(--text)}
+.px-library-slip li{display:grid;grid-template-columns:1fr 1fr;height:42px;align-items:center;border-top:1px solid var(--line)}
+.px-library-slip li:first-child{border-top:0}
+.px-library-slip li>*{padding:0 12px;height:100%;display:grid;align-items:center}.px-library-slip li>*+*{border-left:2px solid var(--text)}
+.px-library-slip time{font:800 17px/1 var(--display);transform:rotate(var(--r)) translate(var(--r2));transform-origin:0 50%;border:0!important}
+.px-library-slip s time{text-decoration:line-through}
+.px-library-slip button{width:100%;min-height:50px;margin-top:18px;border:0;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:700 17px var(--display);cursor:pointer}
+.px-library-slip button:disabled{background:var(--line);color:var(--text);cursor:default}
+.px-library-slip button:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+</style>
+<article class="px-library-slip"><h3>The Outer Lights</h3><p>Lent to you by the harbour library</p><ol></ol><button type="button">Keep it three more weeks</button></article>
+<script>
+document.querySelectorAll('.px-library-slip').forEach((root) => {
+  const list = root.querySelector('ol'), button = root.querySelector('button'), start = new Date(2027, 0, 11), show = (d) => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); let n = 1;
+  const draw = () => { list.replaceChildren(...Array.from({ length: 5 }, (_, i) => { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); if (i < n) { const t = document.createElement('time'), d = new Date(start); d.setDate(d.getDate() + i * 21); t.textContent = show(d); t.style.setProperty('--r', `${[-3, 2, -1, 3, -2][i]}deg`); t.style.setProperty('--r2', `${i % 3 * 3}px`); if (i < n - 1) { const s = document.createElement('s'); s.append(t); a.append(s); } else a.append(t); b.textContent = i === n - 1 ? 'Due back' : 'Extended'; } li.append(a, b); return li; })); button.disabled = n > 4; if (n > 4) button.textContent = 'Please bring it back'; };
+  button.onclick = () => { n++; draw(); }; draw();
+});
+</script>

@@ -1,0 +1,37 @@
+<!--parallex
+{
+  "name": "Swipe row",
+  "purpose": "Shows the actions of a row when it is pulled aside",
+  "how": "The row follows the finger and stays open when it was pulled far enough. The same actions are reachable with the tab key, which opens the row by itself.",
+  "tags": [
+    "swipe",
+    "list",
+    "touch",
+    "actions"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-swipe-row{width:min(360px,92vw);margin:0;padding:0;list-style:none;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:600 17px/1.3 var(--body);overflow:hidden}
+.px-swipe-row li{position:relative;height:76px;overflow:hidden}.px-swipe-row li+li{border-top:2px solid var(--text)}
+.px-swipe-row .row{position:absolute;inset:0;display:grid;align-content:center;padding:0 20px;background:var(--surface);transform:translateX(var(--x,0));transition:transform calc(.3s*var(--t)) cubic-bezier(.23,1,.32,1);touch-action:pan-y;user-select:none;cursor:grab}
+.px-swipe-row .row.held{transition:none}
+.px-swipe-row .row b{font:750 19px/1.2 var(--display)}
+.px-swipe-row .acts{position:absolute;right:0;top:0;bottom:0;display:flex}
+.px-swipe-row button{width:84px;border:0;background:var(--text);color:var(--bg);font:700 15px var(--display);cursor:pointer}.px-swipe-row button+button{background:var(--accent);color:var(--on-accent);box-shadow:inset 2px 0 var(--surface)}
+.px-swipe-row button:focus-visible{outline:3px solid currentColor;outline-offset:-8px}
+@media (prefers-reduced-motion:reduce){.px-swipe-row .row{transition:none}}
+</style>
+<ul class="px-swipe-row" aria-label="Lists"><li><div class="acts"><button type="button">Later</button><button type="button">Done</button></div><div class="row"><b>Oil the hinges</b>Side door</div></li><li><div class="acts"><button type="button">Later</button><button type="button">Done</button></div><div class="row"><b>Return the ladder</b>To number 14</div></li><li><div class="acts"><button type="button">Later</button><button type="button">Done</button></div><div class="row"><b>Buy string</b>Pull a row to the left</div></li></ul>
+<script>
+document.querySelectorAll('.px-swipe-row').forEach((root) => {
+  const open = 168, set = (row, x) => { row.style.setProperty('--x', `${x}px`); row.dataset.x = x; };
+  root.querySelectorAll('li').forEach((li) => { const row = li.querySelector('.row'); row.dataset.x = 0;
+  row.addEventListener('pointerdown', (e) => { const from = e.clientX - +row.dataset.x; row.setPointerCapture(e.pointerId); row.classList.add('held'); root.querySelectorAll('.row').forEach((r) => { if (r !== row) set(r, 0); }); row.onpointermove = (m) => { const x = Math.min(0, m.clientX - from); set(row, x < -open ? -open + (x + open) * .25 : x); }; });
+  const drop = () => { if (!row.onpointermove) return; row.onpointermove = null; row.classList.remove('held'); set(row, +row.dataset.x < -open * .4 ? -open : 0); }; row.addEventListener('pointerup', drop); row.addEventListener('pointercancel', drop);
+  li.addEventListener('focusin', () => set(row, -open)); li.addEventListener('focusout', (e) => { if (!li.contains(e.relatedTarget)) set(row, 0); }); li.querySelector('.acts').addEventListener('click', (e) => { if (!e.target.matches('button')) return; row.lastChild.data = e.target.textContent === 'Done' ? 'Done, well done' : 'Moved to tomorrow'; document.activeElement.blur(); set(row, 0); }); });
+  set(root.querySelectorAll('.row')[1], -open);
+});
+</script>

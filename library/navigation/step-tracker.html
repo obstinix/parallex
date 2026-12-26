@@ -1,0 +1,40 @@
+<!--parallex
+{
+  "name": "Step tracker",
+  "purpose": "Shows where someone is in a process and lets them go back",
+  "how": "Done steps are buttons, the present one is marked and the coming ones are plain text, because nobody can go there yet.",
+  "tags": [
+    "steps",
+    "checkout",
+    "progress"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-step-tracker{width:min(560px,92vw);color:var(--text);font:600 16px/1.2 var(--body)}
+.px-step-tracker ol{display:flex;margin:0;padding:0;list-style:none}
+.px-step-tracker li{position:relative;flex:1;padding-top:44px}
+.px-step-tracker li::before{content:'';position:absolute;top:14px;left:0;right:0;height:4px;background:var(--line)}
+.px-step-tracker li::after{content:'';position:absolute;top:14px;left:0;right:0;height:4px;background:var(--accent);transform:scaleX(0);transform-origin:0 0;transition:transform calc(.35s*var(--t)) cubic-bezier(.77,0,.175,1)}
+.px-step-tracker li.done::after{transform:none}
+.px-step-tracker li:last-child{flex:none}.px-step-tracker li:last-child::before,.px-step-tracker li:last-child::after{display:none}
+.px-step-tracker i{position:absolute;z-index:1;top:0;left:0;display:grid;place-items:center;width:32px;height:32px;border:3px solid var(--line);background:var(--surface);border-radius:50%;font:800 14px/1 var(--display);font-style:normal}
+.px-step-tracker :is(.done,[aria-current]) i{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.px-step-tracker [aria-current]{font-weight:800}
+.px-step-tracker li button{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+.px-step-tracker .go{display:flex;justify-content:space-between;align-items:center;margin-top:34px}
+.px-step-tracker .go button{min-height:50px;padding:0 24px;border:2px solid var(--text);border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:700 17px var(--display);cursor:pointer}
+.px-step-tracker :focus-visible{outline:3px solid var(--text);outline-offset:4px}
+@media (max-width:520px){.px-step-tracker li{font-size:14px;padding-right:6px}}
+@media (prefers-reduced-motion:reduce){.px-step-tracker li::after{transition:none}}
+</style>
+<nav class="px-step-tracker" aria-label="Order"><ol><li>Basket</li><li>Address</li><li>Delivery</li><li>Pay</li></ol><div class="go"><span role="status"></span><button type="button">Continue</button></div></nav>
+<script>
+document.querySelectorAll('.px-step-tracker').forEach((root) => {
+  const items = [...root.querySelectorAll('li')], names = items.map((i) => i.textContent), next = root.querySelector('.go button'), text = root.querySelector('[role=status]'); let at = 1;
+  const draw = () => { items.forEach((li, i) => { const mark = document.createElement('i'); mark.textContent = i < at ? '✓' : i + 1; mark.setAttribute('aria-hidden', 'true'); li.className = i < at ? 'done' : ''; li.toggleAttribute('aria-current', i === at); if (i === at) li.setAttribute('aria-current', 'step'); if (i < at) { const b = document.createElement('button'); b.type = 'button'; b.textContent = names[i]; b.onclick = () => { at = i; draw(); next.focus({ preventScroll: true }); }; li.replaceChildren(mark, b); } else li.replaceChildren(mark, names[i]); }); text.textContent = at < items.length ? `Step ${at + 1} of ${items.length}` : 'Ordered'; next.textContent = at < items.length - 1 ? 'Continue' : at < items.length ? 'Pay' : 'Start again'; };
+  next.onclick = () => { at = at >= items.length ? 0 : at + 1; draw(); }; draw();
+});
+</script>

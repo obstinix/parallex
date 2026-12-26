@@ -1,0 +1,35 @@
+<!--parallex
+{
+  "name": "Programme hero",
+  "purpose": "Opens a festival with its whole programme on a leaning wall",
+  "how": "The programme is a real list, tilted as one plane in 3D and repeated so that it fills the space. It drifts slowly and stops for the pointer.",
+  "tags": [
+    "festival",
+    "perspective",
+    "list",
+    "3d"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-ticket-wall{position:relative;min-height:100vh;overflow:hidden;background:var(--bg);color:var(--text);perspective:1200px;font-family:var(--body)}
+.px-ticket-wall .wall{position:absolute;left:34%;top:-30%;width:1000px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;transform:rotateX(24deg) rotateY(-26deg) rotateZ(13deg)}
+.px-ticket-wall ul{display:grid;gap:14px;align-content:start;margin:0;padding:0;list-style:none;animation:px-ticket-wall-up calc(50s*var(--t)) linear infinite}.px-ticket-wall ul:nth-child(2){animation-direction:reverse}
+.px-ticket-wall .wall:hover ul{animation-play-state:paused}
+.px-ticket-wall li{padding:18px 20px;background:var(--surface);border:2px solid var(--text);font:600 16px/1.3 var(--body)}.px-ticket-wall li:nth-child(3n+1){background:var(--accent);color:var(--on-accent)}
+.px-ticket-wall li b{display:block;font:850 25px/1 var(--display)}
+.px-ticket-wall .say{position:relative;display:grid;align-content:space-between;justify-items:start;gap:30px;width:min(46%,620px);min-height:100vh;padding:clamp(22px,5vw,60px);box-sizing:border-box;pointer-events:none}
+.px-ticket-wall h1{margin:0;font:850 clamp(48px,8vw,118px)/.86 var(--display);letter-spacing:-.04em}.px-ticket-wall p{margin:0;font:600 21px/1.35 var(--body)}
+.px-ticket-wall a{pointer-events:auto;padding:18px 26px;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:700 19px/1 var(--display);text-decoration:none}.px-ticket-wall a:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+@keyframes px-ticket-wall-up{to{transform:translateY(-50%)}}
+@media (max-width:760px){.px-ticket-wall .wall{left:0;top:46%}.px-ticket-wall .say{width:100%;min-height:52vh;background:var(--bg);z-index:1}}
+@media (prefers-reduced-motion:reduce){.px-ticket-wall ul{animation:none}}
+</style>
+<header class="px-ticket-wall"><div class="wall"><ul><li><b>Noise for Nets</b>Fri 18:00, Pier 2</li><li><b>Ama Lark</b>Fri 19:30, Church</li><li><b>Three Kettles</b>Sat 12:00, Kitchen</li><li><b>Low Water</b>Sat 21:00, Boat</li><li><b>Sleep Choir</b>Sun 06:00, Hill</li></ul><ul><li><b>Paper Horses</b>Fri 20:00, Pier 1</li><li><b>Dov and the Bees</b>Sat 14:00, Garden</li><li><b>Fog Machine</b>Sat 23:00, Ice house</li><li><b>Ink</b>Sun 11:00, Church</li><li><b>One Long Note</b>Sun 15:00, Tower</li></ul><ul><li><b>Runa Dahl</b>Fri 17:00, Sail loft</li><li><b>The Second Tuba</b>Sat 16:30, Square</li><li><b>Glass Weather</b>Sat 19:00, Boat</li><li><b>Mole</b>Sun 13:00, Cellar</li><li><b>Everybody</b>Sun 18:00, Beach</li></ul></div><div class="say"><h1>Loud by the sea</h1><p>Three days, fifteen acts and no main stage. 4 to 6 July.</p><a href="#tickets">Get a ticket</a></div></header>
+<script>
+document.querySelectorAll('.px-ticket-wall').forEach((root) => {
+  root.querySelectorAll('ul').forEach((ul) => { for (let k = 0; k < 3; k++) [...ul.children].slice(0, 5).forEach((li) => { const more = li.cloneNode(true); more.setAttribute('aria-hidden', 'true'); ul.append(more); }); }); // four rounds, moved by exactly two of them
+});
+</script>

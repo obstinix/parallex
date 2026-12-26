@@ -1,0 +1,28 @@
+<!--parallex
+{
+  "name": "Sun rays",
+  "purpose": "Sends broad rays from a point at the edge of the page",
+  "how": "One repeating conic gradient makes all the rays, and a hard-edged circle makes the sun. Moving the point is one variable.",
+  "tags": [
+    "rays",
+    "css",
+    "gradient",
+    "retro"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "--rays",
+      "label": "Width of a ray",
+      "min": 3,
+      "max": 24,
+      "step": 1,
+      "unit": "deg"
+    }
+  ]
+}
+-->
+<style>
+.px-sun-rays{--rays:9deg;width:100%;height:100vh;min-height:360px;background:radial-gradient(circle at 50% 100%,var(--accent) 0 min(24vw,24vh),var(--surface) 0 min(26vw,26vh),#0000 0),repeating-conic-gradient(from calc(var(--rays)/-2) at 50% 100%,var(--text) 0 var(--rays),var(--bg) 0 calc(var(--rays)*2))}
+</style>
+<div class="px-sun-rays" role="img" aria-label="Rays from a low sun"></div>

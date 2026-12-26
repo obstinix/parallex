@@ -1,0 +1,33 @@
+<!--parallex
+{
+  "name": "Edit in place",
+  "purpose": "Turns a title into a field exactly where it stands",
+  "how": "The field has the same size and type as the text, so nothing moves. Enter keeps the change, Escape brings the old text back, and an empty title is not accepted.",
+  "tags": [
+    "edit",
+    "text",
+    "field"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-inline-edit{width:min(560px,92vw);color:var(--text);font:600 16px/1.4 var(--body)}
+.px-inline-edit form,.px-inline-edit .show{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;min-height:70px;margin:0}
+.px-inline-edit :is(h3,input){box-sizing:border-box;width:100%;min-width:0;margin:0;padding:10px 12px;border:2px solid #0000;border-radius:var(--radius);background:none;color:inherit;font:850 clamp(25px,5vw,40px)/1.1 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.px-inline-edit input{border-color:var(--text);background:var(--surface);outline:0}
+.px-inline-edit button{min-height:48px;padding:0 20px;border:2px solid var(--text);border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:700 16px var(--display);cursor:pointer}
+.px-inline-edit p{min-height:1.4em;margin:6px 14px 0}
+.px-inline-edit button:focus-visible,.px-inline-edit input:focus{outline:3px solid var(--text);outline-offset:3px}
+</style>
+<section class="px-inline-edit"><div class="show"><h3>Winter timetable</h3><button type="button">Rename</button></div><form hidden><input aria-label="Name of the list" maxlength="60"><button>Keep</button></form><p role="status"></p></section>
+<script>
+document.querySelectorAll('.px-inline-edit').forEach((root) => {
+  const show = root.querySelector('.show'), form = root.querySelector('form'), title = root.querySelector('h3'), input = root.querySelector('input'), note = root.querySelector('p'), open = root.querySelector('.show button');
+  const set = (on) => { show.hidden = on; show.style.display = on ? 'none' : ''; form.hidden = !on; form.style.display = on ? '' : 'none'; }; set(false);
+  open.onclick = () => { input.value = title.textContent; note.textContent = 'Enter keeps it, Escape leaves it as it was'; set(true); input.focus({ preventScroll: true }); input.select(); };
+  form.addEventListener('submit', (e) => { e.preventDefault(); const v = input.value.trim(); if (!v) { note.textContent = 'A list needs a name'; return input.focus(); } note.textContent = v === title.textContent ? '' : 'Renamed'; title.textContent = v; set(false); open.focus({ preventScroll: true }); });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { note.textContent = ''; set(false); open.focus({ preventScroll: true }); } });
+});
+</script>

@@ -1,0 +1,32 @@
+<!--parallex
+{
+  "name": "Type press",
+  "purpose": "Prints the name of what is loading, letter by letter, as it arrives",
+  "how": "The number of printed letters is the share that has arrived. A roller marks the present place, and a real event can drive it.",
+  "tags": [
+    "progress",
+    "letters",
+    "print"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-type-press{width:min(560px,92vw);color:var(--text)}
+.px-type-press div{position:relative;font:850 clamp(40px,9.5vw,84px)/1 var(--display);letter-spacing:-.02em;white-space:nowrap}
+.px-type-press span{display:block;color:#0000;-webkit-text-stroke:1.5px var(--muted)}
+.px-type-press span+span{position:absolute;inset:0;color:var(--text);-webkit-text-stroke:0;clip-path:inset(0 calc(100% - var(--at,0)*1%) 0 0)}
+.px-type-press i{position:absolute;top:-8%;bottom:-8%;left:calc(var(--at,0)*1%);width:12px;margin-left:-6px;background:var(--accent)}
+.px-type-press p{margin:16px 0 0;font:600 17px/1 var(--body)}
+</style>
+<div class="px-type-press" role="progressbar" aria-label="Loading the evening edition" aria-valuemin="0" aria-valuemax="100"><div aria-hidden="true"><span>Evening edition</span><span>Evening edition</span><i></i></div><p></p></div>
+<script>
+document.querySelectorAll('.px-type-press').forEach((root) => {
+  const box = root.querySelector('div'), text = root.querySelector('p'); let at = 0, mine = false;
+  const fit = () => { box.style.fontSize = ''; const k = box.clientWidth / box.firstChild.scrollWidth; if (box.firstChild.scrollWidth > box.clientWidth) box.style.fontSize = `${parseFloat(getComputedStyle(box).fontSize) * k * .98}px`; };
+  const show = (v) => { at = v; root.style.setProperty('--at', v); root.setAttribute('aria-valuenow', Math.round(v)); text.textContent = v < 100 ? `${(v * .184).toFixed(1)} of 18.4 MB` : 'Ready to read'; };
+  root.addEventListener('progress', (e) => { mine = true; show(e.detail); }); box.style.width = 'fit-content'; box.style.maxWidth = '100%'; fit(); new ResizeObserver(fit).observe(root); show(0);
+  const timer = setInterval(() => { if (mine) return clearInterval(timer); if (!document.hidden) show(at >= 100 ? 0 : Math.min(100, at + Math.random() * 7)); }, 160); // stands in for a real download
+});
+</script>

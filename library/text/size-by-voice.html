@@ -1,0 +1,22 @@
+<!--parallex
+{
+  "name": "Loud and quiet",
+  "purpose": "Sets a dialogue in the size of its volume",
+  "how": "Every sentence carries its loudness as a number, and size, weight and width follow it. Reading it aloud works by itself.",
+  "tags": [
+    "dialogue",
+    "scale",
+    "weight",
+    "css"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-size-by-voice{display:grid;gap:.3em;max-width:900px;margin:auto;padding:40px 24px;box-sizing:border-box;color:var(--text);font-family:var(--display)}
+.px-size-by-voice p{margin:0;font-size:calc(15px + var(--v)*clamp(.24px,.085vw,.95px));font-weight:calc(300 + var(--v)*5.500);font-stretch:calc(80% + var(--v)*.6%);line-height:1.02;letter-spacing:-.015em}
+.px-size-by-voice p:nth-child(even){text-align:right}
+.px-size-by-voice p:nth-child(even) span{background:var(--accent);color:var(--on-accent);box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 .18em}
+</style>
+<div class="px-size-by-voice"><p style="--v:20"><span>Are you asleep?</span></p><p style="--v:8"><span>Yes.</span></p><p style="--v:34"><span>There is something on the roof.</span></p><p style="--v:22"><span>It is the wind.</span></p><p style="--v:52"><span>The wind does not wear boots.</span></p><p style="--v:100"><span>Who is there?</span></p><p style="--v:12"><span>Only me, says the wind.</span></p></div>

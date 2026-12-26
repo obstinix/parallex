@@ -1,0 +1,24 @@
+<!--parallex
+{
+  "name": "A letter",
+  "purpose": "Speaks to visitors in a letter instead of a list of features",
+  "how": "It is plain text on ruled paper. The lines of the paper have the same height as the lines of the text, so the words stand on them.",
+  "tags": [
+    "letter",
+    "text",
+    "css",
+    "paper"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-letter-section{--l:34px;max-width:620px;margin:40px auto;padding:var(--l) 40px calc(var(--l)*2) 76px;box-sizing:border-box;color:var(--text);background:linear-gradient(90deg,#0000 54px,var(--text) 54px 56px,#0000 56px),repeating-linear-gradient(var(--surface) 0 calc(var(--l) - 1px),var(--line) calc(var(--l) - 1px) var(--l));font:500 19px/var(--l) var(--body)}
+.px-letter-section p{margin:0 0 var(--l)}
+.px-letter-section h2{margin:0 0 var(--l);font:850 30px/var(--l) var(--display)}
+.px-letter-section svg{display:block;width:190px;height:calc(var(--l)*2);fill:none;stroke:currentColor;stroke-width:3.500;stroke-linecap:round;stroke-linejoin:round}
+.px-letter-section a{color:inherit;font-weight:750}
+@media (max-width:480px){.px-letter-section{margin:16px 8px;padding-left:60px;padding-right:18px;background-position:-8px 0,0 0}}
+</style>
+<section class="px-letter-section"><h2>Dear visitor,</h2><p>We make four sorts of soap. We tried to make five, but the fifth one was not good, and we stopped.</p><p>They are made on Tuesdays, from olive oil, sea water and patience, and they need six weeks before we let them go.</p><p>If you would like one, <a href="#write">write to us</a>. If you only wanted to read this, that is fine as well.</p><svg viewBox="0 0 190 68" role="img" aria-label="Signed by Ada"><path d="M8 54C24 40 34 8 42 10s-2 34 0 44M16 40q18-8 34-6M78 38c-14-6-24 12-14 16s16-14 16-18c0 10-2 18 6 18 14 0 20-46 14-48s-10 48 2 48c10 0 16-16 26-16-14-4-24 14-14 16s16-12 16-16c0 10 0 18 8 16 12-2 24-14 40-12"/></svg></section>

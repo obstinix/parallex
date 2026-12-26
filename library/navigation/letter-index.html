@@ -1,0 +1,38 @@
+<!--parallex
+{
+  "name": "Letter index",
+  "purpose": "Jumps through a long list of names by their first letter",
+  "how": "The rail on the side is one slider, so a thumb can run along it. Letters without names lead to the nearest one that has some.",
+  "tags": [
+    "contacts",
+    "alphabet",
+    "list",
+    "scroll"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-letter-index{position:relative;width:min(340px,92vw);height:420px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:17px/1.3 var(--body);overflow:hidden}
+.px-letter-index .list{height:100%;overflow:auto;padding-right:44px;scrollbar-width:none}
+.px-letter-index h3{position:sticky;top:0;margin:0;padding:6px 20px;background:var(--text);color:var(--bg);font:800 18px/1.3 var(--display)}
+.px-letter-index ul{margin:0;padding:0 20px;list-style:none}.px-letter-index li{padding:12px 0;border-bottom:1px solid var(--line)}
+.px-letter-index nav{position:absolute;right:0;top:0;bottom:0;display:grid;width:40px;background:var(--surface);border-left:2px solid var(--text);touch-action:none}
+.px-letter-index nav button{min-height:0;padding:0;border:0;background:none;color:inherit;font:650 12px/1 var(--body);cursor:pointer}
+.px-letter-index nav [aria-current]{background:var(--accent);color:var(--on-accent)}
+.px-letter-index :focus-visible{outline:3px solid var(--text);outline-offset:-3px}
+</style>
+<section class="px-letter-index"><div class="list" tabindex="0" aria-label="Members"></div><nav aria-label="First letter"></nav></section>
+<script>
+document.querySelectorAll('.px-letter-index').forEach((root) => {
+  const names = 'Abel Novak,Agnes Moor,Bao Tran,Bruno Reis,Cilla Berg,Dara Quinn,Emeka Obi,Esther Vos,Farid Aziz,Greta Lund,Hugo Marin,Ines Prado,Jun Mori,Kaja Nowak,Lars Holm,Lea Simon,Maro Petros,Nadia Karim,Olu Bello,Pia Rossi,Rasmus Friis,Sana Malik,Tomas Rehak,Uma Rao,Vera Blom,Yuki Sato,Zeno Conti'.split(',');
+  const list = root.querySelector('.list'), rail = root.querySelector('nav'), letters = [...new Set(names.map((n) => n[0]))];
+  list.innerHTML = letters.map((l) => `<h3>${l}</h3><ul>${names.filter((n) => n[0] === l).map((n) => `<li>${n}</li>`).join('')}</ul>`).join('');
+  const heads = [...list.querySelectorAll('h3')], tops = () => heads.map((h) => h.nextElementSibling.offsetTop - h.offsetHeight);
+  rail.replaceChildren(...letters.map((l, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.onclick = () => { list.scrollTop = tops()[i]; }; return b; }));
+  const mark = () => { const t = tops(), at = Math.max(0, t.findLastIndex((y) => y <= list.scrollTop + 2)); [...rail.children].forEach((b, i) => (i === at ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'))); };
+  list.addEventListener('scroll', mark, { passive: true }); mark();
+  rail.addEventListener('pointerdown', (e) => { const go = (m) => { const b = rail.getBoundingClientRect(), i = Math.max(0, Math.min(letters.length - 1, Math.floor((m.clientY - b.top) / b.height * letters.length))); list.scrollTop = tops()[i]; }; rail.setPointerCapture(e.pointerId); go(e); rail.onpointermove = go; }); rail.addEventListener('pointerup', () => { rail.onpointermove = null; });
+});
+</script>

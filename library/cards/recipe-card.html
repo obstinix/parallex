@@ -1,0 +1,37 @@
+<!--parallex
+{
+  "name": "Recipe card",
+  "purpose": "Scales a recipe to the number of people at the table",
+  "how": "Each amount keeps its value for one person. The card multiplies it and rounds to something a kitchen can measure, so an egg is never cut into tenths.",
+  "tags": [
+    "food",
+    "scale",
+    "list"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-recipe-card{width:min(370px,92vw);border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:17px/1.4 var(--body)}
+.px-recipe-card header{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;padding:22px;border-bottom:2px solid var(--text)}
+.px-recipe-card h3{margin:0;font:850 29px/1 var(--display)}
+.px-recipe-card svg{width:78px;fill:var(--accent)}
+.px-recipe-card div{display:flex;align-items:center;justify-content:space-between;padding:12px 22px;font-weight:650}
+.px-recipe-card button{width:44px;height:44px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:700 22px/1 var(--display);cursor:pointer}
+.px-recipe-card button:hover{background:var(--text);color:var(--surface)}
+.px-recipe-card button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.px-recipe-card output{display:inline-block;min-width:100px;text-align:center}
+.px-recipe-card ul{margin:0;padding:4px 22px 20px;list-style:none}
+.px-recipe-card li{display:grid;grid-template-columns:6.4em 1fr;padding:8px 0;border-top:1px solid var(--line)}
+.px-recipe-card li b{font-variant-numeric:tabular-nums}
+</style>
+<article class="px-recipe-card"><header><h3>Potato pancakes</h3><svg viewBox="0 0 80 50" aria-hidden="true"><path d="M6 24h54l16-9 3 6-19 10q-3 15-27 15T6 24z"/><path d="M16 17q-5-6 0-11M30 17q-5-6 0-11M44 17q-5-6 0-11" fill="none" stroke="var(--accent)" stroke-width="3"/></svg></header><div><span>People</span><span><button type="button" aria-label="One less">−</button><output>4</output><button type="button" aria-label="One more">+</button></span></div><ul><li data-each="220" data-unit="g">Potatoes</li><li data-each=".5" data-unit="">Eggs</li><li data-each=".25" data-unit="" data-part>Onions</li><li data-each="18" data-unit="g">Flour</li><li data-each=".5" data-unit="tsp" data-part>Salt</li></ul></article>
+<script>
+document.querySelectorAll('.px-recipe-card').forEach((root) => {
+  const items = [...root.querySelectorAll('li')].map((li) => { const b = document.createElement('b'), name = document.createElement('span'); name.textContent = li.textContent; li.replaceChildren(b, name); return { b, ...li.dataset, part: 'part' in li.dataset }; }), out = root.querySelector('output'), [less, more] = root.querySelectorAll('button'); let n = 4;
+  const amount = ({ each, part }) => { const v = each * n; if (v >= 20) return String(Math.round(v / 5) * 5); if (!part) return String(Math.ceil(v)); const q = Math.max(1, Math.round(v * 4)), whole = Math.floor(q / 4); return `${whole || ''}${['', '¼', '½', '¾'][q % 4]}`; };
+  const show = () => { out.textContent = n; less.disabled = n < 2; for (const i of items) i.b.textContent = `${amount(i)} ${i.unit}`; };
+  less.onclick = () => { n = Math.max(1, n - 1); show(); }; more.onclick = () => { n = Math.min(24, n + 1); show(); }; show();
+});
+</script>

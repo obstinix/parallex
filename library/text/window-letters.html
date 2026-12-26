@@ -1,0 +1,31 @@
+<!--parallex
+{
+  "name": "Window letters",
+  "purpose": "Shows a moving pattern only inside the letters",
+  "how": "The letters are a mask cut from an SVG text, and the scene behind them keeps moving. The word itself stays real text for screen readers.",
+  "tags": [
+    "mask",
+    "svg",
+    "pattern",
+    "headline"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-window-letters{width:min(900px,96vw);margin:0;color:var(--text)}
+.px-window-letters svg{display:block;width:100%;height:auto}
+.px-window-letters text{font:850 210px/1 var(--display);font-stretch:130%;letter-spacing:-6px}
+.px-window-letters .sea{fill:none;stroke:var(--text);stroke-width:13;animation:px-window-letters-sea calc(5s*var(--t)) linear infinite}
+.px-window-letters .sea:nth-child(even){animation-direction:reverse;stroke:var(--surface)}
+@keyframes px-window-letters-sea{to{transform:translateX(-120px)}}
+@media (prefers-reduced-motion:reduce){.px-window-letters .sea{animation:none}}
+</style>
+<h2 class="px-window-letters"><svg viewBox="0 0 900 230" role="img" aria-label="Seaside"><mask maskUnits="userSpaceOnUse" x="0" y="0" width="900" height="230"><text x="450" y="188" text-anchor="middle" textLength="860" lengthAdjust="spacingAndGlyphs" fill="#fff">SEASIDE</text></mask><g></g></svg></h2>
+<script>
+document.querySelectorAll('.px-window-letters').forEach((root) => {
+  const mask = root.querySelector('mask'), g = root.querySelector('g'); mask.id = `sea-${Math.random().toString(36).slice(2, 8)}`; g.setAttribute('mask', `url(#${mask.id})`);
+  g.innerHTML = `<rect width="900" height="230" fill="var(--text)"/>${Array.from({ length: 15 }, (_, i) => `<path class="sea" d="M-130 ${i * 16 + 4}${'q30-16 60 0t60 0'.repeat(9)}"/>`).join('')}`;
+});
+</script>

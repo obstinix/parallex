@@ -1,0 +1,33 @@
+<!--parallex
+{
+  "name": "Picture mosaic",
+  "purpose": "Lays out pictures of different shapes without gaps and lets them be mixed",
+  "how": "Sizes are written as columns and rows, and dense packing closes the gaps. Mixing changes the order and every picture glides to its new place.",
+  "tags": [
+    "gallery",
+    "grid",
+    "dense",
+    "flip"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-picture-mosaic{max-width:1100px;margin:auto;padding:44px 24px;color:var(--text)}
+.px-picture-mosaic header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px;margin-bottom:24px}
+.px-picture-mosaic h2{margin:0;font:850 clamp(38px,6vw,76px)/.92 var(--display);letter-spacing:-.03em}
+.px-picture-mosaic button{min-height:48px;padding:0 20px;border:2px solid var(--text);border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:700 17px var(--display);cursor:pointer}.px-picture-mosaic button:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.px-picture-mosaic ul{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:clamp(80px,14vw,150px);grid-auto-flow:dense;gap:12px;margin:0;padding:0;list-style:none}
+.px-picture-mosaic li{position:relative;background:var(--line);overflow:hidden}.px-picture-mosaic li:nth-child(3n){background:var(--accent)}
+.px-picture-mosaic .w{grid-column:span 2}.px-picture-mosaic .h{grid-row:span 2}
+.px-picture-mosaic svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--text);stroke-width:4;stroke-linejoin:round;stroke-linecap:round}.px-picture-mosaic li:nth-child(3n) svg{stroke:var(--on-accent)}
+@media (max-width:560px){.px-picture-mosaic ul{grid-template-columns:1fr 1fr;grid-auto-rows:110px}}
+</style>
+<section class="px-picture-mosaic"><header><h2>From the shed</h2><button type="button">Mix them</button></header><ul><li class="w h"><svg viewBox="0 0 200 200" role="img" aria-label="A rowing boat"><path d="M20 110h160q-20 46-80 46t-80-46zM60 110v-14M100 110v-14M140 110v-14M40 60l120 90"/></svg></li><li><svg viewBox="0 0 200 200" role="img" aria-label="A saw"><path d="M30 130 130 60l20 26-104 64zM130 60q30-26 44 6-6 26-30 24"/></svg></li><li class="h"><svg viewBox="0 0 200 200" role="img" aria-label="A lamp"><path d="M70 60h60l20 60H50zM100 60V20M80 120q20 30 40 0"/></svg></li><li><svg viewBox="0 0 200 200" role="img" aria-label="A coil of rope"><path d="M100 60a42 42 0 1 0 .1 0zM100 82a20 20 0 1 0 .1 0zM140 112q40 10 30 50"/></svg></li><li class="w"><svg viewBox="0 0 200 200" role="img" aria-label="Three planks"><path d="M20 70h150v16H20zM30 96h150v16H30zM20 122h140v16H20z"/></svg></li><li><svg viewBox="0 0 200 200" role="img" aria-label="A mug"><path d="M60 70h70v60q0 18-18 18H78q-18 0-18-18zM130 84q34-4 30 20t-30 22"/></svg></li><li><svg viewBox="0 0 200 200" role="img" aria-label="A cat"><path d="M60 150q-10-60 20-70l-4-30 20 18h20l20-18-4 30q30 10 20 70zM88 100h.1M116 100h.1"/></svg></li></ul></section>
+<script>
+document.querySelectorAll('.px-picture-mosaic').forEach((root) => {
+  const list = root.querySelector('ul'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.querySelector('button').onclick = () => { const all = [...list.children], was = all.map((l) => l.getBoundingClientRect()), mix = [...all]; for (let i = mix.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mix[i], mix[j]] = [mix[j], mix[i]]; } list.append(...mix); if (!still) all.forEach((l, i) => { const b = l.getBoundingClientRect(); l.animate([{ transform: `translate(${was[i].left - b.left}px,${was[i].top - b.top}px)` }, { transform: 'none' }], { duration: 550, easing: 'cubic-bezier(.77,0,.175,1)' }); }); };
+});
+</script>

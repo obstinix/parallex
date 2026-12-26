@@ -1,0 +1,32 @@
+<!--parallex
+{
+  "name": "Pull to send",
+  "purpose": "Sends a message by pulling a paper plane back and letting it go",
+  "how": "The further it is pulled, the faster it flies. Pressing the button does the same for people who do not drag.",
+  "tags": [
+    "drag",
+    "send",
+    "spring",
+    "playful"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-pull-to-send{position:relative;display:grid;place-items:center;gap:10px;width:min(320px,90vw);height:230px;color:var(--text);font:700 18px/1.2 var(--display);overflow:hidden}
+.px-pull-to-send button{position:relative;display:grid;place-items:center;width:120px;height:120px;padding:0;border:3px dashed var(--text);border-radius:50%;background:none;color:inherit;cursor:grab;touch-action:none}
+.px-pull-to-send svg{width:70px;fill:var(--accent);transform:translate(var(--x,0),var(--y,0));transition:transform calc(.3s*var(--t)) cubic-bezier(.3,1.500,.5,1)}
+.px-pull-to-send .held svg{transition:none}
+.px-pull-to-send button:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){.px-pull-to-send svg{transition:none}}
+</style>
+<div class="px-pull-to-send"><button type="button" aria-label="Send"><svg viewBox="0 0 70 60" aria-hidden="true"><path d="M2 26 68 2 44 56 30 36zM30 36 68 2 24 32z"/></svg></button><output>Pull back and let go</output></div>
+<script>
+document.querySelectorAll('.px-pull-to-send').forEach((root) => {
+  const b = root.querySelector('button'), svg = root.querySelector('svg'), out = root.querySelector('output'), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let x = 0, y = 0, busy = false, moved = false;
+  const put = () => { svg.style.setProperty('--x', `${x}px`); svg.style.setProperty('--y', `${y}px`); }, fly = async (k) => { if (busy) return; busy = true; const from = `translate(${x}px,${y}px)`; if (!still) await svg.animate([{ transform: from }, { transform: 'translate(230px,-190px) rotate(-12deg)' }], { duration: 620 - k * 260, easing: 'cubic-bezier(.4,0,.9,.5)' }).finished; x = y = 0; put(); svg.style.visibility = 'hidden'; out.textContent = 'Sent'; root.dispatchEvent(new Event('sent', { bubbles: true })); setTimeout(() => { svg.style.visibility = ''; out.textContent = 'Pull back and let go'; busy = false; }, 1500); };
+  b.addEventListener('pointerdown', (e) => { if (busy) return; b.setPointerCapture(e.pointerId); b.classList.add('held'); moved = false; b.onpointermove = (m) => { const dx = Math.min(0, m.clientX - e.clientX), dy = Math.max(0, m.clientY - e.clientY), d = Math.hypot(dx, dy), k = d ? Math.min(60, d * .6) / d : 0; x = dx * k; y = dy * k; moved ||= d > 5; put(); }; });
+  b.addEventListener('pointerup', () => { b.onpointermove = null; b.classList.remove('held'); const d = Math.hypot(x, y); if (d > 24) fly(d / 60); else { x = y = 0; put(); } }); b.addEventListener('click', () => { if (!moved) fly(.5); moved = false; });
+});
+</script>

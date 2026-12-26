@@ -1,0 +1,36 @@
+<!--parallex
+{
+  "name": "Word drum",
+  "purpose": "Turns a drum with a word on every side, like in a slot machine",
+  "how": "Eight sides stand around one axis and their distance follows from their height. The wheel, the buttons and the arrow keys turn it.",
+  "tags": [
+    "cylinder",
+    "type",
+    "choice",
+    "3d"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-word-drum{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:26px;color:var(--text);font:850 clamp(34px,7.4vw,66px)/1 var(--display)}
+.px-word-drum .window{position:relative;width:min(400px,64vw);height:300px;perspective:900px;overflow:hidden;touch-action:none;cursor:ns-resize}
+.px-word-drum ul{position:absolute;inset:0;margin:0;padding:0;list-style:none;transform-style:preserve-3d;transition:transform calc(.5s*var(--t)) cubic-bezier(.23,1,.32,1)}
+.px-word-drum li{position:absolute;left:0;right:0;top:50%;height:96px;margin-top:-48px;display:grid;align-items:center;padding:0 16px;box-sizing:border-box;border-block:2px solid var(--text);background:var(--surface);backface-visibility:hidden}
+.px-word-drum li[aria-selected=true]{background:var(--accent);color:var(--on-accent)}
+.px-word-drum .window:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+.px-word-drum div:last-child{display:grid;gap:10px}
+.px-word-drum button{width:54px;height:54px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:800 22px/1 var(--display);cursor:pointer}.px-word-drum button:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+@media (max-width:480px){.px-word-drum{gap:12px}}
+@media (prefers-reduced-motion:reduce){.px-word-drum ul{transition:none}}
+</style>
+<section class="px-word-drum" aria-label="What would you like to do?"><div class="window"><ul role="listbox" tabindex="0" aria-label="Today I want to"><li role="option">Swim</li><li role="option">Bake</li><li role="option">Sleep</li><li role="option">Paint</li><li role="option">Walk</li><li role="option">Read</li><li role="option">Row</li><li role="option">Nothing</li></ul></div><div><button type="button" aria-label="Up">↑</button><button type="button" aria-label="Down">↓</button></div></section>
+<script>
+document.querySelectorAll('.px-word-drum').forEach((root) => {
+  const ul = root.querySelector('ul'), items = [...ul.children], n = items.length, r = 48 / Math.tan(Math.PI / n), [up, down] = root.querySelectorAll('button'); let at = 0, wait = 0; items.forEach((li, i) => { li.style.transform = `rotateX(${-i * 360 / n}deg) translateZ(${r}px)`; });
+  const go = (k) => { at = k; ul.style.transform = `translateZ(${-r}px) rotateX(${at * 360 / n}deg)`; items.forEach((li, i) => li.setAttribute('aria-selected', i === (at % n + n) % n)); };
+  up.onclick = () => go(at - 1); down.onclick = () => go(at + 1); ul.addEventListener('keydown', (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); go(at + d); } }); ul.addEventListener('wheel', (e) => { e.preventDefault(); if (Date.now() - wait < 140) return; wait = Date.now(); go(at + Math.sign(e.deltaY)); }, { passive: false });
+  ul.addEventListener('pointerdown', (e) => { let y = e.clientY; ul.setPointerCapture(e.pointerId); ul.onpointermove = (m) => { if (Math.abs(m.clientY - y) > 46) { go(at - Math.sign(m.clientY - y)); y = m.clientY; } }; ul.onpointerup = () => { ul.onpointermove = null; }; }); go(0);
+});
+</script>

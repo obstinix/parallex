@@ -1,0 +1,36 @@
+<!--parallex
+{
+  "name": "Quarter tiles",
+  "purpose": "Fills a surface with four simple tiles in an order that never repeats by eye",
+  "how": "Tiles are chosen by a small random series with a fixed start, so the same number always gives the same wall. It is one SVG.",
+  "tags": [
+    "pattern",
+    "tiles",
+    "svg",
+    "seed"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "data-seed",
+      "label": "Seed",
+      "min": 1,
+      "max": 99,
+      "step": 1,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-quarter-tiles{width:100%;height:100vh;min-height:360px;background:var(--bg);color:var(--text)}
+.px-quarter-tiles svg{display:block;width:100%;height:100%}
+</style>
+<div class="px-quarter-tiles" data-seed="7"><svg role="img" aria-label="A pattern of quarter circles and squares"></svg></div>
+<script>
+document.querySelectorAll('.px-quarter-tiles').forEach((root) => {
+  const svg = root.querySelector('svg'), S = 84;
+  const draw = () => { let s = root.dataset.seed * 7919 + 13; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, c = Math.ceil(root.clientWidth / S), r = Math.ceil(root.clientHeight / S), ink = ['var(--text)', 'var(--accent)', 'var(--surface)', 'var(--line)']; let out = ''; for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) { const a = ink[Math.floor(rnd() * 4)], b = ink[Math.floor(rnd() * 4)], k = Math.floor(rnd() * 5), q = Math.floor(rnd() * 4) * 90; out += `<g transform="translate(${i * S} ${j * S}) rotate(${q} ${S / 2} ${S / 2})"><path d="M0 0h${S + .5}v${S + .5}H0z" fill="${b}"/><path fill="${a === b ? 'var(--bg)' : a}" d="${[`M0 0h${S}A${S} ${S} 0 0 1 0 ${S}z`, `M0 0h${S}L0 ${S}z`, `M0 0a${S / 2} ${S / 2} 0 0 0 ${S} 0zM0 ${S}a${S / 2} ${S / 2} 0 0 1 ${S} 0z`, `M${S / 2} ${S * .14}a${S * .36} ${S * .36} 0 1 0 .1 0z`, `M0 0h${S / 2}v${S}H0z`][k]}"/></g>`; } svg.innerHTML = out; };
+  new ResizeObserver(draw).observe(root);
+});
+</script>

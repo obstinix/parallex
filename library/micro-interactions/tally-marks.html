@@ -1,0 +1,33 @@
+<!--parallex
+{
+  "name": "Tally marks",
+  "purpose": "Counts something the way people do on a wall",
+  "how": "Every fifth stroke crosses the four before it. Each stroke is drawn a little differently, from its own number, so the marks look made by hand.",
+  "tags": [
+    "counter",
+    "svg",
+    "drawing"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-tally-marks{display:grid;gap:14px;width:min(320px,90vw);color:var(--text);font:600 17px/1.2 var(--body)}
+.px-tally-marks svg{display:block;width:100%;height:150px;fill:none;stroke:var(--text);stroke-width:5;stroke-linecap:round}
+.px-tally-marks path{stroke-dasharray:1}
+.px-tally-marks path.new{animation:px-tally-marks-draw calc(.18s*var(--t)) ease-out}
+.px-tally-marks div{display:flex;gap:10px;align-items:center}.px-tally-marks output{margin-right:auto;font:850 34px/1 var(--display)}
+.px-tally-marks button{min-height:48px;padding:0 20px;border:2px solid var(--text);border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:700 17px var(--display);cursor:pointer}.px-tally-marks button+button{background:none;color:var(--text);padding:0 14px}
+.px-tally-marks :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@keyframes px-tally-marks-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.px-tally-marks path.new{animation:none}}
+</style>
+<section class="px-tally-marks" aria-label="Gulls that stole a chip"><svg viewBox="0 0 320 150" aria-hidden="true"></svg><div><output></output><button type="button">One more</button><button type="button" aria-label="Rub one out">−</button></div></section>
+<script>
+document.querySelectorAll('.px-tally-marks').forEach((root) => {
+  const svg = root.querySelector('svg'), out = root.querySelector('output'), [more, less] = root.querySelectorAll('button'), wob = (i, k) => Math.sin(i * 12.9 + k * 78.2) * 3; let n = 0;
+  const mark = (i) => { const set = Math.floor(i / 5), k = i % 5, x = 10 + set % 5 * 62, y = 8 + Math.floor(set / 5) * 72; return k < 4 ? `M${x + k * 12 + wob(i, 1)} ${y + wob(i, 2)}Q${x + k * 12 + wob(i, 5)} ${y + 28} ${x + k * 12 + wob(i, 3)} ${y + 56 + wob(i, 4)}` : `M${x - 7} ${y + 44 + wob(i, 1)}Q${x + 18} ${y + 30} ${x + 45} ${y + 10 + wob(i, 2)}`; };
+  const set = (v) => { while (n < v && n < 50) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', mark(n++)); p.setAttribute('pathLength', 1); p.setAttribute('class', 'new'); svg.append(p); } while (n > v && n > 0) { svg.lastChild.remove(); n--; } out.textContent = n; less.disabled = !n; }; more.onclick = () => set(n + 1); less.onclick = () => set(n - 1); set(13);
+});
+</script>

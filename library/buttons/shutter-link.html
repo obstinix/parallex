@@ -1,0 +1,34 @@
+<!--parallex
+{
+  "name": "Shutter link",
+  "purpose": "Closes five shutters behind its label when someone points at it",
+  "how": "Five bars scale up from the bottom with small delays. The label uses the difference blend mode inside its own group, so it stays readable while the bars pass.",
+  "tags": [
+    "link",
+    "hover",
+    "shutter",
+    "css"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "--delay",
+      "label": "Delay between bars",
+      "min": 0,
+      "max": 80,
+      "step": 5,
+      "unit": "ms"
+    }
+  ]
+}
+-->
+<style>
+.px-shutter-link{--delay:35ms;position:relative;display:inline-block;padding:22px 36px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:750 21px/1 var(--display);text-decoration:none;overflow:hidden}
+.px-shutter-link i{position:absolute;bottom:0;left:calc(var(--n)*20%);width:20.5%;height:100%;background:var(--text);transform:scaleY(0);transform-origin:50% 100%;transition:transform calc(.3s*var(--t)) cubic-bezier(.23,1,.32,1) calc(var(--delay)*var(--n))}
+.px-shutter-link b{position:relative;font-weight:inherit;transition:color calc(.2s*var(--t)) calc(var(--delay)*2)}
+.px-shutter-link:is(:hover,:focus-visible) i{transform:none}
+.px-shutter-link:is(:hover,:focus-visible) b{color:var(--surface)}
+.px-shutter-link:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){.px-shutter-link i,.px-shutter-link b{transition:none}}
+</style>
+<a class="px-shutter-link" href="#timetable"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><b>See the timetable</b></a>

@@ -1,0 +1,37 @@
+<!--parallex
+{
+  "name": "Ring of words",
+  "purpose": "Sets a sentence around a circle that turns with the scroll",
+  "how": "The text sits on an SVG path and is stretched to exactly one lap, so the end meets the start at any size. It turns with the page and stands still when the page does.",
+  "tags": [
+    "circle",
+    "svg",
+    "scroll",
+    "badge"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "data-turns",
+      "label": "Turns per screen",
+      "min": 0.1,
+      "max": 2,
+      "step": 0.1,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-ring-text{position:relative;width:min(300px,80vw);color:var(--text)}
+.px-ring-text svg{display:block;width:100%;overflow:visible}
+.px-ring-text text{font:750 25px/1 var(--display);fill:currentColor}
+.px-ring-text b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font:850 54px/.9 var(--display)}
+</style>
+<div class="px-ring-text" data-turns="0.4"><svg viewBox="0 0 300 300" role="img" aria-label="Fresh bread every morning except Monday"><defs><path pathLength="100" d="M150 26a124 124 0 1 1-.1 0"/></defs><text><textPath textLength="764" lengthAdjust="spacing">Fresh bread every morning except Monday • </textPath></text></svg><b aria-hidden="true">6<br>am</b></div>
+<script>
+document.querySelectorAll('.px-ring-text').forEach((root) => {
+  const path = root.querySelector('path'), svg = root.querySelector('svg'); path.id = `ring-${Math.random().toString(36).slice(2, 8)}`; root.querySelector('textPath').setAttribute('href', `#${path.id}`);
+  if (matchMedia('(prefers-reduced-motion: no-preference)').matches) { let frame = 0, lean = 0, aim = 0, now = 0; const draw = () => { frame = 0; const t = scrollY / innerHeight * 360 * root.dataset.turns + aim; now += (t - now) * .14; svg.style.transform = `rotate(${now.toFixed(2)}deg)`; if (Math.abs(t - now) > .1) frame = requestAnimationFrame(draw); }, go = () => { frame ||= requestAnimationFrame(draw); }; addEventListener('scroll', go, { passive: true }); addEventListener('pointermove', (e) => { aim = (e.clientX / innerWidth - .5) * 120; go(); }, { passive: true }); }
+});
+</script>

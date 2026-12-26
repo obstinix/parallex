@@ -1,0 +1,35 @@
+<!--parallex
+{
+  "name": "Person peek",
+  "purpose": "Shows who is meant when a name is mentioned in a text",
+  "how": "The card waits a moment before it opens, so moving across a paragraph shows nothing. The pointer may travel into the card.",
+  "tags": [
+    "hover",
+    "card",
+    "mention"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-person-peek{max-width:400px;margin:0;color:var(--text);font:500 20px/1.6 var(--body)}
+.px-person-peek span{position:relative;display:inline-block}
+.px-person-peek a{color:inherit;font-weight:750;text-underline-offset:.2em;text-decoration-thickness:2px}
+.px-person-peek [role=tooltip]{position:absolute;z-index:2;left:0;bottom:calc(100% + 8px);display:grid;grid-template-columns:64px 1fr;gap:4px 14px;align-items:center;width:258px;padding:14px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);font:500 15px/1.35 var(--body);opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity calc(.15s*var(--t)),transform calc(.15s*var(--t)),visibility 0s .15s}
+.px-person-peek [role=tooltip]::after{content:'';position:absolute;left:0;right:0;top:100%;height:12px}
+.px-person-peek span:not(.open)>[role=tooltip]{display:none}
+.px-person-peek .open [role=tooltip]{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.px-person-peek b{display:block;font:800 19px/1.1 var(--display)}
+.px-person-peek svg{width:64px;grid-row:1/3;background:var(--accent);fill:var(--on-accent);border-radius:var(--radius)}
+.px-person-peek a:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.px-person-peek [role=tooltip]{transition:none}}
+</style>
+<p class="px-person-peek">The new sails were cut by <span><a href="#femi">Femi</a><span role="tooltip" style="position:absolute"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 12a13 13 0 1 0 0 26 13 13 0 0 0 0-26M8 64q0-22 24-22t24 22zM16 14h32v7H16z"/></svg><span><b>Femi Adeyemi</b>Sailmaker, upstairs</span><span>In until four today</span></span></span> and sewn by <span><a href="#runa">Runa</a><span role="tooltip" style="position:absolute"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10a14 14 0 0 0-14 14v18h6a13 13 0 0 0 16 0h6V24a14 14 0 0 0-14-14M8 64q0-18 24-18t24 18z"/></svg><span><b>Runa Dahl</b>Has not lost a needle yet</span><span>Back on Thursday</span></span></span>, who both like tea.</p>
+<script>
+document.querySelectorAll('.px-person-peek').forEach((root) => {
+  root.querySelectorAll(':scope > span').forEach((s, i) => { const a = s.querySelector('a'), tip = s.querySelector('[role=tooltip]'); let timer = 0; tip.id = `peek-${i}-${Math.random().toString(36).slice(2, 7)}`; a.setAttribute('aria-describedby', tip.id);
+  const set = (on, wait) => { clearTimeout(timer); timer = setTimeout(() => { s.classList.toggle('open', on); if (on) { tip.style.left = '0'; const over = tip.getBoundingClientRect().right - innerWidth + 10; if (over > 0) tip.style.left = `${-over}px`; } }, wait); };
+  s.addEventListener('pointerenter', () => set(true, 300)); s.addEventListener('pointerleave', () => set(false, 160)); a.addEventListener('focus', () => set(true, 0)); a.addEventListener('blur', () => set(false, 0)); s.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false, 0); }); });
+});
+</script>

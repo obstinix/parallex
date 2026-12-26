@@ -1,0 +1,38 @@
+<!--parallex
+{
+  "name": "Moiré rings",
+  "purpose": "Lets two sets of fine rings make a third pattern between them",
+  "how": "Nothing but two groups of circles is drawn, once, and one group is moved. The large shapes appear in the eye, where the lines nearly meet.",
+  "tags": [
+    "moire",
+    "rings",
+    "svg",
+    "optical"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "data-gap",
+      "label": "Ring distance",
+      "min": 5,
+      "max": 20,
+      "step": 1,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-moire-rings{position:relative;width:100%;height:100vh;min-height:360px;overflow:hidden;background:var(--bg)}
+.px-moire-rings svg{position:absolute;left:50%;top:50%;width:200vmax;height:200vmax;margin:-100vmax;fill:none;stroke:var(--text);will-change:transform}
+.px-moire-rings svg+svg{animation:px-moire-rings-drift calc(17s*var(--t)) ease-in-out infinite alternate;translate:var(--x,0) var(--y,0);transition:translate calc(.6s*var(--t)) cubic-bezier(.23,1,.32,1)}
+@keyframes px-moire-rings-drift{0%{transform:translate(9vmin,2vmin)}35%{transform:translate(-4vmin,10vmin)}70%{transform:translate(-12vmin,-5vmin)}100%{transform:translate(6vmin,-9vmin)}}
+@media (prefers-reduced-motion:reduce){.px-moire-rings svg+svg{animation:none;transform:translate(7vmin,3vmin)}}
+</style>
+<div class="px-moire-rings" data-gap="9" role="img" aria-label="Two sets of rings that make a moving pattern"><svg aria-hidden="true"></svg><svg aria-hidden="true"></svg></div>
+<script>
+document.querySelectorAll('.px-moire-rings').forEach((root) => {
+  const gap = +root.dataset.gap, draw = () => root.querySelectorAll('svg').forEach((s) => { const m = s.clientWidth / 2; s.setAttribute('viewBox', `${-m} ${-m} ${m * 2} ${m * 2}`); s.setAttribute('stroke-width', gap * .42); s.innerHTML = Array.from({ length: Math.floor(m * .8 / gap) }, (_, i) => `<circle r="${(i + 1) * gap}"/>`).join(''); }); new ResizeObserver(draw).observe(root);
+  root.addEventListener('pointermove', (e) => { const b = root.getBoundingClientRect(); root.style.setProperty('--x', `${((e.clientX - b.left) / b.width - .5) * 22}vmin`); root.style.setProperty('--y', `${((e.clientY - b.top) / b.height - .5) * 22}vmin`); });
+});
+</script>

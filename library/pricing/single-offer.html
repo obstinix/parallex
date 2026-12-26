@@ -1,0 +1,28 @@
+<!--parallex
+{
+  "name": "Single offer",
+  "purpose": "Presents the only plan there is, with everything it includes",
+  "how": "The price is as large as the card allows. What is not included is listed as well, which saves people a question.",
+  "tags": [
+    "price",
+    "offer",
+    "css"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-single-offer{width:min(380px,92vw);border:3px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:17px/1.4 var(--body)}
+.px-single-offer header{padding:24px 24px 18px;background:var(--accent);color:var(--on-accent)}
+.px-single-offer h3{margin:0;font:700 19px/1.2 var(--body)}
+.px-single-offer strong{display:block;font:850 104px/.86 var(--display);letter-spacing:-.05em}
+.px-single-offer strong sup{font-size:.36em;vertical-align:1.25em;letter-spacing:0}
+.px-single-offer ul{display:grid;gap:10px;margin:0;padding:20px 24px;list-style:none}
+.px-single-offer li{display:grid;grid-template-columns:22px 1fr;gap:12px;align-items:start}
+.px-single-offer li::before{content:'';width:20px;height:20px;margin-top:2px;background:var(--text);clip-path:polygon(12% 45%,0 60%,40% 100%,100% 18%,84% 4%,38% 68%)}
+.px-single-offer li.no{color:var(--muted)}.px-single-offer li.no::before{background:var(--muted);clip-path:polygon(0 42%,100% 42%,100% 60%,0 60%)}
+.px-single-offer a{display:grid;place-items:center;min-height:58px;margin:0 24px 24px;border-radius:var(--radius);background:var(--text);color:var(--surface);font:700 19px var(--display);text-decoration:none;transition:transform calc(.16s*var(--t))}
+.px-single-offer a:active{transform:scale(.98)}.px-single-offer a:focus-visible{outline:3px solid var(--text);outline-offset:4px}
+</style>
+<article class="px-single-offer"><header><h3>A year of the workshop</h3><strong><sup>€</sup>84</strong>That is seven a month, paid once</header><ul><li>Open benches, seven days a week</li><li>All hand tools, sharpened on Mondays</li><li>One evening course each season</li><li class="no">Timber is not included</li></ul><a href="#join">Join for a year</a></article>

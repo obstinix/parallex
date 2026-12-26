@@ -1,0 +1,35 @@
+<!--parallex
+{
+  "name": "Letter in an envelope",
+  "purpose": "Delivers a message in an envelope that opens",
+  "how": "The flap turns around its upper edge in 3D, then the letter rises and comes in front. The order is reversed on the way back.",
+  "tags": [
+    "3d",
+    "reveal",
+    "message"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-letter-envelope{position:relative;width:min(340px,88vw);height:400px;font-family:var(--body);color:var(--text);perspective:1100px}
+.px-letter-envelope .back,.px-letter-envelope .front,.px-letter-envelope .flap{position:absolute;left:0;right:0;bottom:0;height:210px;background:var(--accent)}
+.px-letter-envelope .front{clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%);z-index:3;background:var(--accent);box-shadow:none}
+.px-letter-envelope .front::after{content:'';position:absolute;inset:0;background:var(--on-accent);opacity:.12;clip-path:polygon(0 100%,50% 48%,100% 100%)}
+.px-letter-envelope .flap{height:120px;bottom:90px;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;z-index:4;background:var(--text);transition:transform calc(.45s*var(--t)) cubic-bezier(.6,0,.3,1) calc(.45s*var(--t)),z-index 0s calc(.6s*var(--t))}
+.px-letter-envelope .letter{position:absolute;left:16px;right:16px;bottom:12px;height:186px;padding:22px;background:var(--surface);border:2px solid var(--text);z-index:2;font:17px/1.4 var(--body);transition:transform calc(.5s*var(--t)) cubic-bezier(.4,0,.2,1)}
+.px-letter-envelope h3{margin:0 0 8px;font:850 25px/1 var(--display)}.px-letter-envelope .letter p{margin:0}
+.px-letter-envelope button{position:absolute;left:50%;bottom:26px;z-index:5;min-height:46px;padding:0 20px;border:0;border-radius:var(--radius);background:var(--on-accent);color:var(--accent);font:700 16px var(--display);cursor:pointer;transform:translateX(-50%)}
+.px-letter-envelope button:focus-visible{outline:3px solid var(--on-accent);outline-offset:3px}
+.px-letter-envelope.open .flap{transform:rotateX(180deg);z-index:1;transition:transform calc(.45s*var(--t)) cubic-bezier(.6,0,.3,1),z-index 0s calc(.2s*var(--t))}
+.px-letter-envelope.open .letter{transform:translateY(-150px);transition-delay:calc(.35s*var(--t))}
+@media (prefers-reduced-motion:reduce){.px-letter-envelope .flap,.px-letter-envelope .letter{transition:none!important}}
+</style>
+<section class="px-letter-envelope" aria-label="A letter"><div class="back"></div><div class="letter" inert><h3>Dear neighbour</h3><p>The soup is on at six. Bring a bowl, a chair and one good story.</p></div><div class="front"></div><div class="flap"></div><button type="button" aria-expanded="false">Open the letter</button></section>
+<script>
+document.querySelectorAll('.px-letter-envelope').forEach((root) => {
+  const button = root.querySelector('button'), letter = root.querySelector('.letter');
+  button.onclick = () => { const on = root.classList.toggle('open'); button.setAttribute('aria-expanded', on); button.textContent = on ? 'Put it back' : 'Open the letter'; letter.inert = !on; };
+});
+</script>

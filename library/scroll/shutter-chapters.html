@@ -1,0 +1,41 @@
+<!--parallex
+{
+  "name": "Shutter chapters",
+  "purpose": "Changes the whole scene through slats while someone scrolls",
+  "how": "Every chapter is cut into twelve slats, and each one opens at its own moment of the scroll. Scrolling back closes them again.",
+  "tags": [
+    "scroll",
+    "transition",
+    "clip-path",
+    "chapters"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "data-slats",
+      "label": "Slats",
+      "min": 3,
+      "max": 24,
+      "step": 1,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-shutter-chapters{position:relative;height:calc(var(--n)*110vh);font-family:var(--body)}
+.px-shutter-chapters .pin{position:sticky;top:0;height:100vh;overflow:hidden}
+.px-shutter-chapters article{position:absolute;inset:0;display:grid;align-content:end;gap:12px;padding:clamp(24px,6vw,72px);background:var(--bg);color:var(--text)}
+.px-shutter-chapters article:nth-child(2){background:var(--accent);color:var(--on-accent)}.px-shutter-chapters article:nth-child(3){background:var(--text);color:var(--bg)}
+.px-shutter-chapters h2{margin:0;font:850 clamp(48px,12vw,150px)/.88 var(--display);letter-spacing:-.03em}.px-shutter-chapters p{margin:0;max-width:28em;font-size:20px;line-height:1.45}
+@media (prefers-reduced-motion:reduce){.px-shutter-chapters{height:auto}.px-shutter-chapters .pin{position:static;height:auto}.px-shutter-chapters article{position:relative;min-height:70vh;clip-path:none!important}}
+</style>
+<section class="px-shutter-chapters" data-slats="12"><div class="pin"><article><h2>Night</h2><p>The lamp turns once every ten seconds. Nobody has counted how often.</p></article><article><h2>Fog</h2><p>On some days the horn is the only thing on the island.</p></article><article><h2>Clear</h2><p>And on some days you can see the mainland, and wonder why.</p></article></div></section>
+<script>
+document.querySelectorAll('.px-shutter-chapters').forEach((root) => {
+  const pages = [...root.querySelectorAll('article')], n = +root.dataset.slats, still = matchMedia('(prefers-reduced-motion: reduce)').matches; root.style.setProperty('--n', pages.length);
+  const cut = (t) => { const p = []; for (let i = 0; i < n; i++) { const a = i / n * 100, w = 100 / n, k = Math.max(0, Math.min(1, t * 1.8 - i / n * .8)), e = k * k * (3 - 2 * k); p.push(`${a}% 0`, `${a + w * e + (e === 1 ? .1 : 0)}% 0`, `${a + w * e + (e === 1 ? .1 : 0)}% 100%`, `${a}% 100%`, `${a}% 0`); } return `polygon(${p.join(',')})`; };
+  const look = () => { const b = root.getBoundingClientRect(), t = Math.max(0, Math.min(1, -b.top / Math.max(1, b.height - innerHeight))) * (pages.length - 1); pages.forEach((p, i) => { if (!i) return; const k = t - i + 1; p.style.visibility = k <= 0 ? 'hidden' : 'visible'; p.style.clipPath = k >= 1 ? 'none' : cut(Math.max(0, k)); }); };
+  if (!still) { addEventListener('scroll', look, { passive: true }); look(); }
+});
+</script>

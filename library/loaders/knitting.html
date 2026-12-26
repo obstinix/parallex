@@ -1,0 +1,38 @@
+<!--parallex
+{
+  "name": "Knitting",
+  "purpose": "Knits rows of stitches while something is made",
+  "how": "The number of finished stitches is the real progress, so it can be used for a known amount of work. Each stitch is one small shape in a grid.",
+  "tags": [
+    "progress",
+    "grid",
+    "canvas"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "data-at",
+      "label": "Done",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-knitting{display:grid;gap:14px;width:min(520px,92vw);color:var(--text);font:700 19px/1 var(--display)}
+.px-knitting canvas{display:block;width:100%;height:210px}
+.px-knitting p{display:flex;justify-content:space-between;margin:0}
+</style>
+<div class="px-knitting" data-at="0" role="progressbar" aria-label="Making your scarf" aria-valuemin="0" aria-valuemax="100"><canvas></canvas><p><span>Making your scarf</span><span></span></p></div>
+<script>
+document.querySelectorAll('.px-knitting').forEach((root) => {
+  const canvas = root.querySelector('canvas'), g = canvas.getContext('2d'), out = root.querySelector('p span+span'), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let at = +root.dataset.at;
+  const draw = () => { const w = canvas.clientWidth, h = canvas.clientHeight, r = devicePixelRatio, c = getComputedStyle(root), cols = Math.floor(w / 17), rows = 13, s = w / cols, t = h / rows, done = Math.round(cols * rows * at / 100); canvas.width = w * r; canvas.height = h * r; g.scale(r, r); g.lineCap = 'round'; g.lineWidth = s * .34; for (let i = 0; i < cols * rows; i++) { const row = Math.floor(i / cols), k = row % 2 ? cols - 1 - i % cols : i % cols, x = k * s + s / 2, y = h - row * t - t / 2, pattern = (k + row) % 8 < 2 || (k - row + 80) % 8 < 2; g.globalAlpha = i < done ? 1 : .13; g.strokeStyle = c.getPropertyValue(pattern && i < done ? '--surface' : '--text'); g.beginPath(); g.moveTo(x - s * .3, y - t * .28); g.lineTo(x, y + t * .3); g.lineTo(x + s * .3, y - t * .28); g.stroke(); } out.textContent = `${Math.round(at)}%`; root.setAttribute('aria-valuenow', Math.round(at)); };
+  // Set your own value: root.dispatchEvent(new CustomEvent('progress', { detail: 40 }))
+  root.addEventListener('progress', (e) => { at = e.detail; draw(); }); draw(); new ResizeObserver(draw).observe(canvas);
+  if (!at) { const timer = setInterval(() => { if (document.hidden) return; at = at >= 100 ? 0 : Math.min(100, at + (still ? 5 : 1)); draw(); }, still ? 600 : 90); root.addEventListener('progress', () => clearInterval(timer), { once: true }); } // a demonstration until the first real value
+});
+</script>

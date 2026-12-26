@@ -1,0 +1,34 @@
+<!--parallex
+{
+  "name": "Budget split",
+  "purpose": "Divides a sum between a few things so that it always adds up",
+  "how": "Dragging a border between two parts moves money from one to the other. The rest stays as it is, and the total can never be wrong.",
+  "tags": [
+    "money",
+    "split",
+    "drag",
+    "slider"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-budget-split{width:min(580px,94vw);color:var(--text);font:600 17px/1.3 var(--body)}
+.px-budget-split h3{display:flex;justify-content:space-between;margin:0 0 16px;font:850 26px/1.1 var(--display)}
+.px-budget-split .bar{position:relative;display:flex;height:150px;border:3px solid var(--text);touch-action:none}
+.px-budget-split .part{position:relative;flex:0 0 auto;width:var(--w);min-width:0;box-sizing:border-box;padding:14px 12px;overflow:hidden;white-space:nowrap;background:var(--surface)}.px-budget-split .part:nth-of-type(3n+1){background:var(--accent);color:var(--on-accent)}.px-budget-split .part:nth-of-type(3n){background:var(--text);color:var(--bg)}
+.px-budget-split .part b{display:block;font:850 25px/1.1 var(--display)}
+.px-budget-split button{position:absolute;z-index:1;top:-8px;bottom:-8px;left:var(--at);width:26px;margin-left:-13px;padding:0;border:0;background:none;cursor:ew-resize}.px-budget-split button::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:10px;background:var(--bg);border:3px solid var(--text);box-sizing:border-box}
+.px-budget-split button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+<section class="px-budget-split" data-sum="1200"><h3>The summer party <span></span></h3><div class="bar"></div></section>
+<script>
+document.querySelectorAll('.px-budget-split').forEach((root) => {
+  const sum = +root.dataset.sum, bar = root.querySelector('.bar'), parts = [['Food', 480], ['Music', 360], ['Lights', 210], ['Tents', 150]].map(([name, n]) => ({ name, n })); root.querySelector('span').textContent = `€${sum}`;
+  parts.forEach((p) => { p.el = document.createElement('div'); p.el.className = 'part'; bar.append(p.el); }); const grips = parts.slice(1).map((_, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'slider'); bar.append(b); return b; });
+  const move = (i, d) => { const a = parts[i], b = parts[i + 1], k = Math.max(-a.n, Math.min(b.n, d)); a.n += k; b.n -= k; draw(); };
+  const draw = () => { let at = 0; parts.forEach((p, i) => { p.el.style.setProperty('--w', `${p.n / sum * 100}%`); p.el.innerHTML = `${p.name}<b>€${p.n}</b>`; at += p.n; const g = grips[i]; if (g) { g.style.setProperty('--at', `${at / sum * 100}%`); g.setAttribute('aria-label', `Between ${p.name} and ${parts[i + 1].name}`); g.setAttribute('aria-valuemin', 0); g.setAttribute('aria-valuemax', p.n + parts[i + 1].n); g.setAttribute('aria-valuenow', p.n); g.setAttribute('aria-valuetext', `${p.name} €${p.n}, ${parts[i + 1].name} €${parts[i + 1].n}`); } }); };
+  grips.forEach((g, i) => { g.addEventListener('pointerdown', (e) => { g.setPointerCapture(e.pointerId); const x = e.clientX, a = parts[i].n; g.onpointermove = (m) => move(i, Math.round(((m.clientX - x) / bar.clientWidth * sum + a - parts[i].n) / 10) * 10); }); g.addEventListener('pointerup', () => { g.onpointermove = null; }); g.addEventListener('keydown', (e) => { const d = { ArrowLeft: -10, ArrowRight: 10 }[e.key]; if (d) { e.preventDefault(); move(i, d); } }); }); draw();
+});
+</script>

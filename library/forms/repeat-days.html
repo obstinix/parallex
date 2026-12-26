@@ -1,0 +1,32 @@
+<!--parallex
+{
+  "name": "Repeat on days",
+  "purpose": "Sets on which days something repeats and says it back in a sentence",
+  "how": "The rule is read out as people would say it: weekdays, weekends, every day, or a list. Days start with Monday.",
+  "tags": [
+    "calendar",
+    "repeat",
+    "checkbox",
+    "language"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-repeat-days{width:min(350px,92vw);margin:0;padding:0;border:0;color:var(--text);font:600 18px/1.4 var(--body)}
+.px-repeat-days legend{padding:0 0 14px;font:850 28px/1 var(--display)}
+.px-repeat-days div{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.px-repeat-days label{position:relative;display:grid;place-items:center;height:64px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);font:800 19px/1 var(--display);cursor:pointer}
+.px-repeat-days input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.px-repeat-days label:has(:checked){background:var(--accent);color:var(--on-accent)}.px-repeat-days label:has(:focus-visible){outline:3px solid var(--text);outline-offset:3px}
+.px-repeat-days p{margin:14px 0 0;min-height:2.800em}
+</style>
+<fieldset class="px-repeat-days"><legend>Water the ferns</legend><div></div><p role="status"></p></fieldset>
+<script>
+document.querySelectorAll('.px-repeat-days').forEach((root) => {
+  const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], box = root.querySelector('div'), text = root.querySelector('p');
+  box.innerHTML = days.map((d, i) => `<label><input type="checkbox" aria-label="${d}" ${i === 1 || i === 4 ? 'checked' : ''}><span aria-hidden="true">${d[0]}</span></label>`).join('');
+  const say = () => { const on = [...box.querySelectorAll('input')].map((i, k) => (i.checked ? k : -1)).filter((k) => k >= 0), key = on.join(''); const list = on.map((k) => days[k]); text.textContent = !on.length ? 'Never. Poor ferns.' : key === '0123456' ? 'Every day' : key === '01234' ? 'Every weekday' : key === '56' ? 'At weekends' : on.length === 6 ? `Every day but ${days.find((d) => !list.includes(d))}` : `Every ${list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0]}`; }; box.addEventListener('change', say); say();
+});
+</script>

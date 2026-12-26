@@ -1,0 +1,36 @@
+<!--parallex
+{
+  "name": "Scratch card",
+  "purpose": "Hides a result under a layer people rub away",
+  "how": "The layer is a canvas that is erased along the pointer. When enough is gone the rest goes by itself. A button does the same for people who cannot rub.",
+  "tags": [
+    "canvas",
+    "drag",
+    "reveal"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-scratch-card{position:relative;width:min(330px,90vw);border-radius:var(--radius);background:var(--surface);color:var(--text);text-align:center;font:17px/1.35 var(--body)}
+.px-scratch-card .field{position:relative;height:200px;margin:0;display:grid;place-content:center;background:var(--accent);color:var(--on-accent)}
+.px-scratch-card strong{font:850 44px/1 var(--display)}
+.px-scratch-card canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;transition:opacity calc(.4s*var(--t))}
+.px-scratch-card.open canvas{opacity:0;pointer-events:none}
+.px-scratch-card footer{display:flex;align-items:center;justify-content:space-between;padding:14px 18px}
+.px-scratch-card button{min-height:44px;padding:0 14px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:700 15px var(--display);cursor:pointer}
+.px-scratch-card button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+</style>
+<section class="px-scratch-card" aria-label="Scratch card"><div class="field"><strong>Row C</strong><span>You sit in front tonight</span><canvas aria-hidden="true"></canvas></div><footer><span>Rub the field</span><button type="button">Show it</button></footer></section>
+<script>
+document.querySelectorAll('.px-scratch-card').forEach((root) => {
+  const canvas = root.querySelector('canvas'), g = canvas.getContext('2d', { willReadFrequently: true }), button = root.querySelector('button'), field = root.querySelector('.field'); let last = null;
+  const cover = () => { const w = canvas.width = field.clientWidth, h = canvas.height = field.clientHeight, c = getComputedStyle(root); g.globalCompositeOperation = 'source-over'; g.fillStyle = c.getPropertyValue('--text'); g.fillRect(0, 0, w, h); g.strokeStyle = c.getPropertyValue('--bg'); g.lineWidth = 3; g.globalAlpha = .5; for (let i = -h; i < w; i += 14) { g.beginPath(); g.moveTo(i, h); g.lineTo(i + h, 0); g.stroke(); } g.globalAlpha = 1; root.classList.remove('open'); button.textContent = 'Show it'; };
+  const open = () => { root.classList.add('open'); button.textContent = 'New card'; };
+  canvas.addEventListener('pointerdown', (e) => { last = [e.offsetX, e.offsetY]; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => { if (!last) return; g.globalCompositeOperation = 'destination-out'; g.lineWidth = 40; g.lineCap = 'round'; g.beginPath(); g.moveTo(...last); last = [e.offsetX, e.offsetY]; g.lineTo(...last); g.stroke(); });
+  canvas.addEventListener('pointerup', () => { last = null; const d = g.getImageData(0, 0, canvas.width, canvas.height).data; let gone = 0; for (let i = 3; i < d.length; i += 64) if (!d[i]) gone++; if (gone / (d.length / 64) > .45) open(); });
+  button.onclick = () => (root.classList.contains('open') ? cover() : open()); cover();
+});
+</script>

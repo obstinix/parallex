@@ -1,0 +1,32 @@
+<!--parallex
+{
+  "name": "Hexagon map",
+  "purpose": "Shows a value for each district without favouring the large ones",
+  "how": "Every district is one hexagon in about its real place. Darkness and the number both carry the value, so nobody has to compare shades.",
+  "tags": [
+    "map",
+    "hexagon",
+    "svg",
+    "grid"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-hex-map{width:min(360px,94vw);margin:0;color:var(--text);font:600 16px/1.3 var(--body)}
+.px-hex-map svg{display:block;width:100%;overflow:visible}
+.px-hex-map path{fill:color-mix(in srgb,var(--text) var(--k),var(--surface));stroke:var(--text);stroke-width:2;transition:transform calc(.2s*var(--t)) cubic-bezier(.23,1,.32,1);transform-box:fill-box;transform-origin:center}
+.px-hex-map g.on path{transform:scale(1.18);stroke-width:4}
+.px-hex-map text{font:800 17px var(--display);text-anchor:middle;pointer-events:none}
+.px-hex-map p{margin:10px 0 0;text-align:center;font:800 21px/1.2 var(--display)}
+@media (prefers-reduced-motion:reduce){.px-hex-map path{transition:none}}
+</style>
+<figure class="px-hex-map"><svg viewBox="0 0 360 300" role="img" aria-label="Trees for every hundred people, by district"></svg><p>Trees per hundred people</p></figure>
+<script>
+document.querySelectorAll('.px-hex-map').forEach((root) => {
+  const places = [['Upper Mill', 1, 0, 41], ['North Bank', 2, 0, 63], ['Old Port', 0, 1, 12], ['Market', 1, 1, 8], ['St Olaf', 2, 1, 27], ['Fields', 3, 1, 88], ['Docks', 0, 2, 5], ['Centre', 1, 2, 14], ['Station', 2, 2, 19], ['Hill', 3, 2, 72], ['South Gate', 1, 3, 33], ['Lake End', 2, 3, 95]], svg = root.querySelector('svg'), text = root.querySelector('p'), R = 40;
+  svg.innerHTML = places.map(([name, c, r, v]) => { const x = 60 + c * R * 1.78 + (r % 2 ? 0 : R * .89), y = 44 + r * R * 1.55, d = Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 3 * i + Math.PI / 6; return `${(x + Math.cos(a) * R).toFixed(1)} ${(y + Math.sin(a) * R).toFixed(1)}`; }).join('L'); return `<g data-name="${name}" data-v="${v}"><path style="--k:${v}%" d="M${d}Z"/><text x="${x}" y="${y + 6}" fill="var(${v > 48 ? '--surface' : '--text'})">${v}</text></g>`; }).join('');
+  svg.addEventListener('pointermove', (e) => { const g = e.target.closest('g'); if (!g || g.classList.contains('on')) return; svg.querySelector('.on')?.classList.remove('on'); g.classList.add('on'); svg.append(g); text.textContent = `${g.dataset.name}: ${g.dataset.v}`; });
+});
+</script>
