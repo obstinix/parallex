@@ -18,7 +18,7 @@
 .px-waffle-share .grid i{aspect-ratio:1;border-radius:calc(var(--radius)/3);transition:opacity calc(.2s*var(--t)),transform calc(.2s*var(--t))}
 .px-waffle-share [data-k="0"]{background:var(--accent)}.px-waffle-share [data-k="1"]{background:var(--text)}.px-waffle-share [data-k="2"]{background:var(--muted)}.px-waffle-share [data-k="3"]{background:none;box-shadow:inset 0 0 0 2px var(--text)}
 .px-waffle-share .grid i.off{opacity:.18;transform:scale(.7)}
-.px-waffle-share .names{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:14px}
+.px-waffle-share .names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:0 14px;margin-top:14px}
 .px-waffle-share button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .px-waffle-share button i{width:18px;height:18px}.px-waffle-share button b{margin-left:auto;font:800 18px/1 var(--display)}
 .px-waffle-share button[aria-pressed=true]{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.3em}
