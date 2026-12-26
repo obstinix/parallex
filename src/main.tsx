@@ -16,9 +16,12 @@ function savedLook(): Look {
   return DEFAULT_LOOK;
 }
 
-const go = (path: string) => { history.pushState(null, '', path); dispatchEvent(new PopStateEvent('popstate')); };
+/** The site may live in a folder, such as /parallex/ on GitHub Pages. */
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+const here = () => location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) || '/' : location.pathname;
+const go = (path: string) => { history.pushState(null, '', BASE + path); dispatchEvent(new PopStateEvent('popstate')); };
 function Link({ to, children, ...rest }: { to: string; children: preact.ComponentChildren; class?: string; 'aria-current'?: 'page' | undefined }) {
-  return <a href={to} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); go(to); }} {...rest}>{children}</a>;
+  return <a href={BASE + to} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); go(to); }} {...rest}>{children}</a>;
 }
 
 function LookBar({ look, set }: { look: Look; set: (l: Look) => void }) {
@@ -59,7 +62,7 @@ function Catalogue({ look }: { look: Look }) {
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const p = new URLSearchParams(Object.entries({ q: text, in: category, need }).filter(([, v]) => v));
-    history.replaceState(null, '', p.size ? `/?${p}` : '/');
+    history.replaceState(null, '', `${BASE}/${p.size ? `?${p}` : ''}`);
   }, [text, category, need]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === '/' && !(e.target as Element).closest('input, select, textarea')) { e.preventDefault(); search.current?.focus(); } };
@@ -137,10 +140,10 @@ function Detail({ entry, look }: { entry: Entry; look: Look }) {
 }
 
 function App() {
-  const [path, setPath] = useState(location.pathname);
+  const [path, setPath] = useState(here);
   const [look, setLook] = useState(savedLook);
   const [visit, setVisit] = useState(0);
-  useEffect(() => { const on = () => { setPath(location.pathname); setVisit((v) => v + 1); }; addEventListener('popstate', on); return () => removeEventListener('popstate', on); }, []);
+  useEffect(() => { const on = () => { setPath(here()); setVisit((v) => v + 1); }; addEventListener('popstate', on); return () => removeEventListener('popstate', on); }, []);
   useEffect(() => { document.documentElement.dataset.dark = String(look.dark); try { localStorage.setItem('parallex.look', JSON.stringify(look)); } catch { /* not remembered, still applied */ } }, [look]);
   const id = path.match(/^\/c\/([\w-]+)\/?$/)?.[1], entry = index.find((e) => e.id === id), first = useRef(true);
   useEffect(() => { document.title = entry ? `${entry.name} - Parallex` : 'Parallex: interface parts you can read, restyle and paste'; if (first.current) { first.current = false; return; } scrollTo(0, 0); document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true }); }, [path]);

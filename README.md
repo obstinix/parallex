@@ -4,7 +4,7 @@
 
 A library of 119 interface parts in plain HTML, CSS and JavaScript. Browse them live, restyle them, set their options, and copy code that runs by itself.
 
-[Open the library](https://parallex-webpage.vercel.app) | [Demo video](https://github.com/obstinix/parallex/releases/download/v2.0.0/parallex-demo.mp4)
+[Open the library](https://obstinix.github.io/parallex/) | [Demo video](https://github.com/obstinix/parallex/releases/download/v2.0.0/parallex-demo.mp4)
 
 ![The catalogue in the dark Fern palette](assets/screenshots/catalogue.png)
 

@@ -2,7 +2,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { library } from './library.ts';
 
-const shell = readFileSync('dist/index.html', 'utf8'), site = 'https://parallex-webpage.vercel.app';
+const shell = readFileSync('dist/index.html', 'utf8'), site = process.env.SITE_URL ?? 'https://obstinix.github.io/parallex';
 const safe = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 for (const c of library) {
   mkdirSync(`dist/c/${c.id}`, { recursive: true });

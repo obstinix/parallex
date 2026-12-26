@@ -10,6 +10,8 @@ const FONTS: [pkg: string, file: string, family: string][] = [
 mkdirSync('public/fonts', { recursive: true });
 for (const [pkg, file] of FONTS) copyFileSync(`node_modules/@fontsource-variable/${pkg}/files/${file}`, `public/fonts/${pkg}.woff2`);
 
+const base = process.env.BASE_PATH ?? '/';
+
 /** The catalogue's index: everything except the code, which each page loads when it needs it. */
 const index: Plugin = {
   name: 'library-index',
@@ -18,9 +20,9 @@ const index: Plugin = {
     if (id !== '\0index') return;
     const files = readdirSync('library', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.html'));
     const items = files.map((f) => { this.addWatchFile(`library/${f}`); const c = parse(f, readFileSync(`library/${f}`, 'utf8').replaceAll('\r\n', '\n')); defaults(c); const { css, js, html, ...meta } = c; return { ...meta, script: js !== '', bytes: Buffer.byteLength(css + js + html) }; });
-    const faces = FONTS.map(([pkg, , family]) => `@font-face{font-family:'${family}';src:url(/fonts/${pkg}.woff2) format('woff2');font-weight:100 900;font-display:swap}`).join('');
+    const faces = FONTS.map(([pkg, , family]) => `@font-face{font-family:'${family}';src:url(${base}fonts/${pkg}.woff2) format('woff2');font-weight:100 900;font-display:swap}`).join('');
     return `export default ${JSON.stringify(items)};export const faces = ${JSON.stringify(faces)};`;
   },
 };
 
-export default defineConfig({ plugins: [index], build: { target: 'es2023', assetsInlineLimit: 0 } });
+export default defineConfig({ base, plugins: [index], build: { target: 'es2023', assetsInlineLimit: 0 } });

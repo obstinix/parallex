@@ -17,6 +17,11 @@ jobs:
       - run: npm audit
       - run: npx playwright install --with-deps chromium
       - run: npm test
+      - run: npm run build
+        env: { BASE_PATH: /parallex/ }
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with: { path: dist }
   components:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -28,3 +33,12 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Run the copied code of every component by itself
         run: npm run check
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: [site, components]
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
