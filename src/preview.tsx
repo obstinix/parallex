@@ -11,15 +11,18 @@ export function load(e: Entry): Promise<Component> {
   return cache.get(e.id)!;
 }
 
+/** A preview on the wall is played by the page, so it may never take the focus away from the visitor. */
+const QUIET = "HTMLElement.prototype.focus=()=>{};HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');this.dataset.wall=''};document.head.insertAdjacentHTML('beforeend','<style>dialog[data-wall]{position:fixed;inset:0;z-index:99;margin:auto;box-shadow:0 0 0 100vmax #0009}</style>');";
+
 /** Inside a preview, links and forms stay on the spot. This is not part of the copied code. */
-const GUARD = `<style>${faces}</style><script>addEventListener('click',(e)=>{const a=e.target.closest?.('a[href]');if(a){e.preventDefault();const t=a.hash&&document.getElementById(a.hash.slice(1));if(t)t.scrollIntoView()}});addEventListener('submit',(e)=>e.preventDefault())</script>`;
+const GUARD = (live: boolean) => `<style>${faces}</style><script>${live ? '' : QUIET}addEventListener('click',(e)=>{const a=e.target.closest?.('a[href]');if(a){e.preventDefault();const t=a.hash&&document.getElementById(a.hash.slice(1));if(t)t.scrollIntoView()}});addEventListener('submit',(e)=>e.preventDefault())</script>`;
 
 export function Frame({ entry, look, values, title, live = false, hold }: { entry: Entry; look: Look; values?: Values | undefined; title: string; live?: boolean; hold?: (f: HTMLIFrameElement | null) => void }) {
   const [doc, setDoc] = useState('');
   const [failed, setFailed] = useState(0);
   useEffect(() => {
     let on = true;
-    load(entry).then((c) => on && setDoc(page(values ? withValues(c, values) : c, look, GUARD)), () => on && setFailed((n) => n || 1));
+    load(entry).then((c) => on && setDoc(page(values ? withValues(c, values) : c, look, GUARD(live))), () => on && setFailed((n) => n || 1));
     return () => { on = false; };
   }, [entry, look, values, failed > 1]);
   if (failed === 1 && !doc) return <p class="frame-note">This preview did not load. <button class="link" onClick={() => setFailed(2)}>Try again</button></p>;
@@ -46,6 +49,7 @@ export function Poster({ entry, n = 0 }: { entry: Entry; n?: number }) {
   useEffect(() => {
     if (!seen || still || !stage.act) return;
     if (stage.act === 'wander') { let f = 0; const loop = (t: number) => { f = requestAnimationFrame(loop); if (!mine.current) send('pointermove', .5 + .3 * Math.sin(t / 1300 + n), .5 + .2 * Math.cos(t / 1700 + n)); }; f = requestAnimationFrame(loop); return () => cancelAnimationFrame(f); }
+    if (stage.act === 'scroll') { let f = 0; const born = performance.now(), loop = (t: number) => { f = requestAnimationFrame(loop); const w = frame.current?.contentWindow, d = frame.current?.contentDocument?.documentElement; if (w && d) w.scrollTo(0, (d.scrollHeight - w.innerHeight) * (.5 - .5 * Math.cos((t - born) / 5200))); }; f = requestAnimationFrame(loop); return () => cancelAnimationFrame(f); }
     let k = 0; const beat = setInterval(() => {
       const d = frame.current?.contentDocument, el = d?.querySelectorAll<HTMLElement>(stage.press!); if (!el?.length || document.hidden) return; k++;
       if (stage.act === 'key') el[0]!.dispatchEvent(new (d!.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: k % 9 ? 'ArrowRight' : 'Home', bubbles: true }));

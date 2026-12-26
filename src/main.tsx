@@ -2,6 +2,7 @@ import './style.css';
 import { render, type ComponentType } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import index, { faces, type Entry } from 'virtual:index';
+import { MOVED } from './moved';
 import { symbol } from './mark';
 import { BASE, here } from './site';
 import { Finder, Link } from './ui';
@@ -9,6 +10,8 @@ import { Finder, Link } from './ui';
 document.head.insertAdjacentHTML('beforeend', `<style>${faces}</style>`);
 // Links from the earlier site kept the catalogue at the root.
 if (here() === '/' && /[?&](q|in|need)=/.test(location.search)) history.replaceState(null, '', `${BASE}/library/${location.search}`);
+
+for (const [old, now] of Object.entries(MOVED)) if (here().startsWith(`/c/${old}`)) history.replaceState(null, '', `${BASE}/c/${now}/`);
 
 const PAGES: Record<string, () => Promise<ComponentType<{ entry: Entry }>>> = {
   home: () => import('./home').then((m) => m.Home), library: () => import('./library').then((m) => m.Library), detail: () => import('./detail').then((m) => m.Detail),
