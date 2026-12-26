@@ -14,13 +14,14 @@
 }
 -->
 <style>
-.px-activity-feed{width:min(460px,92vw);max-height:470px;overflow:auto;padding:20px 22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:var(--body)}
-.px-activity-feed button{position:sticky;top:0;width:100%;min-height:44px;margin-bottom:12px;border:0;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:600 16px var(--body);cursor:pointer}
-.px-activity-feed h3{margin:16px 0 4px;font:600 16px var(--body);color:var(--muted)}
+.px-activity-feed{width:min(460px,92vw);max-height:470px;overflow:auto;padding:20px 22px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:var(--body)}
+.px-activity-feed button{position:sticky;top:0;width:100%;min-height:44px;margin-bottom:12px;border:0;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:650 16px var(--body);cursor:pointer}
+.px-activity-feed h3{margin:16px 0 4px;font:650 16px var(--body);color:var(--muted)}
 .px-activity-feed h3:first-of-type{margin-top:0}
 .px-activity-feed ul{margin:0;padding:0;list-style:none}
 .px-activity-feed li{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line)}
 .px-activity-feed time{flex:none;color:var(--muted);font-variant-numeric:tabular-nums}
+.px-activity-feed button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-activity-feed" tabindex="0" role="region" aria-label="Activity"><button type="button" hidden></button><div class="list"></div></div>
 <script>

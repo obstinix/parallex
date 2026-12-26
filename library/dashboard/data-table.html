@@ -17,18 +17,19 @@
 <style>
 .px-data-table{width:min(760px,94vw);color:var(--text);font-family:var(--body)}
 .px-data-table .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-height:50px;margin-bottom:10px}
-.px-data-table input[type=search]{flex:1;min-width:180px;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:inherit;font:16px var(--body)}
-.px-data-table .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.px-data-table input[type=search]{flex:1;min-width:180px;min-height:46px;padding:0 14px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:inherit;font:16px var(--body)}
+.px-data-table .scroll{overflow-x:auto;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface)}
 .px-data-table table{width:100%;border-collapse:collapse}
 .px-data-table th,.px-data-table td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 .px-data-table .n{text-align:right;font-variant-numeric:tabular-nums}
-.px-data-table th button{padding:0;border:0;background:none;color:inherit;font:600 16px var(--body);cursor:pointer}
+.px-data-table th button{padding:0;border:0;background:none;color:inherit;font:650 16px var(--body);cursor:pointer}
 .px-data-table th button::after{content:'';display:inline-block;width:14px}
 .px-data-table [aria-sort=ascending] button::after{content:' \2191'}
 .px-data-table [aria-sort=descending] button::after{content:' \2193'}
 .px-data-table tr:has(:checked) td{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
 .px-data-table [type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
 .px-data-table p{margin:12px 0;color:var(--muted)}
+.px-data-table button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-data-table"><div class="bar"><input type="search" aria-label="Filter boats" placeholder="Filter by name or harbour"><span role="status"></span></div><div class="scroll" tabindex="0" role="region" aria-label="Boats"><table><thead><tr><th><input type="checkbox" aria-label="Select all shown"></th><th aria-sort="none"><button data-key="name">Boat</button></th><th aria-sort="none"><button data-key="harbour">Harbour</button></th><th class="n" aria-sort="none"><button data-key="length">Length, m</button></th><th class="n" aria-sort="none"><button data-key="built">Built</button></th></tr></thead><tbody></tbody></table></div><p hidden>No boat matches this filter.</p></div>
 <script>

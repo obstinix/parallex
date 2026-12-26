@@ -23,24 +23,32 @@
 -->
 <style>
 .px-sorting{width:min(640px,92vw);color:var(--text);font-family:var(--body)}
-.px-sorting .bars{display:flex;align-items:end;gap:2px;height:240px;border-bottom:2px solid var(--text)}
-.px-sorting .bars i{flex:1;background:var(--muted)}
-.px-sorting .bars i.now{background:var(--accent)}
+.px-sorting .bars{display:flex;align-items:end;gap:2px;height:300px;border-bottom:2px solid var(--text)}
+.px-sorting .bars i{flex:1;background:var(--text)}
+.px-sorting .bars i.now{background:color-mix(in srgb,var(--text) 35%,var(--bg))}
 .px-sorting .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
-.px-sorting select,.px-sorting button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:inherit;font:16px var(--body)}
+.px-sorting .pick{display:flex;flex-wrap:wrap;margin:0;padding:0;border:0}
+.px-sorting .pick label{position:relative;cursor:pointer}
+.px-sorting .pick input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
+.px-sorting .pick span{display:grid;place-items:center;min-height:44px;margin-left:-2px;padding:0 14px;border:2px solid var(--text);background:var(--surface);font:650 16px var(--body)}
+.px-sorting .pick input:checked+span{background:var(--text);color:var(--bg)}
+.px-sorting .pick input:focus-visible+span{outline:3px solid var(--accent);outline-offset:3px;z-index:1}
+.px-sorting button{min-height:44px;padding:0 16px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:inherit;font:16px var(--body)}
 .px-sorting button{border-color:var(--accent);background:var(--accent);color:var(--on-accent);font-weight:600;cursor:pointer}
 .px-sorting output{margin-left:auto;font-variant-numeric:tabular-nums}
+.px-sorting button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-sorting" data-size="40">
   <div class="bars" role="img" aria-label="Bars being sorted by height"></div>
   <div class="tools">
-    <select aria-label="Method"><option value="quick">Quick sort</option><option value="insertion">Insertion sort</option><option value="selection">Selection sort</option><option value="bubble">Bubble sort</option></select>
+    <fieldset class="pick" aria-label="Method"><label><input type="radio" name="px-sorting" value="quick" checked><span>Quick</span></label><label><input type="radio" name="px-sorting" value="insertion"><span>Insertion</span></label><label><input type="radio" name="px-sorting" value="selection"><span>Selection</span></label><label><input type="radio" name="px-sorting" value="bubble"><span>Bubble</span></label></fieldset>
     <button type="button">Sort</button><output>0 steps</output>
   </div>
 </div>
 <script>
 document.querySelectorAll('.px-sorting').forEach((root) => {
-  const bars = root.querySelector('.bars'), select = root.querySelector('select'), button = root.querySelector('button'), out = root.querySelector('output');
+  const bars = root.querySelector('.bars'), pick = root.querySelector('.pick'), radios = pick.querySelectorAll('input'), button = root.querySelector('button'), out = root.querySelector('output');
+  { const own = `pick-${Math.random().toString(36).slice(2)}`; radios.forEach((r) => { r.name = own; }); radios[0].checked = true; } // two copies on one page keep their own choice
   const swap = (a, i, j) => { [a[i], a[j]] = [a[j], a[i]]; };
   const methods = {
     *bubble(a) { for (let n = a.length; n > 1; n--) for (let i = 1; i < n; i++) { yield [i - 1, i]; if (a[i - 1] > a[i]) swap(a, i - 1, i); } },
@@ -54,10 +62,10 @@ document.querySelectorAll('.px-sorting').forEach((root) => {
   button.onclick = () => {
     if (timer) { clearInterval(timer); timer = 0; button.textContent = 'Sort'; return shuffle(); }
     if (out.textContent !== '0 steps') shuffle();
-    const run = methods[select.value](values); let steps = 0; button.textContent = 'Stop';
+    const run = methods[pick.querySelector(':checked').value](values); let steps = 0; button.textContent = 'Stop';
     timer = setInterval(() => { const { value, done } = run.next(); draw(value); if (done) { clearInterval(timer); timer = 0; button.textContent = 'Sort again'; } else out.textContent = `${++steps} steps`; }, 12);
   };
-  select.onchange = () => { clearInterval(timer); timer = 0; button.textContent = 'Sort'; shuffle(); };
+  pick.onchange = () => { clearInterval(timer); timer = 0; button.textContent = 'Sort'; shuffle(); };
   shuffle();
 });
 </script>

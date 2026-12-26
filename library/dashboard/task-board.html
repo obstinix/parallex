@@ -15,13 +15,18 @@
 -->
 <style>
 .px-task-board{display:grid;grid-template-columns:repeat(3,minmax(200px,1fr));gap:12px;width:min(900px,94vw);overflow-x:auto;padding:4px;color:var(--text);font-family:var(--body)}
-.px-task-board section{min-height:290px;padding:14px;border-radius:var(--radius);background:color-mix(in srgb,var(--line) 45%,var(--bg))}
+.px-task-board section{min-height:290px;padding:14px;border-radius:var(--radius);background:color-mix(in srgb,var(--text) 10%,var(--bg))}
 .px-task-board section.over{outline:3px dashed var(--accent)}
-.px-task-board h3{display:flex;justify-content:space-between;margin:0 0 12px;font:700 18px var(--display)}
+.px-task-board h3{display:flex;justify-content:space-between;margin:0 0 12px;font:800 22px var(--display)}
 .px-task-board ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-.px-task-board li{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);cursor:grab}
+.px-task-board li{display:grid;gap:8px;align-content:space-between;min-height:104px;padding:12px;font-weight:650;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);cursor:grab}
 .px-task-board li.held{opacity:.4}
-.px-task-board select{justify-self:start;min-height:36px;max-width:100%;border:0;border-radius:var(--radius);background:var(--bg);color:var(--text);font:15px var(--body)}
+.px-task-board li div{display:flex;gap:4px}
+.px-task-board button{display:grid;place-items:center;width:36px;height:36px;padding:0;border:2px solid var(--text);border-radius:var(--radius);background:none;color:inherit;cursor:pointer}
+.px-task-board button:hover:not(:disabled){background:var(--text);color:var(--surface)}
+.px-task-board button:disabled{opacity:.3;cursor:default}
+.px-task-board button:active:not(:disabled){transform:scale(.94)}
+.px-task-board svg{width:16px;fill:none;stroke:currentColor;stroke-width:2.5}
 .px-task-board p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 <div class="px-task-board" tabindex="0" role="region" aria-label="Exhibition tasks"><section data-name="To do"><h3>To do <span></span></h3><ul><li>Print the labels</li><li>Borrow two ladders</li><li>Write to the lender</li></ul></section><section data-name="In progress"><h3>In progress <span></span></h3><ul><li>Paint the east wall</li></ul></section><section data-name="Done"><h3>Done <span></span></h3><ul><li>Choose the frames</li></ul></section><p role="status"></p></div>
@@ -29,9 +34,10 @@
 document.querySelectorAll('.px-task-board').forEach((board) => {
   const lanes = [...board.querySelectorAll('section')], status = board.querySelector('[role=status]'); let held;
   const count = () => lanes.forEach((l) => { l.querySelector('span').textContent = l.querySelectorAll('li').length; });
-  const move = (card, lane, before) => { lane.querySelector('ul').insertBefore(card, before ?? null); card.querySelector('select').value = lane.dataset.name; count(); status.textContent = `${card.firstChild.data} moved to ${lane.dataset.name}`; };
+  const move = (card, lane, before) => { lane.querySelector('ul').insertBefore(card, before ?? null); const at = lanes.indexOf(lane), [back, on] = card.querySelectorAll('button'); back.disabled = !at; on.disabled = at === lanes.length - 1; count(); status.textContent = `${card.firstChild.data} moved to ${lane.dataset.name}`; };
   board.querySelectorAll('li').forEach((card) => {
-    const s = document.createElement('select'); s.ariaLabel = `Stage of ${card.textContent}`; s.append(...lanes.map((l) => new Option(l.dataset.name))); s.value = card.closest('section').dataset.name; s.onchange = () => { move(card, lanes.find((l) => l.dataset.name === s.value)); s.focus(); }; card.append(s); card.draggable = true;
+    const name = card.textContent, tools = document.createElement('div'); const step = (way, path) => { const b = document.createElement('button'); b.type = 'button'; b.ariaLabel = `Move ${name} ${way < 0 ? 'back' : 'on'}`; b.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`; b.onclick = () => { move(card, lanes[lanes.indexOf(card.closest('section')) + way]); (b.disabled ? b.previousSibling ?? b.nextSibling : b).focus(); }; b.disabled = !lanes[lanes.indexOf(card.closest('section')) + way]; return b; };
+    tools.append(step(-1, 'M14 8H3M8 3 3 8l5 5'), step(1, 'M2 8h11M8 3l5 5-5 5')); card.append(tools); card.draggable = true;
     card.ondragstart = (e) => { held = card; e.dataTransfer.effectAllowed = 'move'; setTimeout(() => card.classList.add('held')); }; card.ondragend = () => { card.classList.remove('held'); lanes.forEach((l) => l.classList.remove('over')); held = null; };
   });
   lanes.forEach((l) => { l.ondragover = (e) => { if (held) { e.preventDefault(); lanes.forEach((x) => x.classList.toggle('over', x === l)); } }; l.ondrop = (e) => { e.preventDefault(); if (held) move(held, l, [...l.querySelectorAll('li')].find((c) => c !== held && e.clientY < c.getBoundingClientRect().top + c.offsetHeight / 2)); }; }); count();
