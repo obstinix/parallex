@@ -25,9 +25,10 @@ document.querySelectorAll('.px-event-ticket').forEach((root) => { … });
 export function Docs() {
   const [ticket, setTicket] = useState<Component>(), [at, setAt] = useState('start'), entry = ENTRIES.find((e) => e.id === 'event-ticket')!, css = ENTRIES.filter((e) => !e.script).length, list = useRef<HTMLElement>(null);
   useEffect(() => { load(entry).then(setTicket, () => undefined); }, []);
-  useEffect(() => { const seen = new IntersectionObserver((all) => all.forEach((e) => { if (e.isIntersecting) setAt(e.target.id); }), { rootMargin: '-15% 0px -80% 0px' }); document.querySelectorAll('.docs section[id]').forEach((s) => seen.observe(s)); 
-    const end = () => { if (innerHeight + scrollY > document.documentElement.scrollHeight - 40) setAt('licences'); }; addEventListener('scroll', end, { passive: true });
-    return () => { seen.disconnect(); removeEventListener('scroll', end); }; }, []);
+  useEffect(() => { // the last heading above the upper fifth of the window, or the very last part at the end of the page
+    const parts = [...document.querySelectorAll<HTMLElement>('main.docs section[id]')], look = () => setAt(innerHeight + scrollY > document.documentElement.scrollHeight - 40 ? parts.at(-1)!.id : (parts.findLast((s) => s.getBoundingClientRect().top < innerHeight * .2) ?? parts[0]!).id);
+    addEventListener('scroll', look, { passive: true }); addEventListener('resize', look); look(); return () => { removeEventListener('scroll', look); removeEventListener('resize', look); };
+  }, []);
   // On a phone the list is one row, so it follows the reader.
   useEffect(() => { const bar = list.current, now = bar?.querySelector<HTMLElement>('[aria-current]'); if (bar && now) bar.scrollLeft = now.offsetLeft - 16; }, [at]);
   const p = ticket && parts(ticket, DEFAULT_LOOK);

@@ -306,7 +306,7 @@ header .find svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 
   .drawer { overflow: visible; }
   main.docs { grid-template-columns: minmax(0, 1fr); }
   main.docs > nav { top: 0; z-index: 5; margin: 0 calc(var(--edge) * -1); padding: .4rem var(--edge); background: #fff; overflow-x: auto; }
-  main.docs > nav ol { display: flex; gap: 1.2rem; white-space: nowrap; }
+  main.docs > nav ol { display: flex; gap: 1.2rem; width: max-content; padding-right: var(--edge); white-space: nowrap; }
   main.docs section { scroll-margin-top: 3rem; }
   .library .bar, .bench, .filters, .way dl, .notes { grid-template-columns: minmax(0, 1fr); }
   .bench pre { height: 20rem; }
