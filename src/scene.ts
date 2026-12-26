@@ -2,6 +2,7 @@
 import { defaults, parse, withValues, type Component, type Values } from './core.ts';
 import { wordmark } from './mark.ts';
 import { between, clamp, ease, lerp, mount, settle } from './mount.ts';
+import { click } from './sound';
 import { composed, FRAME, LAYERS, NARROW, WIDE } from './page.ts';
 
 const files = import.meta.glob<string>(['../library/animated-backgrounds/paper-relief.html', '../library/interactive-cards/tilt-card.html', '../library/cards/event-ticket.html', '../library/text/weight-wave.html', '../library/buttons/magnetic-button.html', '../library/micro-interactions/number-stepper.html', '../library/text/endless-band.html'], { query: '?raw', import: 'default', eager: true });
@@ -58,7 +59,7 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
 
   // --- Pointer. A layer is chosen after a short rest on it, so crossing the scene on the way to a button changes nothing.
   let hot = 1, rest = 0, chosen: number | null = null;
-  const choose = (n: number) => { if (n !== hot) { hot = n; on.layer(n); } };
+  const choose = (n: number) => { if (n !== hot) { hot = n; click(.8 + n * .1); on.layer(n); } };
   const aim = { x: 0, y: 0 }, eye = { x: 0, y: 0, vx: 0, vy: 0 };
   addEventListener('pointermove', (e) => { if (!still && e.pointerType === 'mouse') { aim.x = e.clientX / innerWidth * 2 - 1; aim.y = e.clientY / innerHeight * 2 - 1; } }, { ...listen, passive: true });
   let mode: 'open' | 'fly' | 'done' = 'open';
@@ -90,7 +91,7 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
     const fly = between(p, START * .35, START * 1.5) * (1 - between(p, END - .05, END + .05)), flat = between(p, END - .02, END + .08);
     const along = clamp((p - START) / (END - START)) * CHAPTERS.length, i = Math.min(CHAPTERS.length - 1, Math.floor(along)), f = i + (i < CHAPTERS.length - 1 ? ease((along - i - .62) / .38) : 0);
     const next = p < START * .8 ? -1 : p > END ? CHAPTERS.length : Math.min(CHAPTERS.length - 1, Math.round(f));
-    if (next !== chapter) { chapter = next; on.chapter(next); stage.dataset.at = next < 0 ? 'open' : next < CHAPTERS.length ? 'fly' : 'done'; mode = next < 0 ? 'open' : next < CHAPTERS.length ? 'fly' : 'done'; }
+    if (next !== chapter) { if (chapter > -2) click(.7 + next * .12); chapter = next; on.chapter(next); stage.dataset.at = next < 0 ? 'open' : next < CHAPTERS.length ? 'fly' : 'done'; mode = next < 0 ? 'open' : next < CHAPTERS.length ? 'fly' : 'done'; }
     const done = p > END + .045; if (done !== landed) { landed = done; on.landed(done); }
     if (night !== p > END + .015) turnTo(p > END + .015);
 

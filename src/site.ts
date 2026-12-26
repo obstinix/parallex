@@ -1,7 +1,8 @@
 /** Addresses, page turns, saved things. */
 import { useEffect, useState } from 'preact/hooks';
 import index, { type Entry } from 'virtual:index';
-import { CORNERS, DEFAULT_LOOK, MOTION, PALETTES, TYPES, type Look } from './core';
+import { CORNERS, DEFAULT_LOOK, derive, MOTION, PALETTES, TYPES, type Look } from './core';
+import { click } from './sound';
 import { STAGES } from './stages';
 
 export const label = (c: string) => c === 'three-d' ? '3D' : (c[0]!.toUpperCase() + c.slice(1)).replaceAll('-', ' ');
@@ -16,7 +17,7 @@ export const here = () => location.pathname.startsWith(BASE) ? location.pathname
 export function go(path: string, turn: 'on' | 'back' = 'on') {
   const move = () => { history.pushState(null, '', BASE + path); dispatchEvent(new PopStateEvent('popstate')); };
   if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return move();
-  document.documentElement.dataset.turn = turn;
+  document.documentElement.dataset.turn = turn; for (const i of [0, 1, 2]) setTimeout(() => click(.8 + i * .16), 130 + i * 90);
   document.startViewTransition(async () => { move(); await new Promise((r) => { setTimeout(r, 30); }); });
 }
 
@@ -29,6 +30,10 @@ export function matches(e: Entry, words: string[]) { const text = `${e.name} ${l
 
 function stored<T>(key: string, read: (v: unknown) => T | undefined, start: T): T { try { return read(JSON.parse(localStorage.getItem(key) ?? 'null')) ?? start; } catch { return start; } }
 const keep = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* not remembered, still applied */ } };
+/** The visitor's own colour is a palette like any other, made when the page starts. */
+export let own = stored('parallex.own', (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined, '#e4572e');
+PALETTES.Yours = derive(own);
+export function setOwn(hex: string) { own = hex.toLowerCase(); PALETTES.Yours = derive(own); keep('parallex.own', own); }
 export const savedLook = () => stored('parallex.look', (v) => { const l = { ...DEFAULT_LOOK, ...v as Look }; return l.palette in PALETTES && l.type in TYPES && l.corners in CORNERS && l.motion in MOTION ? l : undefined; }, DEFAULT_LOOK);
 export const keepLook = (l: Look) => keep('parallex.look', l);
 

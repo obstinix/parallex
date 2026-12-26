@@ -167,3 +167,59 @@ test('without WebGL the paper relief keeps its colours', async ({ page }) => {
   await expect(page.locator('.stack .px-paper-relief')).toHaveCSS('background-image', /radial-gradient/);
   await expect(page.locator('.stack .px-paper-relief canvas')).toHaveCount(0);
 });
+
+test('the studio changes the page, the exports and every other preview', async ({ page }) => {
+  await page.goto('/studio/');
+  const inside = page.frameLocator('iframe[title="A page made of library components"]'), call = inside.locator('.px-closing-call');
+  await expect(call).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+  await page.getByRole('radio', { name: 'Fern' }).check({ force: true });
+  await expect(call).toHaveCSS('background-color', 'rgb(15, 122, 77)');
+  await page.getByRole('checkbox', { name: 'Dark first' }).check();
+  await expect(call).toHaveCSS('background-color', 'rgb(95, 211, 155)');
+  await page.getByRole('tab', { name: 'Corners' }).click();
+  await page.getByRole('radio', { name: /Round/ }).check({ force: true });
+  await page.getByRole('tab', { name: 'Take it' }).click();
+  await page.getByRole('button', { name: 'Copy CSS variables' }).click();
+  const css = await page.evaluate(() => navigator.clipboard.readText());
+  expect(css).toContain('--accent: #5fd39b'); expect(css).toContain('--radius: 14px'); expect(css).toContain("[data-theme='light']");
+  await page.getByRole('tab', { name: 'DESIGN.md' }).click();
+  const file = page.waitForEvent('download'); await page.getByRole('button', { name: 'Download' }).click(); expect((await file).suggestedFilename()).toBe('DESIGN.md');
+  const button = page.getByRole('button', { name: /^Hold to compare/ }); await button.focus(); await page.keyboard.down('Space');
+  await expect(call).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+  await page.keyboard.up('Space');
+  await expect(call).toHaveCSS('background-color', 'rgb(95, 211, 155)');
+  await check(page);
+  await page.goto('/c/async-button/');
+  await expect(preview(page).getByRole('button')).toHaveCSS('background-color', 'rgb(95, 211, 155)');
+});
+
+test('a colour of your own becomes a whole look, and is still there tomorrow', async ({ page }) => {
+  await page.goto('/studio/');
+  const code = page.getByRole('textbox', { name: 'Your colour as a hex code' }); await code.fill('#ffd400'); await code.press('Tab');
+  const call = page.frameLocator('iframe[title="A page made of library components"]').locator('.px-closing-call');
+  await expect(call).toHaveCSS('background-color', 'rgb(255, 212, 0)'); await expect(call).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await page.reload();
+  await expect(call).toHaveCSS('background-color', 'rgb(255, 212, 0)');
+});
+
+test('every link in the docs leads somewhere, and the page is accessible', async ({ page }) => {
+  await page.goto('/docs/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const links = await page.locator('main a').evaluateAll((all) => all.map((a) => a.getAttribute('href')!).filter((h) => h.startsWith('/') || h.startsWith('#')));
+  for (const id of links.filter((l) => l.startsWith('#'))) await expect(page.locator(id)).toBeAttached();
+  await check(page);
+  for (const path of new Set(links.filter((l) => l.startsWith('/')))) { await page.goto(path); await expect(page.locator('main:not(.lost)').first(), path).toBeVisible(); await expect(page.getByText('There is no such page')).toBeHidden(); }
+});
+
+test('a wrong address suggests what comes close', async ({ page }) => {
+  await page.goto('/c/ticket/');
+  await expect(page.getByRole('link', { name: 'Event ticket' })).toBeVisible();
+  await check(page);
+});
+
+test('sound is off until it is asked for, and is remembered', async ({ page }) => {
+  await page.goto('/docs/');
+  const sound = page.getByRole('button', { name: 'Sound off' }); await expect(sound).toBeVisible(); await sound.click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Sound on' })).toBeVisible();
+});

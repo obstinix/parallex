@@ -29,7 +29,7 @@ export function Home() {
         <h1 class="sr">Parallex</h1>
         <div class="say open"><p>Every interface is a stack.<br />Take this one apart.</p></div>
         <div class="pick open">
-          <ul aria-label="Layers of this page">{LAYERS.map((l, n) => <li key={l.name}><button aria-pressed={hot === n} onPointerEnter={(e) => e.pointerType === 'mouse' && play.current?.lift(n)} onPointerLeave={() => play.current?.lift(null)} onFocus={() => play.current?.lift(n)} onBlur={() => play.current?.lift(null)} onClick={() => play.current?.lift(n)}>{l.name}</button></li>).reverse()}</ul>
+          <ul aria-label="Layers of this page">{LAYERS.map((l, n) => <li key={l.name}><button aria-pressed={hot === n} onPointerEnter={(e) => e.pointerType === 'mouse' && play.current?.lift(n)} onPointerLeave={() => play.current?.lift(null)} onFocus={() => { setHot(n); play.current?.lift(n); }} onBlur={() => play.current?.lift(null)} onClick={() => play.current?.lift(n)}>{l.name}</button></li>).reverse()}</ul>
           <div class="take"><p><b>{now.name}</b><code>{now.category}/{now.id}.html</code></p><Copy text={() => page(now, DEFAULT_LOOK)} what="code" /></div>
         </div>
         {CHAPTERS.map((c, n) => { const o = optionOf(c.id, c.code[0]!), v = values[c.id]!; return <article key={c.id} class={`chapter${chapter === n ? ' on' : ''}`} inert={chapter !== n}>
