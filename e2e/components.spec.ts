@@ -45,7 +45,7 @@ test('stay dates counts the nights', async ({ page }) => {
 for (const method of ['quick', 'insertion', 'selection', 'bubble']) test(`${method} sort really sorts`, async ({ page }) => {
   await page.clock.install();
   await open(page, 'sorting');
-  await page.getByLabel('Method').selectOption(method);
+  await page.getByRole('radio', { name: method }).check({ force: true });
   await page.getByRole('button').click();
   await page.clock.runFor(20_000);
   await expect(page.getByRole('button')).toHaveText('Sort again');
@@ -95,7 +95,7 @@ test('step form keeps answers and sums them up', async ({ page }) => {
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByRole('status')).toHaveText('Step 1 of 4');
   await page.getByLabel('Item').fill('Radio'); await page.getByLabel('What happens').fill('Hums'); await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel('Session').selectOption('Saturday morning'); await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('radio', { name: 'Saturday' }).check({ force: true }); await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByLabel('Item')).toHaveValue('Radio');
   await page.getByRole('button', { name: 'Next' }).click(); await page.getByRole('button', { name: 'Next' }).click();
   await page.getByLabel('Name').fill('Mo'); await page.getByRole('button', { name: 'Next' }).click();
