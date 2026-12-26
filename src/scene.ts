@@ -22,7 +22,7 @@ export const optionOf = (id: string, line: string) => get(id).options.find((o) =
 export interface Scene { stop(): void; lift(layer: number | null): void; set(id: string, values: Values): void; page(): string }
 const START = .1, END = .84;
 /** Where the camera looks in each chapter: the middle of its component, measured from the middle of the page. */
-const AIM = { wide: [[0, 290], [55, -48], [-70, -230], [40, 110], [0, 0]], tall: [[0, 278], [-90, -90], [0, -262], [0, 60], [0, 0]] } as const;
+const AIM = { wide: [[0, 290], [55, -48], [-70, -230], [40, 110], [0, 0]], tall: [[0, 278], [-90, -90], [0, -262], [0, -26], [0, -30]] } as const;
 
 export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n: number): void; landed(is: boolean): void }): Scene {
   const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T & HTMLElement>(s)!, off = new AbortController(), listen = { signal: off.signal };
