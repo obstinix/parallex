@@ -14,17 +14,18 @@
 -->
 <style>
 .px-sign-in{display:grid;gap:16px;width:min(380px,90vw);color:var(--text);font:16px var(--body)}
-.px-sign-in h2{margin:0 0 4px;font:700 34px/1 var(--display)}
+.px-sign-in h2{margin:0 0 4px;font:800 34px/1 var(--display)}
 .px-sign-in label{display:block;margin-bottom:6px;font-weight:600}
-.px-sign-in input{width:100%;min-height:50px;padding:0 14px;border:1.5px solid var(--muted);border-radius:var(--radius);background:var(--surface);color:inherit;font:17px var(--body)}
+.px-sign-in input{width:100%;min-height:50px;padding:0 14px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:inherit;font:17px var(--body)}
 .px-sign-in input:focus{outline:3px solid var(--accent);outline-offset:1px}
 .px-sign-in .secret{position:relative}
 .px-sign-in .secret input{padding-right:76px}
-.px-sign-in .secret button{position:absolute;right:4px;top:4px;height:42px;padding:0 12px;border:0;background:none;color:inherit;font:600 15px var(--body);cursor:pointer}
+.px-sign-in .secret button{position:absolute;right:4px;top:4px;height:42px;padding:0 12px;border:0;background:none;color:inherit;font:650 15px var(--body);cursor:pointer}
 .px-sign-in p{min-height:22px;margin:4px 0 0;font-size:15px}
 .px-sign-in p:not(:empty)::before{content:'! ';font-weight:700}
-.px-sign-in>button{min-height:52px;border:0;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:600 17px var(--body);cursor:pointer}
+.px-sign-in>button{min-height:52px;border:0;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:650 17px var(--body);cursor:pointer}
 .px-sign-in>a{color:inherit;justify-self:start}
+.px-sign-in button:active:not(:disabled){transform:scale(.97)}
 </style>
 <form class="px-sign-in" novalidate><h2>Welcome back</h2><div><label for="px-mail">Email</label><input id="px-mail" name="email" type="email" autocomplete="username" required aria-describedby="px-mail-e"><p id="px-mail-e"></p></div><div><label for="px-pass">Password</label><div class="secret"><input id="px-pass" name="password" type="password" autocomplete="current-password" required aria-describedby="px-pass-e"><button type="button" aria-pressed="false">Show</button></div><p id="px-pass-e"></p></div><button>Sign in</button><a href="#reset">I forgot my password</a></form>
 <script>

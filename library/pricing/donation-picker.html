@@ -14,16 +14,17 @@
 }
 -->
 <style>
-.px-donation-picker{display:grid;gap:18px;width:min(440px,92vw);padding:26px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:var(--body)}
+.px-donation-picker{display:grid;gap:18px;width:min(440px,92vw);padding:26px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:var(--body)}
 .px-donation-picker fieldset{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0;padding:0;border:0}
-.px-donation-picker legend{margin-bottom:12px;padding:0;font:700 26px var(--display)}
+.px-donation-picker legend{margin-bottom:12px;padding:0;font:800 26px var(--display)}
 .px-donation-picker label{position:relative;display:grid;place-items:center;min-height:58px;border:1.5px solid var(--line);border-radius:var(--radius);font-weight:700;cursor:pointer}
 .px-donation-picker label:has(:checked){border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .px-donation-picker label:has(:focus-visible){outline:3px solid var(--text);outline-offset:2px}
 .px-donation-picker label input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .px-donation-picker>input{min-height:52px;padding:0 14px;border:1.5px solid var(--line);border-radius:var(--radius);background:var(--bg);color:inherit;font:18px var(--body)}
 .px-donation-picker p{min-height:50px;margin:0;color:var(--muted)}
-.px-donation-picker button{min-height:54px;border:0;border-radius:var(--radius);background:var(--text);color:var(--surface);font:600 17px var(--body);cursor:pointer}
+.px-donation-picker button{min-height:54px;border:0;border-radius:var(--radius);background:var(--text);color:var(--surface);font:650 17px var(--body);cursor:pointer}
+.px-donation-picker button:active:not(:disabled){transform:scale(.97)}
 </style>
 <form class="px-donation-picker"><fieldset><legend>Plant a hedge</legend><label><input type="radio" name="amount" value="10">$10</label><label><input type="radio" name="amount" value="25" checked>$25</label><label><input type="radio" name="amount" value="60">$60</label><label><input type="radio" name="amount" value="">Other</label></fieldset><input type="number" min="2" step="1" inputmode="numeric" aria-label="Your amount in dollars" placeholder="Your amount" hidden><p role="status"></p><button></button></form>
 <script>

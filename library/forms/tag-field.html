@@ -25,14 +25,15 @@
 <style>
 .px-tag-field{width:min(440px,92vw);color:var(--text);font:16px var(--body)}
 .px-tag-field label{display:block;margin-bottom:6px;font-weight:600}
-.px-tag-field .box{display:flex;flex-wrap:wrap;gap:6px;padding:7px;border:1.5px solid var(--muted);border-radius:var(--radius);background:var(--surface)}
+.px-tag-field .box{display:flex;flex-wrap:wrap;gap:6px;padding:7px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface)}
 .px-tag-field .box:focus-within{outline:3px solid var(--accent);outline-offset:1px}
 .px-tag-field ul{display:contents;list-style:none}
-.px-tag-field li button{display:flex;gap:9px;align-items:center;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);color:inherit;font:inherit;cursor:pointer}
+.px-tag-field li button{display:flex;gap:9px;align-items:center;min-height:36px;padding:0 11px;border:2px solid var(--text);border-radius:var(--radius);background:var(--bg);color:inherit;font:inherit;cursor:pointer}
 .px-tag-field li button::after{content:'\00d7';font-size:19px}
 .px-tag-field li button:hover,.px-tag-field li button:focus{border-color:var(--text);background:var(--text);color:var(--bg);outline:0}
 .px-tag-field input{flex:1;min-width:120px;min-height:36px;border:0;outline:0;background:none;color:inherit;font:inherit}
 .px-tag-field p{min-height:24px;margin:6px 0 0;color:var(--muted)}
+.px-tag-field button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-tag-field" data-max="8"><label for="px-tags">Ingredients to avoid</label><div class="box"><ul aria-label="Added"></ul><input id="px-tags" autocomplete="off" aria-describedby="px-tags-note"></div><p id="px-tags-note" role="status">Press Enter after each one</p></div>
 <script>

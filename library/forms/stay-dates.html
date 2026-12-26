@@ -15,10 +15,10 @@
 }
 -->
 <style>
-.px-stay-dates{width:min(370px,92vw);padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);font:16px var(--body)}
+.px-stay-dates{width:min(370px,92vw);padding:18px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:16px var(--body)}
 .px-stay-dates .head{display:flex;align-items:center;justify-content:space-between}
-.px-stay-dates h3{margin:0;font:700 20px var(--display)}
-.px-stay-dates .head button{width:44px;height:44px;border:1px solid var(--line);border-radius:var(--radius);background:none;color:inherit;font:20px var(--body);cursor:pointer}
+.px-stay-dates h3{margin:0;font:800 20px var(--display)}
+.px-stay-dates .head button{width:44px;height:44px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:20px var(--body);cursor:pointer}
 .px-stay-dates .head button:disabled{opacity:.4}
 .px-stay-dates table{width:100%;margin:10px 0;border-collapse:collapse}
 .px-stay-dates th{padding:6px 0;color:var(--muted);font-weight:500}
@@ -29,6 +29,7 @@
 .px-stay-dates .end{border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font-weight:700}
 .px-stay-dates td button:focus-visible{outline:3px solid var(--text);outline-offset:-3px}
 .px-stay-dates p{min-height:24px;margin:0}
+.px-stay-dates button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-stay-dates"><div class="head"><button type="button" aria-label="Previous month">&lsaquo;</button><h3 aria-live="polite"></h3><button type="button" aria-label="Next month">&rsaquo;</button></div><table role="grid" aria-label="Choose your dates"><thead><tr></tr></thead><tbody></tbody></table><p role="status">Choose the day you arrive</p></div>
 <script>
