@@ -1,0 +1,35 @@
+@import '@fontsource-variable/bodoni-moda/standard.css';
+@import '@fontsource-variable/bodoni-moda/standard-italic.css';
+@import '@fontsource-variable/hanken-grotesk/index.css';
+@import '@fontsource/dm-mono/latin-400.css';
+@import './base.css';
+:root{--ground:#b8a4ff;--shade:#6a4bd6;--ink:#170a3a}
+body{background:var(--ground);color:var(--ink);font:500 15px/1.35 'Hanken Grotesk Variable',sans-serif}
+.track{height:480vh}
+.stage{background:var(--ground)}
+.table{position:absolute;left:50%;top:0;width:1440px;height:900px;transform-origin:0 0;
+ --bg:#efeaff;--surface:#fff;--text:#170a3a;--muted:#4b3d78;--line:#d5c9ff;--accent:#170a3a;--on-accent:#fff;--radius:0px;--t:1;--display:'Bodoni Moda Variable',serif;--body:'Hanken Grotesk Variable',sans-serif}
+.word{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.word .s{fill:var(--shade)}.word .f{fill:#fff}
+.item{transform-origin:0 0;position:absolute;left:0;top:0;cursor:grab;touch-action:pan-y}
+.item:active{cursor:grabbing}
+.lilac{--surface:#b8a4ff;--accent:#fff;--on-accent:#170a3a}.white{--accent:#fff;--on-accent:#170a3a}
+.table .px-product-anatomy{width:860px;min-height:0;padding:0;grid-template-columns:400px 1fr;gap:20px;--surface:#fff}
+.table .px-product-anatomy h1{font-size:68px;font-weight:800;line-height:.92;letter-spacing:-.035em}
+.table .px-product-anatomy path,.table .px-product-anatomy circle,.table .px-product-anatomy rect{stroke-width:3}
+.table .px-product-anatomy svg{overflow:visible;filter:drop-shadow(var(--sx) var(--sy) 0 var(--shade))}
+.dark .anatomy{--text:#fff;--muted:#cdbfff;--accent:#b8a4ff;--on-accent:#170a3a}.dark .ticket{--accent:#b8a4ff;--on-accent:#170a3a}
+.table .px-event-ticket{width:470px}.table .px-event-ticket h3{font-weight:800;font-size:34px}
+.table .px-tilt-card h3{font-weight:800}
+.lamp{position:absolute;inset:0;opacity:0;background:radial-gradient(circle at var(--lx) var(--ly),#fff3,#0000 46%);pointer-events:none}
+header{position:absolute;inset:0 24px auto;height:60px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+.mark{width:32px;height:32px;overflow:visible}
+p{margin:0}.say em{font:italic 600 18px 'Bodoni Moda Variable',serif}
+nav{display:flex;gap:22px}nav a{text-decoration:none;padding:8px 0}nav a:hover{text-decoration:underline;text-underline-offset:4px}
+.read{position:absolute;left:24px;right:24px;bottom:16px;display:flex;align-items:center;gap:16px;z-index:5}
+.read b{font:italic 600 20px 'Bodoni Moda Variable',serif}.read code{font:400 13px 'DM Mono',monospace;margin-right:auto}
+.read button{padding:9px 13px;border:0;background:var(--ink);color:#fff;cursor:pointer;font-weight:600}
+.dark .read button{background:#b8a4ff;color:#170a3a}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (max-width:700px){header,.read{left:16px;right:16px}.say,.read code{display:none}.read{justify-content:space-between}
+ .table .px-product-anatomy{width:358px;grid-template-columns:1fr;gap:0}.table .px-product-anatomy h1{font-size:44px;margin-bottom:12px}.table .px-product-anatomy p{display:none}.table .px-product-anatomy svg{max-height:190px}}
