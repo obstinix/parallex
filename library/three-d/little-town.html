@@ -9,7 +9,7 @@
     "css",
     "3d"
   ],
-  "layout": "fill",
+  "layout": "center",
   "options": [
     {
       "key": "data-turn",
@@ -23,7 +23,7 @@
 }
 -->
 <style>
-.px-little-town{position:relative;width:min(620px,96vw);height:440px;overflow:hidden;perspective:1800px;color:var(--text)}
+.px-little-town{position:relative;width:min(620px,90vw);height:440px;overflow:hidden;perspective:1800px;color:var(--text)}
 .px-little-town .ground{position:absolute;left:50%;top:54%;width:400px;height:400px;margin:-200px;background:var(--line);transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(var(--a,40deg))}
 .px-little-town .ground::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,var(--bg) 0 6px,#0000 6px 80px),repeating-linear-gradient(var(--bg) 0 6px,#0000 6px 80px)}
 .px-little-town .house{position:absolute;left:calc(var(--c)*80px + 14px);top:calc(var(--r)*80px + 14px);width:56px;height:56px;transform-style:preserve-3d;transition:transform calc(.4s*var(--t)) cubic-bezier(.3,1.5,.5,1)}
