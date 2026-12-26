@@ -26,10 +26,10 @@ export function Save({ entry }: { entry: Entry }) {
   return <button class="save" aria-pressed={on} aria-label={`Save ${entry.name}`} onClick={() => toggle(entry.id)}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h10v13l-5-4-5 4z" /></svg></button>;
 }
 
-export function Tile({ entry, n, fixed }: { entry: Entry; n: number; fixed?: boolean }) {
+export function Tile({ entry, n, fixed, place }: { entry: Entry; n: number; fixed?: boolean; place?: Record<string, number> }) {
   const Name = fixed ? 'h3' : 'h2';
   const s = STAGES[entry.id];
-  return <li class="tile" style={fixed ? undefined : { '--cols': s?.cols ?? 4, '--rows': s?.rows ?? 4 }}>
+  return <li class="tile" style={fixed ? place : { '--cols': s?.cols ?? 4, '--rows': s?.rows ?? 4 }}>
     <Poster entry={entry} n={n} /><Copy name="quick" text={async () => page(await load(entry), savedLook())} what="code" /><div class="caption"><Name><Link to={`/c/${entry.id}/`}>{entry.name}</Link></Name><span>{label(entry.category)}</span><Save entry={entry} /></div></li>;
 }
 

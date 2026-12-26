@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Locator } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { library } from '../scripts/library';
 
@@ -10,6 +10,9 @@ async function check(page: Page) {
   for (const width of [375, 820, 1280]) { await page.setViewportSize({ width, height: 800 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `at ${width}`).toBeLessThanOrEqual(0); }
 }
 const preview = (page: Page) => page.frameLocator('iframe[title^="Live preview"]');
+
+// Tests run side by side, and the computer has one clipboard. So every page keeps what it copied to itself.
+test.beforeEach(async ({ context }) => { await context.addInitScript(() => { navigator.clipboard.writeText = (t) => { (window as never as { copied: string }).copied = t; return Promise.resolve(); }; }); });
 
 test('search, categories and the empty state', async ({ page }) => {
   await page.goto('/library/');
@@ -62,7 +65,7 @@ test('an option changes the preview, the copied code and the prompt', async ({ p
   await expect(preview(page).getByRole('button')).toHaveCSS('min-width', '250px');
   await page.getByRole('button', { name: 'Copy file' }).click();
   await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
-  const code = await page.evaluate(() => navigator.clipboard.readText());
+  const code = await page.evaluate(() => (window as never as { copied: string }).copied);
   expect(code).toContain('--min:250px');
   const alone = await context.newPage();
   await alone.setContent(code);
@@ -134,19 +137,26 @@ test('the changed line of code is marked and in view', async ({ page }) => {
 });
 
 const travel = (page: Page, at: number) => page.evaluate((v) => { const t = document.querySelector<HTMLElement>('.track')!; scrollTo(0, (t.offsetHeight - innerHeight) * v); }, at);
+/** The scene is pinned and answers to scrolling, and Playwright scrolls when it has to try a click again. So these buttons are pressed directly. */
+const press = async (what: Locator) => { await expect(what).toBeVisible(); await what.evaluate((e) => (e as HTMLElement).click()); };
 for (const [name, width, height] of [['desktop', 1280, 800], ['phone', 390, 844]] as const) test(`the opening goes through every layer and gives the page away, ${name}`, async ({ page, context }) => {
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize({ width, height });
   await page.goto('/');
   await expect(page.locator('.stack .px-weight-wave')).toBeAttached();
-  for (const [at, title] of [[.16, 'Motion'], [.32, 'Buttons'], [.47, 'Type'], [.62, 'Cards'], [.76, 'Background']] as const) {
-    await travel(page, at);
+  await expect(page.locator('.stack')).toBeVisible(); await page.waitForTimeout(1800);
+  for (const title of ['Motion', 'Buttons', 'Type', 'Cards', 'Background']) {
+    await press(page.getByRole('button', { name: title, exact: true }));
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+    await page.waitForTimeout(900);
+    if (title === 'Buttons') { await press(page.locator('.stack').getByRole('button', { name: 'One more' })); await expect(page.locator('.stack').getByRole('spinbutton')).toHaveValue('3'); } // what is on an opened plate works
     if (title === 'Cards') { await page.locator('.track').getByRole('slider', { name: 'Notch' }).fill('22'); await expect(page.locator('.stack .px-event-ticket')).toHaveCSS('--notch', '22px'); }
+    if (title === 'Motion') await press(page.getByRole('button', { name: 'Put it back' })); else await page.keyboard.press('Escape');
+    await expect(page.locator('.stage')).not.toHaveClass(/opened/);
   }
   await travel(page, 1);
-  await page.getByRole('button', { name: 'Copy this page' }).click();
-  const code = await page.evaluate(() => navigator.clipboard.readText()), alone = await context.newPage();
+  await press(page.getByRole('button', { name: 'Copy this page' }));
+  const code = await page.evaluate(() => (window as never as { copied: string }).copied), alone = await context.newPage();
   alone.on('pageerror', (e) => errors.push(e.message)); alone.on('request', (r) => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
   await alone.setViewportSize({ width, height });
   await alone.setContent(code);
@@ -158,12 +168,33 @@ for (const [name, width, height] of [['desktop', 1280, 800], ['phone', 390, 844]
   expect(errors).toEqual([]);
 });
 
+test('the row can be turned, fanned, pressed open and pushed together', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 700 }); await page.goto('/'); await expect(page.locator('.stack')).toBeVisible(); await page.waitForTimeout(2600);
+  const turn = () => page.locator('.stack').evaluate((e) => +(e as HTMLElement).style.transform.match(/rotateY\((-?[\d.]+)/)![1]!), deep = (n: number) => page.locator(`.layer[data-n="${n}"]`).evaluate((e) => +(e as HTMLElement).style.transform.match(/,\s*(-?[\d.]+)px\)$/)![1]!);
+  const before = await turn(), cards = await deep(1), box = (await page.locator('.layer[data-n="1"] .tag').boundingBox())!, x = box.x + 20, y = box.y + 70;
+  await page.mouse.move(x, y, { steps: 4 }); await expect(page.locator('.layer[data-n="1"]')).toHaveClass(/hot/); await expect.poll(() => deep(0)).toBeLessThan(-1450); expect(Math.abs(await deep(1) - cards)).toBeLessThan(200);
+  await page.mouse.down(); await page.mouse.move(x - 260, y + 10, { steps: 10 }); await page.mouse.up(); await expect.poll(turn).toBeLessThan(before - 12); await expect(page.locator('.stage')).not.toHaveClass(/opened/); // a drag is not a press
+  await page.getByRole('button', { name: 'Straighten the row' }).click(); await expect.poll(turn).toBeGreaterThan(before - 8);
+  const again = (await page.locator('.layer[data-n="1"] .tag').boundingBox())!; await page.mouse.click(again.x + 20, again.y + 70); await expect(page.getByRole('heading', { name: 'Cards', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape'); await expect(page.locator('.stage')).not.toHaveClass(/opened/);
+  await page.getByRole('slider', { name: 'Pull the layers apart' }).fill('0'); await expect.poll(async () => Math.abs(await turn())).toBeLessThan(10);
+});
+
+test('the bench changes the piece, the code and what is copied', async ({ page }) => {
+  await page.goto('/'); const bench = page.getByRole('region', { name: 'Change a piece' }); await bench.scrollIntoViewIfNeeded();
+  await bench.getByRole('tab', { name: 'Ticket' }).click(); await bench.getByRole('slider', { name: 'Notch' }).fill('20'); await expect(bench.locator('mark')).toHaveText('20px');
+  await expect(page.frameLocator('iframe[title="Event ticket, as you changed it"]').locator('.px-event-ticket')).toHaveCSS('--notch', '20px');
+  await bench.getByRole('button', { name: 'Copy this file' }).click(); expect(await page.evaluate(() => (window as never as { copied: string }).copied)).toContain('--notch:20px');
+});
+
 test('the opening works with less motion, from the keyboard, and is accessible', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce', baseURL: baseURL! }), page = await context.newPage();
   await page.goto('/');
   const layer = page.getByRole('button', { name: 'Motion', exact: true });
-  await layer.focus();
-  await expect(page.locator('.take b')).toHaveText('Endless band');
+  await layer.focus(); await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Motion', exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Put it back' })).toBeFocused();
+  await check(page);
+  await page.keyboard.press('Escape'); await expect(layer).toBeFocused();
   await check(page);
   await context.close();
 });
@@ -188,7 +219,7 @@ test('the studio changes the page, the exports and every other preview', async (
   await page.getByRole('radio', { name: /Round/ }).check({ force: true });
   await page.getByRole('tab', { name: 'Take it' }).click();
   await page.getByRole('button', { name: 'Copy CSS variables' }).click();
-  const css = await page.evaluate(() => navigator.clipboard.readText());
+  const css = await page.evaluate(() => (window as never as { copied: string }).copied);
   expect(css).toContain('--accent: #5fd39b'); expect(css).toContain('--radius: 14px'); expect(css).toContain("[data-theme='light']");
   await page.getByRole('tab', { name: 'DESIGN.md' }).click();
   const file = page.waitForEvent('download'); await page.getByRole('button', { name: 'Download' }).click(); expect((await file).suggestedFilename()).toBe('DESIGN.md');
@@ -214,14 +245,14 @@ test('the studio shuffles, takes it back, shares a look by link and shows other 
   await page.goto('/studio/'); const name = page.getByRole('heading', { level: 1 }), inside = page.frameLocator('iframe[title="A page made of library components"]');
   await expect(name).toHaveText('House');
   await page.getByRole('radio', { name: 'Regatta' }).check({ force: true }); await expect(name).toHaveText('Regatta');
-  await page.getByRole('button', { name: 'Copy link' }).click(); const link = await page.evaluate(() => navigator.clipboard.readText());
+  await page.getByRole('button', { name: 'Copy link' }).click(); const link = await page.evaluate(() => (window as never as { copied: string }).copied);
   await page.getByRole('button', { name: 'Shuffle' }).click(); await expect(name).not.toHaveText('Regatta');
   await page.getByRole('button', { name: 'Undo' }).click(); await expect(name).toHaveText('Regatta');
   for (const [scene, piece] of [['Dashboard', 'data-table'], ['Shop', 'plan-columns'], ['Forms', 'sign-in']] as const) { await page.getByRole('tab', { name: scene }).click(); await expect(inside.locator(`.px-${piece}`)).toBeAttached(); }
   await check(page);
   await page.evaluate(() => localStorage.clear()); await page.goto(link); await expect(name).toHaveText('Regatta');
   await page.getByRole('tab', { name: 'Take it' }).click(); await page.getByRole('tab', { name: 'Tokens' }).click(); await page.getByRole('button', { name: 'Copy Tokens' }).click();
-  expect(JSON.parse(await page.evaluate(() => navigator.clipboard.readText())).color.light.primary.$value.hex).toBe('#2340d9');
+  expect(JSON.parse(await page.evaluate(() => (window as never as { copied: string }).copied)).color.light.primary.$value.hex).toBe('#2340d9');
 });
 
 test('no header is ever cut off, and the opening keeps clear of the title', async ({ page }) => {
@@ -229,7 +260,8 @@ test('no header is ever cut off, and the opening keeps clear of the title', asyn
     await page.setViewportSize({ width, height });
     for (const path of ['/library/', '/studio/', '/docs/']) { await page.goto(path); const box = await page.locator('header nav a').first().boundingBox(); expect(box!.y, `${path} at ${width}`).toBeGreaterThan(8); }
     await page.goto('/'); await expect(page.locator('.stack')).toBeVisible(); await page.waitForTimeout(2900);
-    const gap = () => page.evaluate(() => { const low = Math.max(...[...document.querySelectorAll('.stack .piece, .stack .slab')].map((e) => e.getBoundingClientRect().bottom)); return document.querySelector('.word svg')!.getBoundingClientRect().top - low; });
+    const lap = await page.evaluate(() => { const tags = document.querySelector('.info')!.getBoundingClientRect().top, low = Math.max(...[...document.querySelectorAll('.stack .plate')].map((e) => e.getBoundingClientRect().bottom)); return tags - low; }); expect(lap, `space between the plates and the words at ${width} by ${height}`).toBeGreaterThan(-2);
+    const gap = () => page.evaluate(() => { const low = Math.max(...[...document.querySelectorAll('.stack .plate, .stack .side')].map((e) => e.getBoundingClientRect().bottom)); return document.querySelector('.word svg')!.getBoundingClientRect().top - low; });
     await expect.poll(gap, { message: `space between the stack and the title at ${width} by ${height}` }).toBeGreaterThan(0);
   }
 });
