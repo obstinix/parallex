@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Entry } from 'virtual:index';
-import { CORNERS, DEFAULT_LOOK, defaults, facts, MOTION, page, PALETTES, parts, prompt, TOOL_NOTES, TOOLS, TYPES, withValues, type Component, type Look, type Tool, type Values } from './core';
+import { CORNERS, DEFAULT_LOOK, defaults, facts, MOTION, page, PALETTES, parts, prompt, react as generated, TOOL_NOTES, TOOLS, TYPES, withValues, type Component, type Look, type Tool, type Values } from './core';
 import { Frame, load } from './preview';
 import { ENTRIES, go, keepLook, label, savedLook } from './site';
 import { STAGES } from './stages';
 import { Copy, Link, Save, Tabs, Tile } from './ui';
 
-const react = import.meta.glob<string>('../library/react/*.tsx', { query: '?raw', import: 'default' });
+const written = import.meta.glob<string>('../library/react/*.tsx', { query: '?raw', import: 'default' });
 const WIDTHS: Record<string, string> = { Full: '100%', Tablet: '768px', Phone: '375px' };
 
 function Choice({ name, options, at, set }: { name: string; options: string[]; at: string; set: (v: string) => void }) {
@@ -36,11 +36,11 @@ export function Detail({ entry }: { entry: Entry }) {
   const [look, setLook] = useState(savedLook), [c, setC] = useState<Component>(), [failed, setFailed] = useState(false), [values, setValues] = useState<Values>({}), [hit, setHit] = useState('');
   const [width, setWidth] = useState('Full'), [run, setRun] = useState(0), [code, setCode] = useState('One file'), [tool, setTool] = useState<string>(TOOLS[0]), [jsx, setJsx] = useState('');
   useEffect(() => keepLook(look), [look]);
-  useEffect(() => { let on = true; load(entry).then((x) => { if (on) { setC(x); setValues(defaults(x)); } }, () => on && setFailed(true)); void react[`../library/react/${entry.id}.tsx`]?.().then((s) => on && setJsx(s)); return () => { on = false; }; }, [entry]);
+  useEffect(() => { let on = true; load(entry).then((x) => { if (on) { setC(x); setValues(defaults(x)); } }, () => on && setFailed(true)); void written[`../library/react/${entry.id}.tsx`]?.().then((s) => on && setJsx(s)); return () => { on = false; }; }, [entry]);
   const at = ENTRIES.indexOf(entry), next = ENTRIES[(at + 1) % ENTRIES.length]!, back = ENTRIES[(at - 1 + ENTRIES.length) % ENTRIES.length]!;
   useEffect(() => { const key = (e: KeyboardEvent) => { if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented || (e.target as Element).closest('input, textarea, [role=tablist], dialog, pre')) return; if (e.key === 'ArrowRight') go(`/c/${next.id}/`); if (e.key === 'ArrowLeft') go(`/c/${back.id}/`, 'back'); }; addEventListener('keydown', key); return () => removeEventListener('keydown', key); }, [entry]);
   const start = useMemo(() => c && defaults(c), [c]), done = useMemo(() => c && withValues(c, values), [c, values]), p = done && parts(done, look);
-  const text = done && p ? { 'One file': page(done, look), HTML: p.html, CSS: p.css, JavaScript: p.js, React: jsx }[code]! : '';
+  const text = done && p ? { 'One file': page(done, look), HTML: p.html, CSS: p.css, JavaScript: p.js, React: jsx || generated(done, look) }[code]! : '';
   const changed = start ? Object.fromEntries(Object.entries(values).filter(([k, v]) => v !== start[k])) : {}, option = entry.options.find((o) => o.key === hit);
   const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([page(done!, look)], { type: 'text/html' })); a.download = `${entry.id}.html`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   const related = ENTRIES.filter((e) => e.id !== entry.id).map((e) => ({ e, n: e.tags.filter((t) => entry.tags.includes(t)).length + (e.category === entry.category ? 2 : 0) + (STAGES[e.id] ? .5 : 0) })).sort((a, b) => b.n - a.n).slice(0, 3).map((x) => x.e);
@@ -57,9 +57,9 @@ export function Detail({ entry }: { entry: Entry }) {
         {start && entry.options.map((o) => { const v = values[o.key] ?? ''; return <label key={o.key} class="slider"><span>{o.label}<b>{v}</b></span><input type="range" min={o.min} max={o.max} step={o.step} value={parseFloat(v)} aria-valuetext={v} onInput={(e) => change(o.key, e.currentTarget.value + (o.unit ?? ''))} /></label>; })}
         {Object.keys(changed).length > 0 && <button class="link" onClick={() => { setValues(start!); setHit(''); }}>Back to the original values</button>}</aside>
       <section aria-labelledby="code"><h2 id="code" class="sr">Code</h2>
-        <div class="bar"><Tabs name="Code" names={['One file', 'HTML', 'CSS', ...(entry.script ? ['JavaScript'] : []), ...(jsx ? ['React'] : [])]} at={code} set={setCode} /><Copy text={text} what={code === 'One file' ? 'file' : code} /><button class="button plain" onClick={download}>Download</button></div>
+        <div class="bar"><Tabs name="Code" names={['One file', 'HTML', 'CSS', ...(entry.script ? ['JavaScript'] : []), 'React']} at={code} set={setCode} /><Copy text={text} what={code === 'One file' ? 'file' : code} /><button class="button plain" onClick={download}>Download</button></div>
         <Code text={text} name={code} hit={option ? hit : ''} value={values[hit] ?? ''} />
-        <p class="hint">{{ 'One file': 'Save it as an HTML file and open it. It runs by itself, with your options and look written in.', React: 'A React component with the same markup and behaviour. Your options are its props. Needs react 18 or newer and nothing else.' }[code] ?? 'Paste the three parts into your page. The script goes at the end.'}{look.type !== 'System' && code !== 'React' ? ' The typeface is named, not included.' : ''}</p></section></div>
+        <p class="hint">{{ 'One file': 'Save it as an HTML file and open it. It runs by itself, with your options and look written in.', React: jsx ? 'A React component written by hand, with your own content as props. Needs react 18 or newer and nothing else.' : 'The same markup, styles and script as a React component. The options are props and everything stops when it unmounts. Needs react 18 or newer and nothing else.' }[code] ?? 'Paste the three parts into your page. The script goes at the end.'}{look.type !== 'System' && code !== 'React' ? ' The typeface is named, not included.' : ''}</p></section></div>
     <div class="notes">
       <section><h2>How it works</h2><p>{entry.how}</p></section>
       <section><h2>What you get</h2><p>{(entry.bytes / 1000).toFixed(1)} KB before compression, in {entry.script ? 'HTML, CSS and JavaScript' : 'HTML and CSS only'}. Dependencies: none.</p></section>

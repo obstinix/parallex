@@ -216,3 +216,49 @@ Then send this to Agent:
 ${list(checks)}`;
   }
 }
+
+// --- React ---------------------------------------------------------------------
+
+const TRACK = `/** Remembers what the component starts, so all of it stops when the component leaves the page. */
+function track() {
+  const off = new AbortController(), frames = new Set(), timers = new Set(), watching = [];
+  const watched = (Base) => class extends Base { constructor(...a) { super(...a); watching.push(this); } };
+  return {
+    addEventListener: (type, run, o) => window.addEventListener(type, run, { ...(typeof o === 'object' ? o : { capture: !!o }), signal: off.signal }),
+    requestAnimationFrame: (run) => { if (off.signal.aborted) return 0; const id = window.requestAnimationFrame((t) => { frames.delete(id); run(t); }); frames.add(id); return id; },
+    setTimeout: (run, ms) => { const id = window.setTimeout(run, ms); timers.add(id); return id; },
+    setInterval: (run, ms) => { const id = window.setInterval(run, ms); timers.add(id); return id; },
+    IntersectionObserver: watched(window.IntersectionObserver), ResizeObserver: watched(window.ResizeObserver), MutationObserver: watched(window.MutationObserver),
+    stop: () => { off.abort(); frames.forEach((id) => cancelAnimationFrame(id)); timers.forEach((id) => { clearTimeout(id); clearInterval(id); }); watching.forEach((w) => w.disconnect()); },
+  };
+}
+
+`;
+const camel = (s: string) => s.replace(/^(--|data-)/, '').replace(/-(\w)/g, (_, x: string) => x.toUpperCase());
+const tick = (s: string) => s.replace(/[\\`]|\$\{/g, (m) => `\\${m}`);
+
+/** The same markup, styles and script as a React component. Its options are props. Made from the source, so it cannot drift from the preview. */
+export function react(c: Component, look: Look): string {
+  const name = c.id.replace(/(^|-)(\w)/g, (_, __, x: string) => x.toUpperCase()), p = parts(c, look), values = defaults(c);
+  const props = c.options.map((o) => `${camel(o.key)} = '${values[o.key]}'`).join(', '), names = c.options.map((o) => camel(o.key));
+  const written = c.options.filter((o) => !o.key.startsWith('--')).map((o) => `.replace(/(${o.key}=")[^"]*/, (_, a) => a + ${camel(o.key)})`).join('');
+  const vars = c.options.filter((o) => o.key.startsWith('--')).map((o) => `    host.current.querySelector('.px-${c.id}').style.setProperty('${o.key}', ${camel(o.key)});\n`).join('');
+  const script = c.js.replaceAll('document.querySelectorAll(', 'host.current.querySelectorAll('), used = ['addEventListener', 'requestAnimationFrame', 'setTimeout', 'setInterval', 'IntersectionObserver', 'ResizeObserver', 'MutationObserver'].filter((w) => new RegExp(`(?<![.\\w])${w}\\b`).test(script));
+  const effect = c.js || vars;
+  return `import { ${effect ? 'useEffect, ' : ''}useMemo${effect ? ', useRef' : ''} } from 'react';
+
+const css = \`${tick(p.css)}\`;
+
+const markup = \`${tick(p.html)}\`;
+
+${used.length ? TRACK : ''}/** ${c.purpose}. ${c.how.replaceAll('*/', '* /')} */
+export default function ${name}(${props ? `{ ${props} }` : ''}) {
+  ${effect ? 'const host = useRef(null);\n  ' : ''}const html = useMemo(() => ({ __html: markup${written} }), [${names.filter((n) => written.includes(`+ ${n})`)).join(', ')}]);
+${effect ? `  useEffect(() => {
+    host.current.innerHTML = html.__html; // a fresh start each time, also in strict mode
+${vars}${used.length ? `    const { ${used.join(', ')}, stop } = track();\n` : ''}${script.split('\n').map((l) => l && `    ${l}`).join('\n')}
+${used.length ? '    return stop;\n' : ''}  }, [html${names.length ? `, ${names.join(', ')}` : ''}]);
+` : ''}  return <><style dangerouslySetInnerHTML={{ __html: css }} /><div ${effect ? 'ref={host} ' : ''}style={{ display: 'contents' }} dangerouslySetInnerHTML={html} /></>;
+}
+`;
+}

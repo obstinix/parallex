@@ -90,6 +90,12 @@ test('links from the earlier site still arrive', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText('1 components');
 });
 
+test('a replaced component leads to its successor', async ({ page }) => {
+  await page.goto('/c/constellation/');
+  await expect(page).toHaveURL(/\/c\/needle-field\//);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Needle field');
+});
+
 test('the finder opens anywhere, is quick from the keyboard and closes', async ({ page }) => {
   await page.goto('/c/globe/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
