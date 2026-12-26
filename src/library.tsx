@@ -14,7 +14,7 @@ export function Library() {
   const shown = found.filter((e) => !group || e.category === group), on = [group && label(group), effect].filter(Boolean).join(', ');
   return <main id="main" tabIndex={-1} class="library">
     <div class="bar"><h1 class="sr">Library</h1>
-      <input ref={search} type="search" aria-label="Search the library" value={text} placeholder={`Search ${ENTRIES.length} components`} onInput={(e) => setText(e.currentTarget.value)} />
+      <input ref={search} type="search" aria-label="Search the library" value={text} placeholder={`Search ${ENTRIES.length} pieces`} onInput={(e) => setText(e.currentTarget.value)} />
       <div class="choices"><div class="tabs" role="group" aria-label="Show">{SHOW.map((s) => <button key={s} aria-pressed={show === s} onClick={() => setShow(s)}>{s}{s === 'Saved' && saved.length ? ` ${saved.length}` : ''}</button>)}</div>
         <button class="filter" aria-expanded={open} aria-controls="filters" onClick={() => setOpen(!open)}>{on ? `Filter: ${on}` : 'Filter'}</button></div>
       <div id="filters" class="filters" hidden={!open}>

@@ -54,7 +54,7 @@ export function Detail({ entry }: { entry: Entry }) {
     <div class="bench">
       <aside><p class="purpose">{entry.purpose}.</p>
         <div class="row"><LookPanel look={look} set={setLook} /><Save entry={entry} /></div>
-        {start && entry.options.map((o) => { const v = values[o.key] ?? ''; return <label key={o.key} class="slider"><span>{o.label}<output>{v}</output></span><input type="range" min={o.min} max={o.max} step={o.step} value={parseFloat(v)} aria-valuetext={v} onInput={(e) => change(o.key, e.currentTarget.value + (o.unit ?? ''))} /></label>; })}
+        {start && entry.options.map((o) => { const v = values[o.key] ?? ''; return <label key={o.key} class="slider"><span>{o.label}<b>{v}</b></span><input type="range" min={o.min} max={o.max} step={o.step} value={parseFloat(v)} aria-valuetext={v} onInput={(e) => change(o.key, e.currentTarget.value + (o.unit ?? ''))} /></label>; })}
         {Object.keys(changed).length > 0 && <button class="link" onClick={() => { setValues(start!); setHit(''); }}>Back to the original values</button>}</aside>
       <section aria-labelledby="code"><h2 id="code" class="sr">Code</h2>
         <div class="bar"><Tabs name="Code" names={['One file', 'HTML', 'CSS', ...(entry.script ? ['JavaScript'] : []), ...(jsx ? ['React'] : [])]} at={code} set={setCode} /><Copy text={text} what={code === 'One file' ? 'file' : code} /><button class="button plain" onClick={download}>Download</button></div>

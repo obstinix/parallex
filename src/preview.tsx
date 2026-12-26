@@ -30,7 +30,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** A framed, moving preview. It exists only near the screen. A slow stand-in pointer plays it until a real one arrives. */
 export function Poster({ entry, n = 0 }: { entry: Entry; n?: number }) {
   const box = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement | null>(null), mine = useRef(false);
-  const [near, setNear] = useState(false), [seen, setSeen] = useState(false);
+  const [near, setNear] = useState(false), [seen, setSeen] = useState(false), [fit, setFit] = useState(1);
   const stage = STAGES[entry.id] ?? plain(entry.layout, n);
   const send = (type: string, x: number, y: number) => {
     const w = frame.current?.contentWindow, d = frame.current?.contentDocument; if (!w || !d?.body) return;
@@ -39,7 +39,9 @@ export function Poster({ entry, n = 0 }: { entry: Entry; n?: number }) {
   };
   useEffect(() => {
     const a = new IntersectionObserver(([e]) => setNear(e!.isIntersecting), { rootMargin: '220px 0px' }), b = new IntersectionObserver(([e]) => setSeen(e!.isIntersecting), { threshold: .35 });
-    a.observe(box.current!); b.observe(box.current!); return () => { a.disconnect(); b.disconnect(); };
+    // Staged for a tile on a 1440 wide screen. A smaller or larger tile keeps the same framing.
+    const wide = stage.cols * 118 - 24, high = stage.rows * 112 - 68, size = new ResizeObserver(([e]) => setFit(Math.max(stage.least ?? .4, Math.min(e!.contentRect.width / wide, Math.max(e!.contentRect.height / high, .62), 1.7))));
+    a.observe(box.current!); b.observe(box.current!); size.observe(box.current!); return () => { a.disconnect(); b.disconnect(); size.disconnect(); };
   }, []);
   useEffect(() => {
     if (!seen || still || !stage.act) return;
@@ -52,6 +54,6 @@ export function Poster({ entry, n = 0 }: { entry: Entry; n?: number }) {
     return () => clearInterval(beat);
   }, [seen]);
   const follow = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; mine.current = true; const b = box.current!.getBoundingClientRect(); send('pointermove', (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); };
-  return <div ref={box} class={`poster ${stage.look.palette.toLowerCase()}${stage.look.dark ? ' dark' : ''}`} style={{ '--zoom': stage.zoom }} onPointerMove={follow} onPointerLeave={() => { mine.current = false; }}>
+  return <div ref={box} class={`poster ${stage.look.palette.toLowerCase()}${stage.look.dark ? ' dark' : ''}`} style={{ '--zoom': stage.zoom * fit }} onPointerMove={follow} onPointerLeave={() => { mine.current = false; }}>
     {near && <Frame entry={entry} look={stage.look} title={entry.name} hold={(f) => { frame.current = f; }} />}</div>;
 }

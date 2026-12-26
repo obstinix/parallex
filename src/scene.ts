@@ -21,6 +21,8 @@ export const optionOf = (id: string, line: string) => get(id).options.find((o) =
 
 export interface Scene { stop(): void; lift(layer: number | null): void; set(id: string, values: Values): void; page(): string }
 const START = .1, END = .84;
+/** Where the camera looks in each chapter: the middle of its component, measured from the middle of the page. */
+const AIM = { wide: [[0, 290], [55, -48], [-70, -230], [40, 110], [0, 0]], tall: [[0, 278], [-90, -90], [0, -262], [0, 60], [0, 0]] } as const;
 
 export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n: number): void; landed(is: boolean): void }): Scene {
   const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T & HTMLElement>(s)!, off = new AbortController(), listen = { signal: off.signal };
@@ -61,7 +63,7 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
   addEventListener('pointermove', (e) => { if (!still && e.pointerType === 'mouse') { aim.x = e.clientX / innerWidth * 2 - 1; aim.y = e.clientY / innerHeight * 2 - 1; } }, { ...listen, passive: true });
   let mode: 'open' | 'fly' | 'done' = 'open';
   pieces.forEach(({ el, n }) => {
-    el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse' || mode === 'fly') return; clearTimeout(rest); rest = window.setTimeout(() => choose(n), 130); }, listen);
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse' || mode === 'fly' || pull.some((q) => q.held)) return; clearTimeout(rest); rest = window.setTimeout(() => choose(n), 130); }, listen);
     el.addEventListener('pointerleave', () => clearTimeout(rest), listen);
     el.addEventListener('pointerdown', (e) => {
       const q = pull[n]!; if (mode !== 'open' || q.held || e.button) return;
@@ -90,17 +92,18 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
     const next = p < START * .8 ? -1 : p > END ? CHAPTERS.length : Math.min(CHAPTERS.length - 1, Math.round(f));
     if (next !== chapter) { chapter = next; on.chapter(next); stage.dataset.at = next < 0 ? 'open' : next < CHAPTERS.length ? 'fly' : 'done'; mode = next < 0 ? 'open' : next < CHAPTERS.length ? 'fly' : 'done'; }
     const done = p > END + .045; if (done !== landed) { landed = done; on.landed(done); }
-    if (night !== p > END - .06) turnTo(p > END - .06);
+    if (night !== p > END + .015) turnTo(p > END + .015);
 
     // Open: seen from above at an angle. Fly: almost face on, far apart. Done: flat.
-    const fit = tall ? Math.min(w / 390, (h - 372) / 472) : Math.min(w / 1440, h / 900), focus = 4 - f, lean = still ? 0 : Math.sin(f * 1.7 + .6);
-    const o = tall ? { t: 55, r: -21, g: 112, s: .6, x: 0, y: -62 } : { t: 57, r: -38, g: 126, s: .8, x: 0, y: -96 };
-    const g = tall ? { t: 16, r: 0, g: 560, s: .74, x: 0, y: -150 } : { t: 20, r: 0, g: 720, s: .84, x: 226, y: -6 };
-    const e = tall ? { s: .79, y: -84 } : { s: .78, y: -88 };
+    const fit = tall ? Math.min(w / 390, (h - 380) / 464) : Math.min(w / 1440, h / 900), focus = 4 - f, lean = still ? 0 : Math.sin(f * 1.7 + .6);
+    const o = tall ? { t: 54, r: -20, g: 112, s: .63, x: 4, y: -122 } : { t: 57, r: -38, g: 126, s: .8, x: 0, y: -96 };
+    const g = tall ? { t: 14, r: 0, g: 560, s: .8, x: 0, y: -186 } : { t: 18, r: 0, g: 720, s: .8, x: 284, y: 4 };
+    const e = tall ? { s: .66, x: 0, y: -26 } : { s: .78, x: 86, y: -88 };
+    const spots = tall ? AIM.tall : AIM.wide, j = Math.min(CHAPTERS.length - 1, i + 1), near = tall ? .9 : .82, ax = lerp(spots[i]![0], spots[j]![0], f - i) * fly * near, ay = lerp(spots[i]![1], spots[j]![1], f - i) * fly * near;
     const amount = intro * (1 - flat), mix = (a: number, b: number) => lerp(a, b, fly);
     tilt = mix(o.t, still ? 0 : g.t) * amount - y * mix(6, 5) * (1 - flat * .6); scale = lerp(e.s, mix(o.s, g.s), amount) * fit;
     const turn = mix(o.r, lean * 9) * amount - x * mix(8, 2) * amount, yaw = x * lerp(mix(4, 9), 5, flat), gap = mix(o.g, g.g) * amount;
-    stack.style.transform = `translate3d(${(mix(o.x, g.x) * amount * fit).toFixed(1)}px,${(lerp(e.y, mix(o.y, g.y), amount) * (tall ? Math.min(1, fit * 1.05) : fit)).toFixed(1)}px,0) scale(${scale.toFixed(4)}) rotateX(${tilt.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg) rotateZ(${turn.toFixed(3)}deg)`;
+    stack.style.transform = `translate3d(${((lerp(e.x * flat, mix(o.x, g.x), amount) - ax * g.s * amount) * fit).toFixed(1)}px,${((lerp(e.y, mix(o.y, g.y), amount) - ay * g.s * amount) * (tall ? Math.min(1, h / 844) : fit)).toFixed(1)}px,0) scale(${scale.toFixed(4)}) rotateX(${tilt.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg) rotateZ(${turn.toFixed(3)}deg)`;
     const opened = clamp(gap / 70); stack.style.setProperty('--open', opened.toFixed(3)); stack.style.setProperty('--drop', `${(-gap + 2).toFixed(1)}px`); stack.style.setProperty('--shade', (opened * (1 - fly)).toFixed(3));
     layers.forEach((el, n) => {
       const q = pull[n]!; if (mode !== 'open') q.goal = 0; const want = q.goal + (chosen === n && mode === 'open' ? 64 : 0);

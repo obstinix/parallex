@@ -26,9 +26,10 @@ export function Save({ entry }: { entry: Entry }) {
 }
 
 export function Tile({ entry, n, fixed }: { entry: Entry; n: number; fixed?: boolean }) {
+  const Name = fixed ? 'h3' : 'h2';
   const s = STAGES[entry.id];
   return <li class="tile" style={fixed ? undefined : { '--cols': s?.cols ?? 4, '--rows': s?.rows ?? 4 }}>
-    <Poster entry={entry} n={n} /><div class="caption"><h3><Link to={`/c/${entry.id}/`}>{entry.name}</Link></h3><span>{label(entry.category)}</span><Save entry={entry} /></div></li>;
+    <Poster entry={entry} n={n} /><div class="caption"><Name><Link to={`/c/${entry.id}/`}>{entry.name}</Link></Name><span>{label(entry.category)}</span><Save entry={entry} /></div></li>;
 }
 
 /** Ctrl or Cmd and K, from anywhere. It appears at once: people who use it, use it often. */

@@ -11,30 +11,33 @@ async function check(page: Page) {
 const preview = (page: Page) => page.frameLocator('iframe[title^="Live preview"]');
 
 test('search, categories and the empty state', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/library/');
+  await expect(page.getByRole('searchbox')).toBeVisible();
   await page.keyboard.press('/');
   await page.keyboard.type('keyboard list');
   await expect(page.getByRole('status')).not.toHaveText(/^1\d\d /);
-  await expect(page.getByRole('link', { name: 'Reorder list' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Reorder list' }).first()).toBeVisible();
   await page.getByRole('searchbox').fill('zebra crossing');
   await expect(page.getByRole('heading', { name: 'Nothing matches' })).toBeVisible();
   await page.getByRole('button', { name: 'clear the search' }).click();
-  await page.getByRole('button', { name: /^3D/ }).click();
+  await page.getByRole('button', { name: /^Filter/ }).click();
+  await page.getByRole('button', { name: /^3D \d/ }).click();
   await expect(page).toHaveURL(/in=three-d/);
-  await expect(page.getByRole('status')).toHaveText('6 components');
+  await expect(page.getByRole('status')).toHaveText('7 components');
   await page.reload();
-  await expect(page.getByRole('status')).toHaveText('6 components');
+  await expect(page.getByRole('status')).toHaveText('7 components');
   await check(page);
 });
 
 test('only previews near the screen are loaded', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/library/');
   await expect(page.locator('iframe').first()).toBeAttached();
   expect(await page.locator('iframe').count()).toBeLessThan(20);
 });
 
 test('the look reaches previews, code and the next visit', async ({ page }) => {
   await page.goto('/c/async-button/');
+  await page.getByRole('button', { name: /^Look/ }).click();
   await page.getByLabel('Dark').check();
   await page.getByTitle('Fern').click();
   const button = preview(page).getByRole('button');
@@ -74,8 +77,86 @@ test('pages work directly, by link, with back, and when they do not exist', asyn
   await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Dotted globe');
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dotted globe');
-  await page.getByRole('link', { name: '3D' }).click();
-  await expect(page.getByRole('button', { name: /^3D/ })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('link', { name: 'All in 3D' }).click();
+  await page.getByRole('button', { name: /^Filter/ }).click();
+  await expect(page.getByRole('button', { name: /^3D \d/ })).toHaveAttribute('aria-pressed', 'true');
   await page.goto('/c/not-here/');
   await expect(page.getByRole('heading', { name: 'There is no such page' })).toBeVisible();
+});
+
+test('links from the earlier site still arrive', async ({ page }) => {
+  await page.goto('/?in=three-d&q=globe');
+  await expect(page).toHaveURL(/\/library\/\?q=globe&in=three-d/);
+  await expect(page.getByRole('status')).toHaveText('1 components');
+});
+
+test('the finder opens anywhere, is quick from the keyboard and closes', async ({ page }) => {
+  await page.goto('/c/globe/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('receipt');
+  await expect(page.getByRole('option').first()).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/itemised-receipt/);
+  await page.keyboard.press('Control+k'); await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('saved components are kept in this browser', async ({ page }) => {
+  await page.goto('/library/');
+  await page.getByRole('button', { name: 'Save Record crate' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: /^Saved/ }).click();
+  await expect(page.getByRole('status')).toHaveText('1 components');
+  await page.getByRole('button', { name: 'Save Record crate' }).click();
+  await expect(page.getByRole('heading', { name: 'Nothing saved yet' })).toBeVisible();
+});
+
+test('the changed line of code is marked and in view', async ({ page }) => {
+  await page.goto('/c/async-button/');
+  await page.getByRole('slider', { name: 'Minimum width' }).fill('250');
+  await expect(page.getByRole('tabpanel', { name: 'One file' }).locator('mark')).toHaveText('250px');
+  await expect(page.getByRole('tabpanel', { name: 'One file' }).locator('mark')).toBeInViewport();
+});
+
+const travel = (page: Page, at: number) => page.evaluate((v) => { const t = document.querySelector<HTMLElement>('.track')!; scrollTo(0, (t.offsetHeight - innerHeight) * v); }, at);
+for (const [name, width, height] of [['desktop', 1280, 800], ['phone', 390, 844]] as const) test(`the opening goes through every layer and gives the page away, ${name}`, async ({ page, context }) => {
+  const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.setViewportSize({ width, height });
+  await page.goto('/');
+  await expect(page.locator('.stack .px-weight-wave')).toBeAttached();
+  for (const [at, title] of [[.16, 'Motion'], [.32, 'Buttons'], [.47, 'Type'], [.62, 'Cards'], [.76, 'Background']] as const) {
+    await travel(page, at);
+    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
+    if (title === 'Cards') { await page.getByRole('slider', { name: 'Notch' }).fill('22'); await expect(page.locator('.stack .px-event-ticket')).toHaveCSS('--notch', '22px'); }
+  }
+  await travel(page, 1);
+  await page.getByRole('button', { name: 'Copy this page' }).click();
+  const code = await page.evaluate(() => navigator.clipboard.readText()), alone = await context.newPage();
+  alone.on('pageerror', (e) => errors.push(e.message)); alone.on('request', (r) => { if (/^https?:/.test(r.url())) errors.push(r.url()); });
+  await alone.setViewportSize({ width, height });
+  await alone.setContent(code);
+  for (const id of ['paper-relief', 'tilt-card', 'event-ticket', 'weight-wave', 'magnetic-button', 'number-stepper', 'endless-band']) await expect(alone.locator(`.px-${id}`)).toBeVisible();
+  await expect(alone.locator('.px-event-ticket')).toHaveCSS('--notch', '22px');
+  await alone.getByRole('button', { name: 'One more' }).click();
+  await expect(alone.getByRole('spinbutton')).toHaveValue('3');
+  expect(await alone.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test('the opening works with less motion, from the keyboard, and is accessible', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce', baseURL: baseURL! }), page = await context.newPage();
+  await page.goto('/');
+  const layer = page.getByRole('button', { name: 'Motion', exact: true });
+  await layer.focus();
+  await expect(page.locator('.take b')).toHaveText('Endless band');
+  await check(page);
+  await context.close();
+});
+
+test('without WebGL the paper relief keeps its colours', async ({ page }) => {
+  await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) { return kind === 'webgl' ? null : (get as (...a: unknown[]) => unknown).call(this, kind, ...rest); } as typeof get; });
+  await page.goto('/');
+  await expect(page.locator('.stack .px-paper-relief')).toHaveCSS('background-image', /radial-gradient/);
+  await expect(page.locator('.stack .px-paper-relief canvas')).toHaveCount(0);
 });

@@ -9,10 +9,10 @@ export const LAYERS: { name: string; pieces: Piece[] }[] = [
   { name: 'Background', pieces: [{ id: 'paper-relief', wide: [[0, 0], [0, 0]], tall: [[0, 0], [0, 0]], sheet: true }] },
   { name: 'Cards', pieces: [
     { id: 'tilt-card', wide: [[752, 220], [48, 48]], tall: [[222, 128, .7], [24, 24, .7]], solid: true },
-    { id: 'event-ticket', wide: [[48, 400], [552, 388]], tall: [[24, 416, .8], [24, 420, .8]], solid: true, white: true }] },
+    { id: 'event-ticket', wide: [[48, 400], [576, 392]], tall: [[22, 416, .8], [22, 412, .8]], solid: true, white: true }] },
   { name: 'Type', pieces: [{ id: 'weight-wave', wide: [[44, 48], [404, 70]], tall: [[20, 30], [22, 332]] }] },
   { name: 'Buttons', pieces: [
-    { id: 'magnetic-button', wide: [[520, 206], [396, 226]], tall: [[42, 128, .78], [272, 44, .78]] },
+    { id: 'magnetic-button', wide: [[520, 206], [382, 190]], tall: [[42, 128, .78], [272, 44, .78]] },
     { id: 'number-stepper', wide: [[48, 262], [840, 268]], tall: [[30, 316, .8], [272, 236, .8]] }] },
   { name: 'Motion', pieces: [{ id: 'endless-band', wide: [[0, 610], [0, 610]], tall: [[0, 572], [0, 572]] }] },
 ];
@@ -55,7 +55,7 @@ ${FRAME}
 @media (max-width: 1159px) {
   main { width: ${NARROW[0]}px; height: ${NARROW[1]}px; zoom: min(1, calc(100vw / ${NARROW[0]}px)); }
 ${all.filter(({ p }) => !p.sheet).map(({ p }) => `  .at-${p.id} { ${place(zoomed(p.tall[1]))} }`).join('\n')}
-  .px-weight-wave { font-size: 57px; }
+  .px-weight-wave { font-size: 52px; }
   .px-endless-band { font-size: 38px; }
 }
 </style>

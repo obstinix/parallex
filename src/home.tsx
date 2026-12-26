@@ -17,7 +17,10 @@ export function Home() {
   const root = useRef<HTMLElement>(null), play = useRef<Scene | null>(null);
   const [hot, setHot] = useState(1), [chapter, setChapter] = useState(-1), [landed, setLanded] = useState(false);
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(CHAPTERS.map((c) => { const o = optionOf(c.id, c.code[0]!); return [c.id, first(c.id)[o.key]!]; })));
-  useEffect(() => { const s = scene(root.current!, { layer: setHot, chapter: setChapter, landed: setLanded }); play.current = s; return () => s.stop(); }, []);
+  useEffect(() => { const s = scene(root.current!, { layer: setHot, chapter: setChapter, landed: setLanded }); play.current = s;
+    // Over the scene the menu floats. Past it, on black and white, it needs its own ground.
+    const over = new IntersectionObserver(([e]) => { document.documentElement.toggleAttribute('data-over', e!.isIntersecting); }, { rootMargin: '0px 0px -99% 0px' }); over.observe(root.current!);
+    return () => { s.stop(); over.disconnect(); }; }, []);
   const now = get(MAIN[hot]!), signature = ENTRIES.filter((e) => e.signature);
   return <main id="main" tabIndex={-1} class="home">
     <section class="track" ref={root} aria-label="A page, taken apart">
@@ -30,15 +33,15 @@ export function Home() {
           <div class="take"><p><b>{now.name}</b><code>{now.category}/{now.id}.html</code></p><Copy text={() => page(now, DEFAULT_LOOK)} what="code" /></div>
         </div>
         {CHAPTERS.map((c, n) => { const o = optionOf(c.id, c.code[0]!), v = values[c.id]!; return <article key={c.id} class={`chapter${chapter === n ? ' on' : ''}`} inert={chapter !== n}>
-          <h2>{c.title}</h2><p>{c.text}</p>
-          <label class="slider"><span>{o.label}<output>{v}</output></span><input type="range" min={o.min} max={o.max} step={o.step} value={parseFloat(v)} aria-valuetext={v} onInput={(e) => { const next = e.currentTarget.value + (o.unit ?? ''); setValues({ ...values, [c.id]: next }); play.current!.set(c.id, { [o.key]: next }); }} /></label>
+          <h2 style={{ '--n': c.title.length }}>{c.title}</h2><p>{c.text}</p>
+          <label class="slider"><span>{o.label}<b>{v}</b></span><input type="range" min={o.min} max={o.max} step={o.step} value={parseFloat(v)} aria-valuetext={v} onInput={(e) => { const next = e.currentTarget.value + (o.unit ?? ''); setValues({ ...values, [c.id]: next }); play.current!.set(c.id, { [o.key]: next }); }} /></label>
           <pre><code>{c.code.map((l) => <Line key={l} code={l} option={o.key} value={v} />)}</code></pre>
           <div class="row"><Copy text={() => page(withValues(get(c.id), { [o.key]: v }), DEFAULT_LOOK)} what="code" /><Link to={`/c/${c.id}/`} class="more">Open {get(c.id).name}</Link></div></article>; })}
-        <div class={`end${landed ? ' on' : ''}`} inert={!landed}><p>Same five layers.<br />A different page, and it is yours.</p><Copy text={() => play.current!.page()} what="this page" /></div>
+        <div class={`end${landed ? ' on' : ''}`} inert={!landed}><p>Same five layers. A different page.</p><Copy text={() => play.current!.page()} what="this page" /><small>One file, no dependencies. The typefaces are named, not included.</small></div>
       </div>
     </section>
     <section class="best"><h2>Start with<br />these three</h2><ul class="trio">{signature.map((e, n) => <Tile key={e.id} entry={e} n={n} fixed />)}</ul></section>
-    <section class="way"><h2>Take it, change it, own&nbsp;it</h2>
+    <section class="way"><h2>Take it,<br />change it,<br />own it</h2>
       <dl><div><dt>Take it</dt><dd>Every piece is one file of HTML, CSS and JavaScript. Copy it and it runs. There is nothing to install.</dd></div>
         <div><dt>Change it</dt><dd>Move a control and watch the line of code it changes. What you copy is exactly what you see.</dd></div>
         <div><dt>Hand it over</dt><dd>Each piece comes with a prompt for Claude Code, Codex, Gemini CLI, Antigravity and Cursor, so your tool can rebuild it in your project.</dd></div></dl></section>
