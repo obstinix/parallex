@@ -32,6 +32,7 @@
 .px-arc-gauge circle{fill:var(--text)}
 .px-arc-gauge strong{display:block;font:800 46px/1 var(--display);margin-top:12px}
 .px-arc-gauge p{margin:6px 0 0;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.px-arc-gauge .hand{transition:none}}
 </style>
 <div class="px-arc-gauge" data-value="68" data-max="100" data-low="55" data-high="85"><svg viewBox="0 0 300 170" role="meter" aria-label="Greenhouse humidity" aria-valuemin="0"><path class="track"/><path class="good"/><path class="hand" d="M150 150V44"/><circle cx="150" cy="150" r="13"/></svg><strong></strong><p></p></div>
 <script>

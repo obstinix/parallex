@@ -41,6 +41,7 @@
 .px-file-drop li button{min-height:40px;border:0;background:none;color:inherit;font:650 15px var(--body);text-decoration:underline;cursor:pointer}
 .px-file-drop p{margin:10px 0 0}
 .px-file-drop button:active:not(:disabled){transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.px-file-drop .sheet{transition:none}}
 </style>
 <div class="px-file-drop" data-limit="10"><label><svg viewBox="0 0 120 92" aria-hidden="true"><path class="sheet" d="M36 4h36l14 14v44H36z" fill="var(--accent)"/><path class="sheet" d="M46 34l10-12 8 8 5-5 8 9z" fill="var(--on-accent)"/><path d="M8 52h26l8 14h36l8-14h26v34H8z" fill="var(--text)"/></svg><b>Drop pictures or PDFs here</b><span></span><input type="file" multiple accept="image/*,application/pdf"></label><p role="status"></p><ul aria-label="Files"></ul></div>
 <script>

@@ -86,3 +86,8 @@ test('the CSS export holds every variable once for each half', () => {
   const css = cssFile(DEFAULT_LOOK); for (const name of ['--bg', '--surface', '--text', '--muted', '--line', '--accent', '--on-accent']) assert.equal(css.split(`  ${name}:`).length - 1, 2, name);
   for (const name of ['--radius', '--display', '--body', '--t']) assert.equal(css.split(`  ${name}:`).length - 1, 1, name);
 });
+
+test('whatever moves across the screen asks about reduced motion', () => {
+  const clocks = ['hold-to-confirm', 'person-card', 'activity-feed', 'open-now', 'launch-countdown', 'honest-progress', 'sorting', 'undo-toast']; // here the change is the content
+  for (const c of library) if (!clocks.includes(c.id) && /requestAnimationFrame|setInterval|\.animate\(|@keyframes|startViewTransition/.test(c.css + c.js)) assert.match(c.css + c.js, /prefers-reduced-motion/, c.id);
+});
