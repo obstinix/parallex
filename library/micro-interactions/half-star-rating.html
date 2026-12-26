@@ -1,0 +1,33 @@
+<!--parallex
+{
+  "name": "Half-star rating",
+  "purpose": "Collects or shows a rating in half steps",
+  "how": "Ten radio buttons, each covering half a star, give keyboard support and a form value. The stars are one path clipped to the chosen width.",
+  "tags": [
+    "stars",
+    "rating",
+    "review",
+    "radio"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-half-star-rating{margin:0;padding:0;border:0;text-align:center;font:18px var(--body);color:var(--text)}
+.px-half-star-rating legend{padding:0;margin:0 auto 12px;font-weight:600}
+.px-half-star-rating div{position:relative;width:260px;height:52px;background:var(--line);clip-path:path('M26 3l7 15.200 16.600 2-12.300 11.400 3.300 16.400L26 39.800 11.400 48l3.300-16.400L2.400 20.200l16.600-2zM78 3l7 15.200 16.600 2-12.300 11.400 3.300 16.400L78 39.800 63.400 48l3.300-16.400-12.300-11.400 16.600-2zM130 3l7 15.200 16.600 2-12.300 11.400 3.300 16.400L130 39.800 115.400 48l3.300-16.400-12.300-11.400 16.600-2zM182 3l7 15.200 16.600 2-12.300 11.400 3.300 16.400L182 39.800 167.400 48l3.300-16.400-12.300-11.400 16.600-2zM234 3l7 15.200 16.600 2-12.300 11.400 3.300 16.400L234 39.800 219.400 48l3.300-16.400-12.300-11.400 16.600-2z')}
+.px-half-star-rating div::before{content:'';position:absolute;inset:0 auto 0 0;width:calc(var(--value,0)*10%);background:var(--accent)}
+.px-half-star-rating input{position:absolute;top:0;width:10%;height:100%;margin:0;opacity:0;cursor:pointer}
+.px-half-star-rating:focus-within legend{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--accent)}
+.px-half-star-rating output{display:block;margin-top:10px;color:var(--muted)}
+</style>
+<fieldset class="px-half-star-rating"><legend>How was the soup?</legend><div></div><output>No rating yet</output></fieldset>
+<script>
+document.querySelectorAll('.px-half-star-rating').forEach((root, n) => {
+  const box = root.querySelector('div'), out = root.querySelector('output'); let value = 0;
+  const paint = (v) => { box.style.setProperty('--value', v); out.textContent = v ? `${v / 2} out of 5` : 'No rating yet'; };
+  for (let i = 1; i <= 10; i++) { const r = document.createElement('input'); r.type = 'radio'; r.name = `px-stars-${n}`; r.value = i / 2; r.ariaLabel = `${i / 2} ${i === 2 ? 'star' : 'stars'}`; r.style.left = (i - 1) * 10 + '%'; r.onchange = () => { value = i; paint(i); }; r.onpointerenter = () => paint(i); box.append(r); }
+  box.onpointerleave = () => paint(value);
+});
+</script>

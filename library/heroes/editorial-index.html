@@ -1,0 +1,31 @@
+<!--parallex
+{
+  "name": "Editorial hero",
+  "purpose": "Opens a publication with its lead story and the contents of the issue",
+  "how": "Type and rules carry the page. A subgrid keeps the numbers, titles and page numbers aligned at every width.",
+  "tags": [
+    "hero",
+    "magazine",
+    "typography"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-editorial-index{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:40px 64px;max-width:1200px;min-height:88vh;margin:auto;padding:48px 24px;align-content:center;color:var(--text);font-family:var(--body)}
+.px-editorial-index h1{margin:0;font:600 clamp(46px,8vw,108px)/.93 var(--display);letter-spacing:-.03em;text-wrap:balance}
+.px-editorial-index .lead p{max-width:44ch;margin:24px 0;font-size:19px;color:var(--muted)}
+.px-editorial-index .lead a{color:var(--accent);font-weight:600}
+.px-editorial-index h2{margin:0 0 10px;font:600 20px var(--display)}
+.px-editorial-index ol{display:grid;grid-template-columns:1fr auto;margin:0;padding:0;list-style:none;border-top:2px solid var(--text)}
+.px-editorial-index li,.px-editorial-index li a{display:grid;grid-column:1/-1;grid-template-columns:subgrid}
+.px-editorial-index li a{gap:16px;padding:15px 0;border-bottom:1px solid var(--line);color:inherit;font-size:18px;text-decoration:none}
+.px-editorial-index li a:hover{color:var(--accent)}
+.px-editorial-index small{color:var(--muted);font-size:16px;font-variant-numeric:tabular-nums}
+</style>
+<section class="px-editorial-index">
+  <div class="lead"><h1>The town that moved uphill</h1><p>After three floods in ten years, Aldmere took its houses apart and rebuilt them forty metres higher. We walked the old streets with the people who carried the bricks.</p><a href="#story">Read the story</a></div>
+  <nav aria-label="In this issue"><h2>In this issue</h2><ol>
+    <li><a href="#a">A school with no roof<small>14</small></a></li><li><a href="#b">Counting moths at midnight<small>22</small></a></li><li><a href="#c">The last tram driver<small>31</small></a></li><li><a href="#d">Letters about bread<small>40</small></a></li><li><a href="#e">How to read a river<small>52</small></a></li></ol></nav>
+</section>

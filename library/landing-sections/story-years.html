@@ -1,0 +1,40 @@
+<!--parallex
+{
+  "name": "Story in years",
+  "purpose": "Tells the history of a place or company along a line",
+  "how": "The distance between entries follows the real time between them. It scrolls with snap points, by dragging a trackpad or with the two buttons.",
+  "tags": [
+    "timeline",
+    "history",
+    "horizontal",
+    "snap"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "--year",
+      "label": "Space per year",
+      "min": 6,
+      "max": 40,
+      "step": 2,
+      "unit": "px"
+    }
+  ]
+}
+-->
+<style>
+.px-story-years{--year:16px;padding:56px 0;color:var(--text);font-family:var(--body)}
+.px-story-years .head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;padding:0 clamp(20px,5vw,64px);margin-bottom:34px}
+.px-story-years h2{margin:0;font:700 clamp(32px,5vw,56px)/1 var(--display)}
+.px-story-years .head button{min-height:46px;padding:0 18px;border:1px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:600 16px var(--body);cursor:pointer}
+.px-story-years ol{display:flex;margin:0;padding:16px clamp(20px,5vw,64px) 24px;list-style:none;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:clamp(20px,5vw,64px)}
+.px-story-years li{flex:none;width:calc(230px + var(--gap)*var(--year));padding:22px 30px 0 0;border-top:3px solid var(--text);scroll-snap-align:start}
+.px-story-years li:last-child{width:260px}
+.px-story-years li::before{content:'';display:block;width:17px;height:17px;margin:-32px 0 14px;border-radius:50%;background:var(--accent);outline:5px solid var(--bg)}
+.px-story-years b{display:block;font:700 38px/1 var(--display)}
+.px-story-years p{max-width:220px;margin:8px 0 0;color:var(--muted)}
+</style>
+<section class="px-story-years"><div class="head"><h2>Four mills, one stream</h2><div><button type="button">Earlier</button> <button type="button">Later</button></div></div><ol tabindex="0" aria-label="History"><li><b>1871</b><p>Two brothers dam the stream to saw wood.</p></li><li><b>1890</b><p>The saw makes way for looms. Forty people work here.</p></li><li><b>1931</b><p>The looms stop. The building stores potatoes.</p></li><li><b>1978</b><p>Students squat in the mill and repair the roof.</p></li><li><b>1984</b><p>The town sells it to them for one coin.</p></li><li><b>2019</b><p>The wheel turns again and lights the whole street.</p></li></ol></section>
+<script>
+document.querySelectorAll('.px-story-years').forEach((root) => { const list = root.querySelector('ol'), items = [...list.children], year = (li) => +li.querySelector('b').textContent; items.forEach((li, i) => li.style.setProperty('--gap', items[i + 1] ? year(items[i + 1]) - year(li) : 0)); root.querySelectorAll('.head button').forEach((b, i) => { b.onclick = () => list.scrollBy({ left: (i ? 1 : -1) * innerWidth * .6, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); });
+</script>

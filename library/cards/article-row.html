@@ -1,0 +1,38 @@
+<!--parallex
+{
+  "name": "Article card",
+  "purpose": "Presents a story so that the whole card is one clear link",
+  "how": "The heading's link covers the card, so screen readers hear one link and text can still be selected. A container query moves the picture to the side when the card is wide.",
+  "tags": [
+    "blog",
+    "article",
+    "container-query"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "--width",
+      "label": "Card width",
+      "min": 260,
+      "max": 680,
+      "step": 20,
+      "unit": "px"
+    }
+  ]
+}
+-->
+<style>
+.px-article-row{--width:600px;width:min(var(--width),92vw);container-type:inline-size;color:var(--text);font-family:var(--body)}
+.px-article-row article{position:relative;display:grid;gap:18px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.px-article-row svg{display:block;width:100%;border-radius:var(--radius);background:var(--accent)}
+.px-article-row h3{margin:0 0 8px;font:700 25px/1.12 var(--display);text-wrap:balance}
+.px-article-row h3 a{color:inherit;text-decoration:none}
+.px-article-row h3 a::after{content:'';position:absolute;inset:0}
+.px-article-row article:hover h3{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--accent)}
+.px-article-row p{margin:0 0 10px;color:var(--muted)}
+@container (min-width:480px){.px-article-row article{grid-template-columns:200px 1fr;align-items:center}}
+</style>
+<div class="px-article-row"><article>
+  <svg viewBox="0 0 200 150" aria-hidden="true"><path d="M0 112c40-34 74-34 104-8s62 24 96-6v52H0z" fill="var(--text)"/><circle cx="142" cy="48" r="20" fill="var(--on-accent)"/></svg>
+  <div><h3><a href="#tide">Living by the tide table</a></h3><p>On Holm island, shops open when the causeway is dry. A year of odd hours, told by the baker.</p><p>Ines Marl, 7 minute read</p></div>
+</article></div>

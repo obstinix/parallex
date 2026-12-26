@@ -1,0 +1,57 @@
+<!--parallex
+{
+  "name": "Terminal hero",
+  "purpose": "Introduces a command-line product by running it in front of the visitor",
+  "how": "A script of commands and outputs is typed line by line. The full text is in the page from the start for search engines and screen readers. Reduced motion shows it all at once.",
+  "tags": [
+    "hero",
+    "developer",
+    "terminal",
+    "typing"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "data-pace",
+      "label": "Typing pace",
+      "min": 15,
+      "max": 120,
+      "step": 5,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-terminal-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:48px;align-items:center;min-height:88vh;max-width:1160px;margin:auto;padding:48px 24px;font-family:var(--body);color:var(--text)}
+.px-terminal-hero h1{margin:0 0 18px;font:700 clamp(38px,5.4vw,70px)/1 var(--display);letter-spacing:-.025em}
+.px-terminal-hero p{max-width:42ch;margin:0 0 26px;font-size:18px;color:var(--muted)}
+.px-terminal-hero a{display:inline-block;padding:14px 24px;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font-weight:600;text-decoration:none}
+.px-terminal-hero pre{min-height:300px;margin:0;padding:24px;border-radius:calc(var(--radius) + 4px);background:var(--text);color:var(--bg);font:15px/1.75 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.px-terminal-hero pre b::before{content:'$ '}
+.px-terminal-hero .off{visibility:hidden}
+</style>
+<section class="px-terminal-hero" data-pace="45">
+  <div><h1>Back up a server in one line</h1><p>Tarn copies only what changed, encrypts it before it leaves, and tells you when a restore would fail.</p><a href="#install">Read the install guide</a></div>
+  <pre><b>tarn init s3://backups</b>
+Created an encrypted store.
+<b>tarn save /var/www</b>
+Scanned 18,204 files
+Copied  212 changed files (48 MB)
+<b>tarn check</b>
+Restored a sample of 50 files. All match.</pre>
+</section>
+<script>
+document.querySelectorAll('.px-terminal-hero').forEach((hero) => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const pace = +hero.dataset.pace, nodes = [];
+  // Wrap every character, hidden, so the block keeps its final size while it types.
+  for (const node of [...hero.querySelector('pre').childNodes]) {
+    const typed = node.nodeName === 'B', text = node.textContent, box = typed ? node : document.createElement('span');
+    if (!typed) node.replaceWith(box);
+    box.replaceChildren(...(typed ? [...text] : [text]).map((t) => { const s = document.createElement('span'); s.className = 'off'; s.textContent = t; nodes.push([s, typed ? pace : 420]); return s; }));
+  }
+  const next = () => { const item = nodes.shift(); if (!item) return; item[0].className = ''; setTimeout(next, item[1]); };
+  setTimeout(next, 500);
+});
+</script>

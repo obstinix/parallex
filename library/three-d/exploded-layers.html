@@ -1,0 +1,45 @@
+<!--parallex
+{
+  "name": "Exploded layers",
+  "purpose": "Pulls a flat screen apart into the layers it is made of",
+  "how": "One range input sets the distance between the planes. Pointing at a name, or focusing it, lifts that layer out.",
+  "tags": [
+    "css",
+    "3d",
+    "isometric",
+    "layers",
+    "explain"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "--spread",
+      "label": "Spread",
+      "min": 0,
+      "max": 110,
+      "step": 5,
+      "unit": "px"
+    }
+  ]
+}
+-->
+<style>
+.px-exploded-layers{--spread:60px;display:grid;grid-template-columns:auto auto;gap:24px 70px;align-items:center;justify-content:center;width:min(700px,calc(100vw - 32px));color:var(--text);font-family:var(--body)}
+.px-exploded-layers .scene{height:380px;width:min(300px,100%);display:grid;place-items:center;perspective:1600px}
+.px-exploded-layers .stack{position:relative;width:200px;height:240px;transform:rotateX(56deg) rotateZ(-42deg);transform-style:preserve-3d}
+.px-exploded-layers .stack>div{position:absolute;inset:0;border:2px solid var(--text);border-radius:var(--radius);background:color-mix(in srgb,var(--surface) 86%,transparent);transform:translateZ(calc((var(--i) - 1.5)*var(--spread)));transition:transform calc(.35s*var(--t)),background calc(.35s*var(--t));overflow:hidden}
+.px-exploded-layers .stack>.lit{background:var(--accent);transform:translateZ(calc((var(--i) - 1.5)*var(--spread))) translate(26px,-26px)}
+.px-exploded-layers .grid{background-image:repeating-linear-gradient(var(--line) 0 1px,#0000 1px 24px),repeating-linear-gradient(90deg,var(--line) 0 1px,#0000 1px 24px)!important}
+.px-exploded-layers .blocks::before{content:'';position:absolute;inset:20px 20px auto;height:80px;background:var(--text);box-shadow:0 96px 0 var(--muted)}
+.px-exploded-layers .words::before{content:'';position:absolute;inset:36px 70px auto 34px;height:10px;background:var(--text);box-shadow:0 20px 0 var(--text),0 40px 0 var(--muted),0 112px 0 var(--text)}
+.px-exploded-layers .hits::before{content:'';position:absolute;right:26px;bottom:24px;width:74px;height:32px;border:3px dashed var(--text)}
+.px-exploded-layers ul{margin:0;padding:0;list-style:none}
+.px-exploded-layers button{width:100%;min-height:46px;padding:0 14px;border:0;border-left:3px solid var(--line);background:none;color:inherit;font:600 18px var(--body);text-align:left;cursor:pointer}
+.px-exploded-layers button:hover,.px-exploded-layers button:focus{border-color:var(--accent)}
+@media (max-width:560px){.px-exploded-layers{grid-template-columns:minmax(0,1fr);justify-items:center}}
+@media (prefers-reduced-motion:reduce){.px-exploded-layers .stack>div{transition:none}}
+</style>
+<div class="px-exploded-layers"><div class="scene" aria-hidden="true"><div class="stack"><div class="grid" style="--i:0"></div><div class="blocks" style="--i:1"></div><div class="words" style="--i:2"></div><div class="hits" style="--i:3"></div></div></div><ul><li><button type="button" data-n="3">Touch areas</button></li><li><button type="button" data-n="2">Words</button></li><li><button type="button" data-n="1">Blocks</button></li><li><button type="button" data-n="0">Grid</button></li></ul></div>
+<script>
+document.querySelectorAll('.px-exploded-layers').forEach((root) => { const planes = [...root.querySelectorAll('.stack>div')], lift = (n) => planes.forEach((p, i) => p.classList.toggle('lit', i === n)); root.querySelectorAll('button').forEach((b) => { b.onpointerenter = b.onfocus = () => lift(+b.dataset.n); b.onpointerleave = b.onblur = () => lift(-1); }); });
+</script>

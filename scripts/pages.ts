@@ -1,0 +1,14 @@
+/** Gives every component its own HTML page, with its own title and description, so links and refreshes work on any static host. */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { library } from './library.ts';
+
+const shell = readFileSync('dist/index.html', 'utf8'), site = 'https://parallex-webpage.vercel.app';
+const safe = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+for (const c of library) {
+  mkdirSync(`dist/c/${c.id}`, { recursive: true });
+  writeFileSync(`dist/c/${c.id}/index.html`, shell.replace(/<title>.*?<\/title>/, `<title>${safe(c.name)} - Parallex</title>`).replace(/(name="description" content=")[^"]*/, (_, a) => a + safe(`${c.purpose}. Plain HTML, CSS and JavaScript with a live preview.`)));
+}
+writeFileSync('dist/404.html', shell);
+writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', ...library.map((c) => `c/${c.id}/`)].map((p) => `<url><loc>${site}/${p}</loc></url>`).join('')}</urlset>\n`);
+writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`);
+console.log(`${library.length} component pages`);

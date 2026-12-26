@@ -1,0 +1,28 @@
+<!--parallex
+{
+  "name": "Site index footer",
+  "purpose": "Lists every main page, grouped, at the end of a large site",
+  "how": "Groups flow into as many columns as fit, without media queries. The year is written by the script, so it is never out of date.",
+  "tags": [
+    "footer",
+    "sitemap",
+    "links"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-site-index{padding:56px clamp(20px,5vw,72px) 28px;background:var(--text);color:var(--bg);font-family:var(--body)}
+.px-site-index .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:36px}
+.px-site-index h2{margin:0 0 12px;font:700 19px var(--display)}
+.px-site-index ul{margin:0;padding:0;list-style:none}
+.px-site-index a{display:inline-block;padding:7px 0;color:inherit;text-decoration-color:transparent;text-underline-offset:4px}
+.px-site-index a:hover{text-decoration-color:currentColor}
+.px-site-index .end{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:48px;padding-top:20px;border-top:1px solid color-mix(in srgb,var(--bg) 30%,transparent)}
+.px-site-index .end p{margin:7px auto 0 0}
+</style>
+<footer class="px-site-index"><div class="groups"><section><h2>Museum</h2><ul><li><a href="#1">Opening times</a></li><li><a href="#2">Tickets</a></li><li><a href="#3">Getting here</a></li></ul></section><section><h2>Collection</h2><ul><li><a href="#4">Ships</a></li><li><a href="#5">Instruments</a></li><li><a href="#6">Letters</a></li></ul></section><section><h2>Schools</h2><ul><li><a href="#7">Book a class visit</a></li><li><a href="#8">Lesson plans</a></li></ul></section><section><h2>About</h2><ul><li><a href="#9">Our work</a></li><li><a href="#10">Jobs</a></li><li><a href="#11">Press</a></li></ul></section></div><div class="end"><p>&copy; <span></span> Harbour Museum</p><a href="#12">Privacy</a><a href="#13">Accessibility</a></div></footer>
+<script>
+document.querySelectorAll('.px-site-index .end span').forEach((s) => { s.textContent = new Date().getFullYear(); });
+</script>

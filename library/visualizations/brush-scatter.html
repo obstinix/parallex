@@ -1,0 +1,38 @@
+<!--parallex
+{
+  "name": "Brush scatter",
+  "purpose": "Lets people draw a box around points and read what is inside",
+  "how": "Drag over the plot to select. The averages of the selection stand beside those of everything, so a pattern can be checked with numbers. Two sliders do the same from the keyboard.",
+  "tags": [
+    "scatterplot",
+    "brush",
+    "selection",
+    "data"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-brush-scatter{width:min(600px,94vw);color:var(--text);font:16px var(--body)}
+.px-brush-scatter svg{display:block;width:100%;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);cursor:crosshair;touch-action:none;user-select:none}
+.px-brush-scatter circle{fill:var(--muted);opacity:.55}
+.px-brush-scatter circle.in{fill:var(--accent);opacity:1}
+.px-brush-scatter rect{fill:var(--accent);opacity:.14}
+.px-brush-scatter text{fill:var(--muted);font:14px var(--body)}
+.px-brush-scatter div{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;margin-top:12px}
+.px-brush-scatter label{display:grid}
+.px-brush-scatter input{width:100%;height:28px;accent-color:var(--accent)}
+.px-brush-scatter p{margin:10px 0 0}
+</style>
+<div class="px-brush-scatter"><svg viewBox="0 0 600 340" role="img" aria-label="Age and price of 90 used bicycles"><text x="590" y="330" text-anchor="end">Age, 0 to 15 years</text><text x="10" y="22">Price, up to $900</text><rect/></svg><div><label>From year<input type="range" min="0" max="15" value="0"></label><label>To year<input type="range" min="0" max="15" value="4"></label></div><p role="status"></p></div>
+<script>
+document.querySelectorAll('.px-brush-scatter').forEach((root) => {
+  const pts = Array.from({ length: 90 }, (_, i) => { const r = (n) => { const v = Math.sin(i * 91.7 + n * 47.3) * 9999; return v - Math.floor(v); }, age = r(1) * 14.5 + .2; return { age, price: Math.max(40, 780 * Math.exp(-age / 6.5) + (r(2) - .5) * 210) }; }); // sample data
+  const svg = root.querySelector('svg'), box = svg.querySelector('rect'), note = root.querySelector('p'), [lo, hi] = root.querySelectorAll('input'), X = (a) => a / 15 * 600, Y = (p) => 335 - p / 900 * 325, mean = (l, k) => l.reduce((s, p) => s + p[k], 0) / l.length; let from;
+  pts.forEach((p) => { p.e = svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'circle')); p.e.setAttribute('cx', X(p.age)); p.e.setAttribute('cy', Y(p.price)); p.e.setAttribute('r', 5); });
+  const select = (x1, y1, x2, y2) => { const [a, b] = [Math.min(x1, x2), Math.max(x1, x2)], [c, d] = [Math.min(y1, y2), Math.max(y1, y2)]; for (const [k, v] of Object.entries({ x: a, y: c, width: b - a, height: d - c })) box.setAttribute(k, v); const inside = pts.filter((p) => { const on = X(p.age) >= a && X(p.age) <= b && Y(p.price) >= c && Y(p.price) <= d; p.e.classList.toggle('in', on); return on; }); note.textContent = inside.length ? `${inside.length} bicycles, on average ${mean(inside, 'age').toFixed(1)} years and $${Math.round(mean(inside, 'price'))}. All: ${mean(pts, 'age').toFixed(1)} years and $${Math.round(mean(pts, 'price'))}.` : 'No bicycle in this area.'; };
+  const at = (e) => { const b = svg.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 600, (e.clientY - b.top) / b.height * 340]; }; svg.onpointerdown = (e) => { from = at(e); svg.setPointerCapture(e.pointerId); }; svg.onpointermove = (e) => { if (from) select(...from, ...at(e)); }; svg.onpointerup = svg.onpointercancel = () => { from = null; };
+  const slide = () => select(X(+lo.value), 0, X(+hi.value), 340); lo.oninput = hi.oninput = slide; slide();
+});
+</script>

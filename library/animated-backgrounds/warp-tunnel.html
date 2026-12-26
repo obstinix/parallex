@@ -1,0 +1,43 @@
+<!--parallex
+{
+  "name": "Warp tunnel",
+  "purpose": "Flies through a tunnel of squares towards the pointer",
+  "how": "Each frame is a square at some distance. Its size is one divided by that distance, which is all the perspective there is. The vanishing point follows the pointer with a delay.",
+  "tags": [
+    "canvas",
+    "tunnel",
+    "perspective",
+    "pointer"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "data-speed",
+      "label": "Speed",
+      "min": 1,
+      "max": 12,
+      "step": 1,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-warp-tunnel{position:relative;min-height:100vh;background:var(--bg);overflow:hidden}
+.px-warp-tunnel canvas{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<div class="px-warp-tunnel" data-speed="4"><canvas aria-hidden="true"></canvas></div>
+<script>
+document.querySelectorAll('.px-warp-tunnel').forEach((root) => {
+  const canvas = root.firstElementChild, c = canvas.getContext('2d'), speed = +root.dataset.speed / 600, accent = getComputedStyle(root).getPropertyValue('--accent'), n = 26; let w, h, frame, move = 0, x = 0, y = 0, tx = 0, ty = 0;
+  const draw = () => {
+    c.clearRect(0, 0, w, h); c.strokeStyle = accent; const corners = [];
+    for (let i = 0; i < n; i++) { const z = ((i - move) % n + n) % n / n * 1.5 + .06, s = Math.max(w, h) * .16 / z, px = w / 2 + x * (1 - .16 / z) * .5, py = h / 2 + y * (1 - .16 / z) * .5; c.globalAlpha = Math.min(1, 1.15 - z / 1.6); c.lineWidth = Math.max(.6, 2.6 - z * 1.6); c.strokeRect(px - s, py - s * .7, s * 2, s * 1.4); corners.push([z, px, py, s]); }
+    corners.sort((a, b) => a[0] - b[0]); c.globalAlpha = .5; c.lineWidth = 1; for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { c.beginPath(); corners.forEach(([, px, py, s]) => c.lineTo(px + sx * s, py + sy * s * .7)); c.stroke(); }
+  };
+  const loop = () => { move = (move + speed * n) % n; x += (tx - x) * .05; y += (ty - y) * .05; draw(); frame = requestAnimationFrame(loop); };
+  const size = () => { const d = Math.min(2, devicePixelRatio); w = root.clientWidth; h = root.clientHeight; canvas.width = w * d; canvas.height = h * d; c.setTransform(d, 0, 0, d, 0, 0); draw(); };
+  root.onpointermove = (e) => { const b = root.getBoundingClientRect(); tx = e.clientX - b.left - w / 2; ty = e.clientY - b.top - h / 2; };
+  new ResizeObserver(size).observe(root); size(); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) new IntersectionObserver(([e]) => { cancelAnimationFrame(frame); if (e.isIntersecting) loop(); }).observe(root);
+});
+</script>

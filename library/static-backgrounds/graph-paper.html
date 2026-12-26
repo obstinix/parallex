@@ -1,0 +1,28 @@
+<!--parallex
+{
+  "name": "Graph paper",
+  "purpose": "Gives a page a measured, technical ground",
+  "how": "Four gradients draw fine and bold lines, with no image file. A mask can fade the grid towards one side, so text stays readable.",
+  "tags": [
+    "css",
+    "pattern",
+    "grid"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "--cell",
+      "label": "Cell size",
+      "min": 8,
+      "max": 40,
+      "step": 2,
+      "unit": "px"
+    }
+  ]
+}
+-->
+<style>
+.px-graph-paper{--cell:16px;position:relative;min-height:100vh;background:var(--bg)}
+.px-graph-paper::before{content:'';position:absolute;inset:0;--fine:color-mix(in srgb,var(--accent) 22%,transparent);--bold:color-mix(in srgb,var(--accent) 48%,transparent);background:linear-gradient(var(--bold) 1px,#0000 1px) 0 0/calc(var(--cell)*5) calc(var(--cell)*5),linear-gradient(90deg,var(--bold) 1px,#0000 1px) 0 0/calc(var(--cell)*5) calc(var(--cell)*5),linear-gradient(var(--fine) 1px,#0000 1px) 0 0/var(--cell) var(--cell),linear-gradient(90deg,var(--fine) 1px,#0000 1px) 0 0/var(--cell) var(--cell);mask:linear-gradient(105deg,#0004,#000 70%)}
+</style>
+<div class="px-graph-paper"></div>

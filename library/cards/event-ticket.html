@@ -1,0 +1,41 @@
+<!--parallex
+{
+  "name": "Event ticket",
+  "purpose": "Holds the details of a booking in the form people expect",
+  "how": "The notches are cut with a CSS mask, so any background shows through. The strip of bars is drawn from the booking code and is decoration, not a scannable code.",
+  "tags": [
+    "ticket",
+    "event",
+    "mask",
+    "qr"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "--notch",
+      "label": "Notch",
+      "min": 6,
+      "max": 24,
+      "step": 1,
+      "unit": "px"
+    }
+  ]
+}
+-->
+<style>
+.px-event-ticket{--notch:14px;display:grid;grid-template-columns:1fr auto;width:min(560px,92vw);background:var(--accent);color:var(--on-accent);font-family:var(--body);border-radius:var(--radius);mask:radial-gradient(circle var(--notch) at calc(100% - 128px) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle var(--notch) at calc(100% - 128px) 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
+.px-event-ticket>div:first-child{padding:26px;min-width:0}
+.px-event-ticket h3{margin:0 0 20px;font:700 clamp(26px,5vw,38px)/1 var(--display)}
+.px-event-ticket dl{display:flex;flex-wrap:wrap;gap:12px 28px;margin:0}
+.px-event-ticket dd{margin:0;font-weight:700;font-size:18px}
+.px-event-ticket .stub{display:grid;justify-items:center;align-content:center;gap:10px;width:128px;border-left:2px dashed;font-weight:600}
+.px-event-ticket .bars{display:flex;gap:2px;height:70px}
+.px-event-ticket .bars i{background:currentColor}
+</style>
+<article class="px-event-ticket"><div><h3>Night of Short Films</h3><dl><div><dt>Date</dt><dd>14 March</dd></div><div><dt>Doors</dt><dd>19:30</dd></div><div><dt>Seat</dt><dd>F 12</dd></div></dl></div><div class="stub"><div class="bars" aria-hidden="true"></div><span>KX42-90</span></div></article>
+<script>
+document.querySelectorAll('.px-event-ticket').forEach((t) => {
+  const code = t.querySelector('span').textContent, bars = t.querySelector('.bars');
+  bars.append(...[...code].flatMap((c) => [c.charCodeAt() % 4 + 1, c.charCodeAt() % 3 + 1]).map((w) => { const i = document.createElement('i'); i.style.width = w + 'px'; return i; }));
+});
+</script>

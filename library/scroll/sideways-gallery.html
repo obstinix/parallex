@@ -1,0 +1,38 @@
+<!--parallex
+{
+  "name": "Sideways gallery",
+  "purpose": "Turns downward scrolling into a walk along a wall",
+  "how": "The section is as tall as the wall is long, so the distance matches the scroll exactly. Focusing a picture with the keyboard scrolls to it. With reduced motion it is a normal scrolling row.",
+  "tags": [
+    "horizontal",
+    "scroll",
+    "pin",
+    "gallery"
+  ],
+  "layout": "scroll",
+  "options": []
+}
+-->
+<style>
+.px-sideways-gallery{color:var(--text);font-family:var(--body)}
+.px-sideways-gallery .pin{position:sticky;top:0;display:flex;align-items:center;height:100vh;overflow:hidden}
+.px-sideways-gallery ul{display:flex;gap:6vw;margin:0;padding:0 10vw;list-style:none}
+.px-sideways-gallery li{flex:none;width:min(66vw,470px)}
+.px-sideways-gallery li:nth-child(even){margin-top:14vh;width:min(50vw,330px)}
+.px-sideways-gallery svg{display:block;width:100%;background:var(--surface);border:10px solid var(--surface);outline:1px solid var(--line)}
+.px-sideways-gallery a{display:block;color:inherit;font-weight:600;text-decoration:none}
+.px-sideways-gallery span{display:block;margin-top:12px}
+.px-sideways-gallery.still{height:auto!important}
+.px-sideways-gallery.still .pin{position:static;overflow-x:auto}
+</style>
+<section class="px-sideways-gallery" aria-label="Exhibition"><div class="pin" tabindex="0"><ul>
+  <li><a href="#1"><svg viewBox="0 0 300 200" aria-hidden="true"><circle cx="150" cy="100" r="70" fill="var(--accent)"/></svg><span>Noon, enamel on steel</span></a></li><li><a href="#2"><svg viewBox="0 0 200 260" aria-hidden="true"><path d="M0 260 100 40l100 220z" fill="var(--text)"/></svg><span>Tent, ink on paper</span></a></li><li><a href="#3"><svg viewBox="0 0 300 200" aria-hidden="true"><path d="M0 50h300M0 100h300M0 150h300" stroke="var(--accent)" stroke-width="22"/></svg><span>Three rivers, wool</span></a></li><li><a href="#4"><svg viewBox="0 0 200 260" aria-hidden="true"><path d="M30 30h140v200H30z" fill="none" stroke="var(--text)" stroke-width="18"/><circle cx="100" cy="130" r="26" fill="var(--accent)"/></svg><span>Door with a view, oak</span></a></li><li><a href="#5"><svg viewBox="0 0 300 200" aria-hidden="true"><path d="M0 200C80 60 130 60 150 120s90 20 150-90v170z" fill="var(--accent)"/></svg><span>Swell, linocut</span></a></li></ul></div></section>
+<script>
+document.querySelectorAll('.px-sideways-gallery').forEach((root) => {
+  const pin = root.querySelector('.pin'), wall = root.querySelector('ul'); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return root.classList.add('still');
+  let far = 0; const move = () => { wall.style.transform = `translateX(${-Math.max(0, Math.min(far, -root.getBoundingClientRect().top))}px)`; };
+  const size = () => { far = wall.scrollWidth - innerWidth; root.style.height = far + innerHeight + 'px'; move(); };
+  addEventListener('scroll', move, { passive: true }); new ResizeObserver(size).observe(wall); addEventListener('resize', size); size();
+  wall.addEventListener('focusin', (e) => { pin.scrollLeft = 0; const x = e.target.closest('li').offsetLeft - innerWidth * .2; scrollTo({ top: scrollY + root.getBoundingClientRect().top + Math.max(0, Math.min(far, x)) }); });
+});
+</script>

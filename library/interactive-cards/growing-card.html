@@ -1,0 +1,42 @@
+<!--parallex
+{
+  "name": "Growing card",
+  "purpose": "Opens a card into its full story from the place where it sits",
+  "how": "A native dialog holds the full text. The View Transitions API morphs the card into it where supported, and other browsers simply open the dialog.",
+  "tags": [
+    "expand",
+    "dialog",
+    "view-transition"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-growing-card button{border:0;font:600 16px var(--body);cursor:pointer}
+.px-growing-card .small{display:grid;gap:14px;width:min(270px,86vw);padding:0 0 18px;border:1px solid var(--line);border-radius:calc(var(--radius) + 4px);background:var(--surface);color:var(--text);text-align:left;overflow:hidden}
+.px-growing-card svg{display:block;width:100%;background:var(--accent)}
+.px-growing-card .small span{padding:0 18px;font:700 23px/1.1 var(--display)}
+.px-growing-card dialog{width:min(580px,calc(100vw - 28px));padding:0;border:0;border-radius:calc(var(--radius) + 4px);background:var(--surface);color:var(--text);font:17px/1.65 var(--body)}
+.px-growing-card dialog::backdrop{background:#0009}
+.px-growing-card dialog div{padding:24px}
+.px-growing-card h3{margin:0 0 12px;font:700 34px/1.05 var(--display)}
+.px-growing-card dialog button{min-height:46px;padding:0 20px;border-radius:var(--radius);background:var(--accent);color:var(--on-accent)}
+</style>
+<div class="px-growing-card">
+  <button type="button" class="small" aria-haspopup="dialog"><svg viewBox="0 0 270 150" aria-hidden="true"><path d="M0 150 90 46l52 62 40-46 88 88z" fill="var(--on-accent)"/></svg><span>Two nights in the high hut</span></button>
+  <dialog aria-labelledby="px-grow-title"><svg viewBox="0 0 270 110" aria-hidden="true"><path d="M0 110 90 16l52 58 40-42 88 78z" fill="var(--on-accent)"/></svg><div><h3 id="px-grow-title">Two nights in the high hut</h3><p>The path leaves the last farm behind after an hour. From there it is four more to the hut, with one spring on the way, so carry water.</p><p>The warden cooks one dish each evening and everyone eats it together. Bring earplugs.</p><button type="button">Close</button></div></dialog>
+</div>
+<script>
+document.querySelectorAll('.px-growing-card').forEach((root) => {
+  const card = root.querySelector('.small'), dialog = root.querySelector('dialog');
+  const morph = async (from, to, change) => {
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+    from.style.viewTransitionName = 'px-grow';
+    await document.startViewTransition(() => { from.style.viewTransitionName = ''; change(); to.style.viewTransitionName = 'px-grow'; }).finished; to.style.viewTransitionName = '';
+  };
+  const close = () => morph(dialog, card, () => dialog.close());
+  card.onclick = () => morph(card, dialog, () => dialog.showModal());
+  dialog.querySelector('button').onclick = close; dialog.oncancel = (e) => { e.preventDefault(); close(); }; dialog.onclick = (e) => { if (e.target === dialog) close(); };
+});
+</script>

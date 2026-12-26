@@ -1,0 +1,38 @@
+<!--parallex
+{
+  "name": "Guided tour",
+  "purpose": "Introduces a screen one part at a time",
+  "how": "A hole is cut in the shade with one large box shadow around the part being explained. The card is a dialog that moves with it. It can be left at any moment and started again.",
+  "tags": [
+    "onboarding",
+    "tour",
+    "coachmark",
+    "spotlight"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-guided-tour{padding:24px;color:var(--text);font:16px var(--body);min-height:100vh}
+.px-guided-tour .screen{display:grid;grid-template-columns:1fr auto;gap:16px;max-width:820px;margin:auto}
+.px-guided-tour .screen>*{padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.px-guided-tour .screen .list{grid-column:1/-1;min-height:220px}
+.px-guided-tour .hole{position:absolute;z-index:5;border-radius:calc(var(--radius) + 4px);box-shadow:0 0 0 200vmax #000a;outline:3px solid var(--accent);transition:all calc(.35s*var(--t)) cubic-bezier(.3,.9,.3,1);pointer-events:none}
+.px-guided-tour dialog{position:absolute;z-index:6;inset:auto;width:min(320px,calc(100vw - 32px));margin:0;padding:20px;border:0;border-radius:var(--radius);background:var(--surface);color:var(--text)}
+.px-guided-tour h3{margin:0 0 6px;font:700 21px var(--display)}
+.px-guided-tour dialog p{margin:0 0 16px}
+.px-guided-tour .tools{display:flex;justify-content:space-between;gap:8px}
+.px-guided-tour button{min-height:44px;padding:0 16px;border:1px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:600 16px var(--body);cursor:pointer}
+.px-guided-tour .next{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.px-guided-tour>button{display:block;margin:20px auto}
+@media (prefers-reduced-motion:reduce){.px-guided-tour .hole{transition:none}}
+</style>
+<div class="px-guided-tour"><div class="screen"><div data-title="Find a plant" data-text="Search by leaf, colour or the month it flowers.">Search the garden</div><div data-title="Your bed plan" data-text="Everything you plan lands here. It works without a connection.">Plan, 3 beds</div><div class="list" data-title="What needs doing" data-text="Tasks for this week, from the weather where you live.">This week: cut back the lavender, sow broad beans</div></div><button type="button">Show me around</button><div class="hole" hidden></div><dialog aria-labelledby="px-tour-title"><h3 id="px-tour-title"></h3><p></p><div class="tools"><button type="button">Leave</button><button type="button" class="next">Next</button></div></dialog></div>
+<script>
+document.querySelectorAll('.px-guided-tour').forEach((root) => {
+  root.style.position = 'relative'; const stops = [...root.querySelectorAll('[data-title]')], hole = root.querySelector('.hole'), card = root.querySelector('dialog'), start = root.querySelector(':scope>button'), [leave, next] = card.querySelectorAll('button'); let at = 0;
+  const go = (i) => { at = i; const s = stops[i], o = root.getBoundingClientRect(), r = s.getBoundingClientRect(), x = r.left - o.left, y = r.top - o.top; Object.assign(hole.style, { left: x - 6 + 'px', top: y - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' }); card.querySelector('h3').textContent = s.dataset.title; card.querySelector('p').textContent = s.dataset.text; next.textContent = i === stops.length - 1 ? 'Finish' : `Next, ${i + 2} of ${stops.length}`; card.style.left = Math.max(0, Math.min(o.width - card.offsetWidth - 16, x)) + 'px'; card.style.top = y + r.height + 18 + 'px'; card.scrollIntoView({ block: 'nearest' }); next.focus(); };
+  const end = () => { card.close(); hole.hidden = true; start.focus(); }; start.onclick = () => { hole.hidden = false; card.show(); go(0); }; next.onclick = () => at < stops.length - 1 ? go(at + 1) : end(); leave.onclick = end; root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && card.open) end(); }); new ResizeObserver(() => { if (card.open) go(at); }).observe(root);
+});
+</script>

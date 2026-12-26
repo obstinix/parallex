@@ -1,0 +1,30 @@
+<!--parallex
+{
+  "name": "Halftone",
+  "purpose": "Turns a smooth fade into printed dots",
+  "how": "A dot pattern and a gradient are combined with high contrast, which makes the dots grow where the gradient is dark. Two colours and one element.",
+  "tags": [
+    "css",
+    "dots",
+    "print",
+    "texture"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "--dot",
+      "label": "Dot size",
+      "min": 6,
+      "max": 28,
+      "step": 1,
+      "unit": "px"
+    }
+  ]
+}
+-->
+<style>
+.px-halftone{--dot:14px;position:relative;min-height:100vh;background:var(--accent);overflow:hidden}
+.px-halftone::before{content:'';position:absolute;inset:0;background:var(--bg);mask:radial-gradient(circle at center,#000,#0000) 0 0/var(--dot) var(--dot),linear-gradient(115deg,#000 8%,#0000 78%);mask-composite:add;filter:none}
+.px-halftone::after{content:'';position:absolute;inset:-20%;background:radial-gradient(circle,var(--bg) 20%,#0000 21%) 0 0/var(--dot) var(--dot);rotate:20deg;mask:linear-gradient(95deg,#000 25%,#0000 80%)}
+</style>
+<div class="px-halftone"></div>

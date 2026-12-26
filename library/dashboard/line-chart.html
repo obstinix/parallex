@@ -1,0 +1,52 @@
+<!--parallex
+{
+  "name": "Line chart",
+  "purpose": "Shows change over time and lets people read any single value",
+  "how": "The chart is drawn as SVG from an array. A pointer or the arrow keys pick the nearest point, and the value is announced. A table with the same numbers sits under the chart.",
+  "tags": [
+    "chart",
+    "svg",
+    "data",
+    "tooltip"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-line-chart{width:min(640px,92vw);margin:auto;padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text)}
+.px-line-chart h3{margin:0;font:700 20px var(--display)}
+.px-line-chart output{display:block;min-height:26px;color:var(--muted)}
+.px-line-chart svg{display:block;width:100%;margin:12px 0;overflow:visible;touch-action:pan-y}
+.px-line-chart svg:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.px-line-chart text{fill:var(--muted);font:13px var(--body)}
+.px-line-chart .grid{stroke:var(--line)}
+.px-line-chart .line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
+.px-line-chart .dot{fill:var(--accent);stroke:var(--surface);stroke-width:3}
+.px-line-chart summary{cursor:pointer;color:var(--muted)}
+.px-line-chart td,.px-line-chart th{padding:4px 18px 4px 0;text-align:left;font-variant-numeric:tabular-nums}
+</style>
+<figure class="px-line-chart">
+  <h3>Orders per month</h3>
+  <output>Point at the chart to read a value</output>
+  <svg viewBox="0 0 600 260" tabindex="0" role="img" aria-label="Line chart of orders per month. Use the left and right arrow keys to read values."></svg>
+  <details><summary>Show the numbers</summary><table><thead><tr><th scope="col">Month</th><th scope="col">Orders</th></tr></thead><tbody></tbody></table></details>
+</figure>
+<script>
+document.querySelectorAll('.px-line-chart').forEach((root) => {
+  const data = [['Jan', 128], ['Feb', 142], ['Mar', 139], ['Apr', 171], ['May', 188], ['Jun', 176], ['Jul', 214], ['Aug', 236], ['Sep', 229], ['Oct', 262], ['Nov', 301], ['Dec', 287]];
+  const svg = root.querySelector('svg'), out = root.querySelector('output');
+  const step = 100, top = Math.ceil(Math.max(...data.map((d) => d[1])) / step) * step;
+  const x = (i) => 36 + i * (556 / (data.length - 1)), y = (v) => 226 - (v / top) * 210;
+  const el = (name, attrs, text = '') => { const e = document.createElementNS('http://www.w3.org/2000/svg', name); for (const k in attrs) e.setAttribute(k, attrs[k]); e.textContent = text; svg.append(e); return e; };
+  for (let v = 0; v <= top; v += step) { el('line', { class: 'grid', x1: 36, x2: 592, y1: y(v), y2: y(v) }); el('text', { x: 28, y: y(v) + 4, 'text-anchor': 'end' }, v); }
+  data.forEach(([month], i) => { if (i % 2 === 0) el('text', { x: x(i), y: 250, 'text-anchor': 'middle' }, month); });
+  el('path', { class: 'line', d: 'M' + data.map((d, i) => `${x(i)} ${y(d[1])}`).join('L') });
+  const rule = el('line', { class: 'grid', y1: 16, y2: 226, visibility: 'hidden' }), dot = el('circle', { class: 'dot', r: 7, visibility: 'hidden' });
+  let at = -1;
+  const pick = (i) => { at = Math.max(0, Math.min(data.length - 1, i)); const [month, v] = data[at]; for (const e of [rule, dot]) e.setAttribute('visibility', 'visible'); rule.setAttribute('x1', x(at)); rule.setAttribute('x2', x(at)); dot.setAttribute('cx', x(at)); dot.setAttribute('cy', y(v)); out.textContent = `${month}: ${v} orders`; };
+  svg.onpointermove = svg.onpointerdown = (e) => { const b = svg.getBoundingClientRect(); pick(Math.round(((e.clientX - b.left) / b.width * 600 - 36) / (556 / (data.length - 1)))); };
+  svg.onkeydown = (e) => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (k) { e.preventDefault(); pick(at < 0 ? 0 : at + k); } };
+  root.querySelector('tbody').append(...data.map((d) => { const tr = document.createElement('tr'); d.forEach((v) => { tr.insertCell().textContent = v; }); return tr; }));
+});
+</script>

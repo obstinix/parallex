@@ -1,0 +1,37 @@
+<!--parallex
+{
+  "name": "Thumb dock",
+  "purpose": "Keeps the main places of a phone app within reach of a thumb",
+  "how": "The current item grows to show its label and the others stay as icons with names for screen readers. The badge count is part of the link's name.",
+  "tags": [
+    "mobile",
+    "bottom",
+    "tabbar",
+    "badge"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-thumb-dock{display:flex;gap:4px;width:min(390px,94vw);padding:8px;border:1px solid var(--line);border-radius:calc(var(--radius) * 2);background:var(--surface);color:var(--text);font-family:var(--body)}
+.px-thumb-dock a{position:relative;display:flex;flex:1;align-items:center;justify-content:center;gap:9px;min-height:52px;border-radius:calc(var(--radius) * 1.5);color:inherit;font-weight:600;text-decoration:none;transition:flex calc(.25s*var(--t))}
+.px-thumb-dock [aria-current]{flex:2.1;background:var(--accent);color:var(--on-accent)}
+.px-thumb-dock svg{flex:none;width:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.px-thumb-dock a:not([aria-current]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.px-thumb-dock b{position:absolute;top:5px;left:calc(50% + 5px);min-width:20px;padding:0 5px;border-radius:10px;background:var(--text);color:var(--surface);font-size:13px;line-height:20px;text-align:center}
+.px-thumb-dock [aria-current] b{display:none}
+@media (prefers-reduced-motion:reduce){.px-thumb-dock a{transition:none}}
+</style>
+<nav class="px-thumb-dock" aria-label="App">
+  <a href="#today" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Today</span></a>
+  <a href="#routes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 7v13l6-3 6 3 6-3V4l-6 3zM9 4v13M15 7v13"/></svg><span>Routes</span></a>
+  <a href="#inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v13H3zM3 7l9 7 9-7"/></svg><b>3</b><span>new messages, Inbox</span></a>
+  <a href="#me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-9 15-9 16 0"/></svg><span>Profile</span></a>
+</nav>
+<script>
+document.querySelectorAll('.px-thumb-dock').forEach((nav) => nav.addEventListener('click', (e) => {
+  const link = e.target.closest('a'); if (!link) return;
+  nav.querySelector('[aria-current]')?.removeAttribute('aria-current'); link.setAttribute('aria-current', 'page');
+}));
+</script>

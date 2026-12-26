@@ -1,0 +1,50 @@
+<!--parallex
+{
+  "name": "Picture ring",
+  "purpose": "Arranges pictures in a circle that people can spin",
+  "how": "Each panel is turned by its share of the circle and pushed out by a radius worked out from its width. Buttons, arrow keys and dragging all turn the same angle.",
+  "tags": [
+    "css",
+    "3d",
+    "carousel",
+    "cylinder",
+    "drag"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "data-gap",
+      "label": "Gap",
+      "min": 0,
+      "max": 80,
+      "step": 5,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-picture-ring{width:min(720px,calc(100vw - 32px));overflow:hidden;padding:30px 0;text-align:center;color:var(--text);font-family:var(--body);touch-action:pan-y}
+.px-picture-ring .view{height:300px;perspective:1100px;cursor:grab}
+.px-picture-ring ul{position:relative;width:190px;height:260px;margin:0 auto;padding:0;list-style:none;transform-style:preserve-3d;transition:transform calc(.6s*var(--t)) cubic-bezier(.3,.9,.3,1)}
+.px-picture-ring ul.drag{transition:none}
+.px-picture-ring li{position:absolute;inset:0;display:grid;place-items:center;border-radius:calc(var(--radius)*2);background:var(--surface);border:1px solid var(--line);font:700 64px var(--display);color:var(--accent);backface-visibility:hidden}
+.px-picture-ring li:nth-child(3n+1){background:var(--accent);color:var(--on-accent)}
+.px-picture-ring li:nth-child(3n+2){background:var(--text);color:var(--bg)}
+.px-picture-ring button{min-height:46px;margin:12px 4px 0;padding:0 18px;border:1px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:600 16px var(--body);cursor:pointer}
+.px-picture-ring output{display:block;margin-top:14px;font-weight:600}
+</style>
+<div class="px-picture-ring" data-gap="25"><div class="view"><ul></ul></div><output></output><button type="button">Previous</button><button type="button">Next</button></div>
+<script>
+document.querySelectorAll('.px-picture-ring').forEach((root) => {
+  const items = [['A', 'Anchor'], ['B', 'Beetle'], ['C', 'Compass'], ['D', 'Diver'], ['E', 'Ember'], ['F', 'Fern'], ['G', 'Gull'], ['H', 'Harbour']]; // put your pictures here
+  const ring = root.querySelector('ul'), out = root.querySelector('output'), [prev, next] = root.querySelectorAll('button'), n = items.length, step = 360 / n, radius = (190 + +root.dataset.gap) / 2 / Math.tan(Math.PI / n); let at = 0, held;
+  ring.append(...items.map(([mark], i) => { const li = document.createElement('li'); li.textContent = mark; li.style.transform = `rotateY(${i * step}deg) translateZ(${radius}px)`; return li; }));
+  const turn = (extra = 0) => { ring.style.transform = `translateZ(${-radius}px) rotateY(${-at * step + extra}deg)`; const i = (at % n + n) % n; out.textContent = items[i][1]; [...ring.children].forEach((li, k) => { li.ariaHidden = String(k !== i); }); };
+  prev.onclick = () => { at--; turn(); }; next.onclick = () => { at++; turn(); };
+  root.onkeydown = (e) => { if (e.key === 'ArrowLeft') prev.click(); if (e.key === 'ArrowRight') next.click(); };
+  const view = root.querySelector('.view'); view.onpointerdown = (e) => { held = e.clientX; ring.classList.add('drag'); view.setPointerCapture(e.pointerId); };
+  view.onpointermove = (e) => { if (held !== undefined) turn((e.clientX - held) / 4); }; view.onpointerup = view.onpointercancel = (e) => { if (held === undefined) return; at -= Math.round((e.clientX - held) / 4 / step); held = undefined; ring.classList.remove('drag'); turn(); };
+  turn();
+});
+</script>

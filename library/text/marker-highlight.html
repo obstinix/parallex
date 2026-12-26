@@ -1,0 +1,38 @@
+<!--parallex
+{
+  "name": "Marker highlight",
+  "purpose": "Draws attention to a few words the way a pen would",
+  "how": "Circles, underlines and strokes are drawn as rough SVG paths when the words come into view. The lines are generated, so no two are the same.",
+  "tags": [
+    "text",
+    "highlight",
+    "marker",
+    "svg",
+    "annotate"
+  ],
+  "layout": "scroll",
+  "options": []
+}
+-->
+<style>
+.px-marker-highlight{max-width:26ch;margin:0 auto;padding:22vh 24px;font:500 clamp(25px,4.4vw,46px)/1.5 var(--display);color:var(--text)}
+.px-marker-highlight mark{position:relative;background:none;color:inherit;white-space:nowrap}
+.px-marker-highlight svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.px-marker-highlight path{fill:none;stroke:var(--accent);stroke-width:4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset calc(.8s*var(--t)) .2s ease-out}
+.px-marker-highlight .in path{stroke-dashoffset:0}
+.px-marker-highlight [data-pen=stroke] path{stroke-width:26;opacity:.32;stroke-linecap:butt}
+@media (prefers-reduced-motion:reduce){.px-marker-highlight path{transition:none}}
+</style>
+<p class="px-marker-highlight">We tested forty glues. <mark data-pen="circle">Only one</mark> held after a winter outside, and it was <mark data-pen="line">the cheapest</mark> of them all. The label says <mark data-pen="stroke">for paper.</mark></p>
+<script>
+document.querySelectorAll('.px-marker-highlight mark').forEach((mark) => {
+  const r = (n) => (Math.random() - .5) * n;
+  const draw = () => {
+    const w = mark.offsetWidth, h = mark.offsetHeight; let d;
+    if (mark.dataset.pen === 'circle') d = `M${w * .1} ${h * .2 + r(6)}C${w * .4} ${-h * .12 + r(6)} ${w * 1.08} ${-h * .08} ${w * 1.04} ${h * .5}S${w * .5} ${h * 1.12 + r(8)} ${w * .1} ${h * .95}S${-w * .1} ${h * .2} ${w * .3} ${h * .02 + r(6)}`;
+    else if (mark.dataset.pen === 'line') d = `M0 ${h * .92 + r(5)}Q${w * .5} ${h * .8 + r(6)} ${w} ${h * .9}T${w * .12} ${h * 1.03 + r(4)}`; else d = `M-4 ${h * .56 + r(4)}Q${w / 2} ${h * .48 + r(5)} ${w + 4} ${h * .55 + r(4)}`;
+    mark.querySelector('svg')?.remove(); mark.insertAdjacentHTML('beforeend', `<svg aria-hidden="true"><path pathLength="1" d="${d}"/></svg>`);
+  };
+  document.fonts.ready.then(() => { draw(); new IntersectionObserver(([e], o) => { if (e.isIntersecting) { mark.classList.add('in'); o.disconnect(); } }, { rootMargin: '0px 0px -20% 0px' }).observe(mark); });
+});
+</script>

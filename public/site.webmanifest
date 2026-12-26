@@ -1,0 +1,1 @@
+{ "name": "Parallex", "short_name": "Parallex", "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }], "background_color": "#ffffff", "theme_color": "#ffffff", "display": "browser", "start_url": "/" }

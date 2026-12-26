@@ -1,0 +1,24 @@
+<!--parallex
+{
+  "name": "Closing call",
+  "purpose": "Ends a page with one clear next step and answers the last doubt",
+  "how": "The headline, the one action and the last objection share a line of sight. The shape behind them is a clip path that follows the scroll a little where the browser supports it.",
+  "tags": [
+    "cta",
+    "section",
+    "final"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-closing-call{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px 64px;align-items:end;padding:clamp(80px,14vw,170px) clamp(20px,6vw,90px) 72px;background:var(--accent);color:var(--on-accent);font-family:var(--body);clip-path:polygon(0 60px,100% 0,100% 100%,0 100%)}
+.px-closing-call h2{margin:0;font:700 clamp(42px,7.4vw,104px)/.95 var(--display);letter-spacing:-.03em;text-wrap:balance}
+.px-closing-call a{display:inline-flex;align-items:center;min-height:62px;padding:0 32px;border-radius:var(--radius);background:var(--on-accent);color:var(--accent);font:700 20px var(--body);text-decoration:none}
+.px-closing-call a:focus-visible{outline:3px solid var(--on-accent);outline-offset:4px}
+.px-closing-call p{max-width:36ch;margin:18px 0 0;font-size:18px}
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){.px-closing-call{animation:px-close linear both;animation-timeline:view();animation-range:entry}}}
+@keyframes px-close{from{clip-path:polygon(0 150px,100% 0,100% 100%,0 100%)}}
+</style>
+<section class="px-closing-call"><h2>Come and row with us on Sunday</h2><div><a href="#join">Reserve a seat</a><p>You need no experience and no boat. If you hate it, the coffee is still free.</p></div></section>

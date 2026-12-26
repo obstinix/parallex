@@ -1,0 +1,41 @@
+<!--parallex
+{
+  "name": "Tilt card",
+  "purpose": "Gives a flat card depth as the pointer moves across it",
+  "how": "The pointer's place sets two rotation variables, and layers inside sit at different depths. Touch screens and reduced motion get the flat card.",
+  "tags": [
+    "hover",
+    "perspective",
+    "3d",
+    "pointer"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "data-tilt",
+      "label": "Tilt",
+      "min": 4,
+      "max": 24,
+      "step": 2,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-tilt-card{perspective:900px}
+.px-tilt-card article{position:relative;display:grid;align-content:end;width:min(310px,86vw);height:400px;padding:26px;border-radius:calc(var(--radius)*2);background:var(--accent);color:var(--on-accent);font-family:var(--body);transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;transition:transform calc(.4s*var(--t))}
+.px-tilt-card.on article{transition-duration:.06s}
+.px-tilt-card svg{position:absolute;top:36px;left:50%;width:200px;transform:translateX(-50%) translateZ(70px)}
+.px-tilt-card h3{margin:0;font:700 34px/1 var(--display);transform:translateZ(42px)}
+.px-tilt-card p{margin:10px 0 0;transform:translateZ(22px)}
+</style>
+<div class="px-tilt-card" data-tilt="14"><article><svg viewBox="0 0 200 200" aria-hidden="true"><path d="M100 12c62 0 88 40 88 90s-36 86-88 86-88-36-88-86 26-90 88-90z" fill="none" stroke="currentColor" stroke-width="10"/><path d="M100 50c30 0 44 20 44 50s-18 46-44 46-44-16-44-46 14-50 44-50z" fill="currentColor"/></svg><h3>Record 09</h3><p>Field recordings from three harbours</p></article></div>
+<script>
+document.querySelectorAll('.px-tilt-card').forEach((root) => {
+  if (!matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return;
+  const card = root.querySelector('article'), max = +root.dataset.tilt;
+  root.onpointermove = (e) => { const b = root.getBoundingClientRect(); root.classList.add('on'); card.style.setProperty('--ry', ((e.clientX - b.left) / b.width - .5) * 2 * max + 'deg'); card.style.setProperty('--rx', (.5 - (e.clientY - b.top) / b.height) * 2 * max + 'deg'); };
+  root.onpointerleave = () => { root.classList.remove('on'); card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); };
+});
+</script>

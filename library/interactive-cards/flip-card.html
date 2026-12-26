@@ -1,0 +1,38 @@
+<!--parallex
+{
+  "name": "Flip card",
+  "purpose": "Tests memory by hiding the answer on the back",
+  "how": "A button turns the card. The hidden side is inert, so it cannot be read or focused by accident. Next brings a new card with the question facing up.",
+  "tags": [
+    "flashcard",
+    "learn",
+    "3d",
+    "study"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-flip-card{display:grid;gap:14px;width:min(360px,90vw);font-family:var(--body);color:var(--text)}
+.px-flip-card .stage{perspective:1100px}
+.px-flip-card .card{display:grid;transform-style:preserve-3d;transition:transform calc(.55s*var(--t)) cubic-bezier(.3,.8,.3,1)}
+.px-flip-card .card.back{transform:rotateY(180deg)}
+.px-flip-card .side{grid-area:1/1;display:grid;place-items:center;min-height:230px;padding:26px;border:1px solid var(--line);border-radius:calc(var(--radius) + 4px);background:var(--surface);font:700 30px/1.15 var(--display);text-align:center;backface-visibility:hidden}
+.px-flip-card .side+.side{background:var(--accent);color:var(--on-accent);transform:rotateY(180deg)}
+.px-flip-card .tools{display:flex;gap:10px}
+.px-flip-card button{flex:1;min-height:48px;border:1px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:600 16px var(--body);cursor:pointer}
+@media (prefers-reduced-motion:reduce){.px-flip-card .card{transition:none}}
+</style>
+<div class="px-flip-card"><div class="stage"><div class="card" aria-live="polite"><div class="side"></div><div class="side" inert></div></div></div><div class="tools"><button type="button">Turn over</button><button type="button">Next card</button></div></div>
+<script>
+document.querySelectorAll('.px-flip-card').forEach((root) => {
+  const deck = [['La sciarpa', 'The scarf'], ['Il lampone', 'The raspberry'], ['La nebbia', 'The fog'], ['Lo scoiattolo', 'The squirrel']];
+  const card = root.querySelector('.card'), [front, back] = card.children, [turn, next] = root.querySelectorAll('button'); let at = 0;
+  const show = (answer) => { card.classList.toggle('back', answer); front.inert = answer; back.inert = !answer; };
+  const fill = () => { [front.textContent, back.textContent] = deck[at]; };
+  turn.onclick = () => show(!card.classList.contains('back'));
+  next.onclick = () => { at = (at + 1) % deck.length; const wait = card.classList.contains('back') && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 280 : 0; show(false); setTimeout(fill, wait); };
+  fill();
+});
+</script>

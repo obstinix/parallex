@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { DEFAULT_LOOK, defaults, facts, page, PALETTES, parts, prompt, TOOLS, withValues } from '../src/core.ts';
+import { library } from './library.ts';
+
+const luminance = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }) as [number, number, number]; return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p) as [number, number]; return (x + 0.05) / (y + 0.05); };
+
+test('every palette keeps text readable in light and dark', () => {
+  for (const [name, p] of Object.entries(PALETTES)) for (const [mode, [bg, surface, text, muted, , accent, onAccent]] of Object.entries(p))
+    for (const [a, b] of [[text, bg], [text, surface], [muted, bg], [muted, surface], [onAccent, accent]] as const) assert.ok(contrast(a, b) >= 4.5, `${name} ${mode}: ${a} on ${b} is ${contrast(a, b).toFixed(2)}`);
+});
+
+test('the library has at least 100 components with unique names, purposes and code', () => {
+  assert.ok(library.length >= 100);
+  for (const key of ['id', 'name', 'purpose', 'how'] as const) assert.equal(new Set(library.map((c) => c[key])).size, library.length, key);
+  for (const c of library) {
+    assert.match(c.purpose, /^[A-Z].*[^.]$/, c.id); assert.ok(c.tags.length > 1, c.id); assert.ok(c.html.includes(`px-${c.id}`), c.id);
+    for (const rule of c.css.replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').matchAll(/(?:^|\})\s*([^@{}\s][^{}]*)\{/g)) for (const part of rule[1]!.split(/,(?![^(]*\))/)) assert.match(part.trim(), new RegExp(`^\\.px-|:root`), `${c.id} styles things outside itself: ${part.trim()}`);
+  }
+});
+
+// Canvas components share their set-up and theme code, which alone makes them up to 70% alike by vocabulary.
+test('no two components share most of their code', () => {
+  const words = library.map((c) => new Set((c.css + c.js).replaceAll(`px-${c.id}`, '').match(/[\w-]{4,}/g)));
+  for (let i = 0; i < words.length; i++) for (let j = i + 1; j < words.length; j++) { const shared = [...words[i]!].filter((w) => words[j]!.has(w)).length, all = words[i]!.size + words[j]!.size - shared; assert.ok(shared / all < 0.75, `${library[i]!.id} and ${library[j]!.id} are ${Math.round(shared / all * 100)}% alike`); }
+});
+
+test('option values are written into the code', () => {
+  for (const c of library) for (const o of c.options) {
+    const value = `${o.max}${o.unit}`, out = withValues(c, { [o.key]: value });
+    assert.equal(defaults(out)[o.key], value, `${c.id} ${o.key}`);
+    const start = parseFloat(defaults(c)[o.key]!); assert.ok(start >= o.min! && start <= o.max!, `${c.id} ${o.key} starts outside its range`);
+  }
+});
+
+test('copied parts define every variable they use', () => {
+  for (const c of library) { const p = parts(c, DEFAULT_LOOK), all = p.css + p.html + p.js; for (const [, name] of all.matchAll(/var\((--[\w-]+)\)/g)) assert.ok(new RegExp(`${name}['"]?\\s*[:,]`).test(all), `${c.id} uses ${name} without defining it`); }
+});
+
+test('a whole page contains no request to another place', () => { for (const c of library) assert.doesNotMatch(page(c, DEFAULT_LOOK).replaceAll('http://www.w3.org/', ''), /(?:src|href)="https?:|url\(['"]?https?:|import\(/, c.id); });
+
+test('prompts differ by tool and stay true to the component', () => {
+  for (const c of library) {
+    const all = TOOLS.map((t) => prompt(t, c, defaults(c)));
+    assert.equal(new Set(all).size, TOOLS.length);
+    for (const p of all) { assert.ok(p.includes(c.how) && facts(c).every((f) => p.includes(f)), c.id); assert.doesNotMatch(p, /undefined|\[object/); }
+  }
+  const [claude, codex, gemini, antigravity, cursor] = TOOLS.map((t) => prompt(t, library[0]!)) as [string, string, string, string, string];
+  assert.match(claude, /@parallex\//); assert.match(codex, /^Goal:[\s\S]+Context:[\s\S]+Constraints:[\s\S]+Done when:/); assert.match(gemini, /^@parallex\//); assert.match(antigravity, /\n\/browser /); assert.match(cursor, /globs: /);
+});

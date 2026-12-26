@@ -1,0 +1,32 @@
+<!--parallex
+{
+  "name": "Itemised receipt",
+  "purpose": "Sums up an order so every number can be checked",
+  "how": "The totals are calculated from the rows, so they cannot disagree. The torn edge is a repeating mask.",
+  "tags": [
+    "order",
+    "total",
+    "checkout",
+    "table"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-itemised-receipt{width:min(350px,90vw);padding:26px 24px 38px;background:var(--surface);color:var(--text);font-family:var(--body);mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%}
+.px-itemised-receipt h3{margin:0 0 14px;font:700 24px var(--display)}
+.px-itemised-receipt table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.px-itemised-receipt td,.px-itemised-receipt th{padding:7px 0;text-align:right;font-weight:400}
+.px-itemised-receipt th{text-align:left}
+.px-itemised-receipt tfoot tr:first-child>*{border-top:1px dashed var(--muted);padding-top:14px}
+.px-itemised-receipt tfoot tr:last-child>*{font:700 24px var(--display)}
+</style>
+<section class="px-itemised-receipt" data-tax="0.09" data-currency="EUR"><h3>Order 5518</h3><table><tbody><tr data-price="4.2" data-count="2"><th scope="row">Rye loaf, 2</th><td></td></tr><tr data-price="7.5" data-count="1"><th scope="row">Plum jam</th><td></td></tr><tr data-price="2.9" data-count="3"><th scope="row">Oat biscuits, 3</th><td></td></tr></tbody><tfoot><tr><th scope="row">Tax included</th><td></td></tr><tr><th scope="row">Total</th><td></td></tr></tfoot></table></section>
+<script>
+document.querySelectorAll('.px-itemised-receipt').forEach((r) => {
+  const money = (v) => v.toLocaleString('en-IE', { style: 'currency', currency: r.dataset.currency }), rate = +r.dataset.tax; let total = 0;
+  r.querySelectorAll('tbody tr').forEach((row) => { const sum = Math.round(row.dataset.price * row.dataset.count * 100); total += sum; row.querySelector('td').textContent = money(sum / 100); });
+  const [tax, sum] = r.querySelectorAll('tfoot td'); tax.textContent = money(total / 100 * rate / (1 + rate)); sum.textContent = money(total / 100);
+});
+</script>

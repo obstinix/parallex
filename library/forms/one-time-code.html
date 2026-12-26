@@ -1,0 +1,53 @@
+<!--parallex
+{
+  "name": "One-time code",
+  "purpose": "Takes a six-digit code by typing, pasting or autofill",
+  "how": "One real input sits over six drawn boxes, so pasting, autofill and screen readers work as they do for any text field.",
+  "tags": [
+    "otp",
+    "input",
+    "verification",
+    "paste"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "data-length",
+      "label": "Digits",
+      "min": 4,
+      "max": 8,
+      "step": 1,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-one-time-code{display:grid;gap:10px;justify-items:start;font-family:var(--body);color:var(--text)}
+.px-one-time-code label{font-weight:600}
+.px-one-time-code div{position:relative;display:flex;gap:clamp(4px,1.5vw,8px)}
+.px-one-time-code span{display:grid;place-items:center;width:clamp(26px,9vw,50px);height:58px;border:1.5px solid var(--line);border-radius:var(--radius);background:var(--surface);font:600 26px var(--body)}
+.px-one-time-code input{position:absolute;inset:0;width:100%;opacity:0;font-size:16px;cursor:text}
+.px-one-time-code div:focus-within span.at{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.px-one-time-code p{min-height:24px;margin:0;color:var(--muted)}
+</style>
+<form class="px-one-time-code" data-length="6">
+  <label for="px-code">Enter the code we sent you</label>
+  <div><input id="px-code" name="code" inputmode="numeric" autocomplete="one-time-code" aria-describedby="px-code-note"></div>
+  <p id="px-code-note" role="status">It is valid for 10 minutes.</p>
+</form>
+<script>
+document.querySelectorAll('.px-one-time-code').forEach((form) => {
+  const n = +form.dataset.length, box = form.querySelector('div'), input = form.querySelector('input'), note = form.querySelector('p');
+  const cells = Array.from({ length: n }, () => { const s = document.createElement('span'); s.ariaHidden = 'true'; box.prepend(s); return s; }).reverse();
+  cells.forEach((s) => box.insertBefore(s, input));
+  const draw = () => {
+    input.value = input.value.replace(/\D/g, '').slice(0, n);
+    cells.forEach((s, i) => { s.textContent = input.value[i] ?? ''; s.classList.toggle('at', i === Math.min(input.value.length, n - 1)); });
+    note.textContent = input.value.length === n ? 'Checking the code' : input.value ? `${n - input.value.length} to go` : 'It is valid for 10 minutes.';
+    if (input.value.length === n) form.requestSubmit();
+  };
+  input.oninput = draw; form.onsubmit = (e) => e.preventDefault(); // send input.value to your server here
+  input.onselect = input.onclick = () => input.setSelectionRange(n, n); draw();
+});
+</script>

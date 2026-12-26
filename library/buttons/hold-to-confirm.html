@@ -1,0 +1,41 @@
+<!--parallex
+{
+  "name": "Hold to confirm",
+  "purpose": "Protects a permanent action without a second dialog",
+  "how": "The action runs only after the button is held. Letting go early cancels it. Enter and Space work the same way, and the instruction is part of the button's description.",
+  "tags": [
+    "button",
+    "danger",
+    "press",
+    "progress"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "data-hold",
+      "label": "Hold time",
+      "min": 600,
+      "max": 3000,
+      "step": 100,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-hold-to-confirm{display:grid;gap:8px;justify-items:center;font-family:var(--body);color:var(--muted)}
+.px-hold-to-confirm button{position:relative;min-width:230px;min-height:54px;padding:0 26px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:600 17px var(--body);overflow:hidden;cursor:pointer;touch-action:none;user-select:none}
+.px-hold-to-confirm button::before{content:attr(data-label);position:absolute;inset:0;display:grid;place-items:center;background:var(--text);color:var(--surface);clip-path:inset(0 calc(100% - var(--done,0%)) 0 0)}
+</style>
+<div class="px-hold-to-confirm" data-hold="1200"><button type="button" aria-describedby="px-hold-note" data-label="Delete project">Delete project</button><span id="px-hold-note" role="status">Press and hold</span></div>
+<script>
+document.querySelectorAll('.px-hold-to-confirm').forEach((root) => {
+  const button = root.querySelector('button'), note = root.querySelector('span'), time = +root.dataset.hold; let start = 0, frame;
+  const confirmed = () => { note.textContent = 'Project deleted'; }; // put the real action here
+  const step = (now) => { const p = Math.min(1, (now - start) / time); button.style.setProperty('--done', p * 100 + '%'); if (p < 1) frame = requestAnimationFrame(step); else { start = 0; confirmed(); } };
+  const press = () => { if (start) return; start = performance.now(); note.textContent = 'Keep holding'; frame = requestAnimationFrame(step); };
+  const release = () => { if (!start) return; start = 0; cancelAnimationFrame(frame); button.style.setProperty('--done', '0%'); note.textContent = 'Let go too soon. Nothing was deleted'; };
+  button.onpointerdown = press; button.onpointerup = button.onpointerleave = button.onpointercancel = button.onblur = release;
+  button.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) press(); } }; button.onkeyup = release;
+});
+</script>

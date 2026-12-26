@@ -1,0 +1,54 @@
+<!--parallex
+{
+  "name": "Async button",
+  "purpose": "Shows the real state of a request: waiting, done or failed",
+  "how": "A click runs a promise. The button keeps its width, announces each state in a live region, and ignores clicks while it works. Replace `save` with your own request.",
+  "tags": [
+    "button",
+    "loading",
+    "state",
+    "feedback"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "--min",
+      "label": "Minimum width",
+      "min": 120,
+      "max": 260,
+      "step": 10,
+      "unit": "px"
+    }
+  ]
+}
+-->
+<style>
+.px-async-button{--min:170px;display:inline-grid;place-items:center;min-width:var(--min);min-height:48px;padding:0 22px;border:0;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:600 16px var(--body);cursor:pointer}
+.px-async-button:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.px-async-button>span{grid-area:1/1;display:flex;align-items:center;gap:10px;transition:opacity calc(.2s*var(--t)),transform calc(.2s*var(--t))}
+.px-async-button>span:not(.on){opacity:0;transform:translateY(8px);visibility:hidden}
+.px-async-button i{width:16px;height:16px;border:2px solid;border-right-color:transparent;border-radius:50%;animation:px-async-spin .8s linear infinite}
+@keyframes px-async-spin{to{rotate:1turn}}
+@media (prefers-reduced-motion:reduce){.px-async-button i{animation-duration:3s}}
+</style>
+<button class="px-async-button" aria-live="polite">
+  <span data-state="idle" class="on">Save changes</span>
+  <span data-state="busy"><i></i>Saving</span>
+  <span data-state="done">Saved</span>
+  <span data-state="failed">Try again</span>
+</button>
+<script>
+document.querySelectorAll('.px-async-button').forEach((button) => {
+  // Replace with your own request. It must return a promise.
+  const save = () => new Promise((done) => setTimeout(done, 1400));
+  const show = (state) => {
+    button.dataset.now = state;
+    button.querySelectorAll('span').forEach((s) => s.classList.toggle('on', s.dataset.state === state));
+  };
+  button.addEventListener('click', async () => {
+    if (button.dataset.now === 'busy') return;
+    show('busy');
+    try { await save(); show('done'); setTimeout(() => show('idle'), 2000); } catch { show('failed'); }
+  });
+});
+</script>

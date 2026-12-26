@@ -1,0 +1,47 @@
+<!--parallex
+{
+  "name": "Number stepper",
+  "purpose": "Changes a small number quickly without a keyboard on the screen",
+  "how": "Holding a button repeats and speeds up. Digits roll in the direction of the change. The value stays a normal number input that can be typed in.",
+  "tags": [
+    "quantity",
+    "input",
+    "spinbutton",
+    "repeat"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "data-max",
+      "label": "Highest value",
+      "min": 5,
+      "max": 99,
+      "step": 1,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-number-stepper{display:inline-flex;border:1.5px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);overflow:hidden}
+.px-number-stepper button{width:58px;height:60px;border:0;background:none;color:inherit;font:600 27px var(--body);cursor:pointer;touch-action:manipulation}
+.px-number-stepper button:hover:not(:disabled){background:var(--accent);color:var(--on-accent)}
+.px-number-stepper button:disabled{opacity:.35}
+.px-number-stepper input{width:76px;border:0;background:none;color:inherit;font:700 28px var(--display);font-variant-numeric:tabular-nums;text-align:center;appearance:textfield}
+.px-number-stepper input::-webkit-inner-spin-button{display:none}
+.px-number-stepper :focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+</style>
+<div class="px-number-stepper" data-max="20"><button type="button" aria-label="One fewer">&minus;</button><input type="number" value="2" min="1" aria-label="Guests"><button type="button" aria-label="One more">+</button></div>
+<script>
+document.querySelectorAll('.px-number-stepper').forEach((root) => {
+  const [less, input, more] = root.children, still = matchMedia('(prefers-reduced-motion: reduce)').matches; input.max = root.dataset.max; let timer;
+  const set = (v, d = 0) => { v = Math.max(+input.min, Math.min(+input.max, Math.round(v) || +input.min)); if (v !== +input.value && d && !still) input.animate([{ transform: `translateY(${d * 45}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], 130); input.value = v; less.disabled = v <= +input.min; more.disabled = v >= +input.max; };
+  const stop = () => clearTimeout(timer);
+  [[less, -1], [more, 1]].forEach(([b, d]) => {
+    b.onclick = (e) => { if (!e.detail) set(+input.value + d, d); }; // keyboard and assistive technology
+    b.onpointerdown = () => { let pause = 420; const step = () => { set(+input.value + d, d); if (!b.disabled) timer = setTimeout(step, pause = Math.max(45, pause * .78)); }; step(); };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = stop;
+  });
+  input.onchange = () => set(+input.value); set(+input.value);
+});
+</script>

@@ -1,0 +1,50 @@
+<!--parallex
+{
+  "name": "Usage pricing",
+  "purpose": "Lets people work out their own price before they sign up",
+  "how": "The price comes from a table of bands, the way usage pricing really works. The slider moves over sensible steps instead of raw numbers, and shows the cost of each band.",
+  "tags": [
+    "pricing",
+    "slider",
+    "calculator"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-usage-slider{width:min(480px,92vw);padding:28px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:var(--body)}
+.px-usage-slider label{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}
+.px-usage-slider output{font:700 24px var(--display)}
+.px-usage-slider input{width:100%;height:32px;margin:12px 0 18px;accent-color:var(--accent)}
+.px-usage-slider dl{display:grid;gap:8px;margin:0;color:var(--muted)}
+.px-usage-slider dl div{display:flex;justify-content:space-between}
+.px-usage-slider dd{margin:0;font-variant-numeric:tabular-nums}
+.px-usage-slider .total{margin-top:8px;padding-top:14px;border-top:1px solid var(--line);color:var(--text);align-items:baseline}
+.px-usage-slider .total dd{font:700 40px var(--display)}
+</style>
+<div class="px-usage-slider">
+  <label for="px-usage"><span>Emails per month</span><output for="px-usage"></output></label>
+  <input id="px-usage" type="range" min="0" step="1">
+  <dl aria-live="polite"></dl>
+</div>
+<script>
+document.querySelectorAll('.px-usage-slider').forEach((root) => {
+  const steps = [1e3, 5e3, 1e4, 25e3, 5e4, 1e5, 25e4, 5e5, 1e6];
+  const bands = [[1e4, 0], [1e5, .9], [Infinity, .5]]; // up to this many, price per thousand
+  const input = root.querySelector('input'), out = root.querySelector('output'), list = root.querySelector('dl');
+  const money = (v) => v.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: v % 1 ? 2 : 0 });
+  const draw = () => {
+    const count = steps[input.value]; let from = 0, total = 0; const rows = [];
+    for (const [to, price] of bands) {
+      if (count <= from) break;
+      const used = Math.min(count, to) - from, cost = used / 1000 * price; total += cost; from = to;
+      rows.push([`${used.toLocaleString('en-US')} at ${price ? money(price) + ' per 1,000' : 'no charge'}`, money(cost)]);
+    }
+    rows.push(['Per month', money(total)]);
+    out.textContent = count.toLocaleString('en-US'); input.setAttribute('aria-valuetext', `${out.textContent} emails`);
+    list.replaceChildren(...rows.map(([a, b], i) => { const d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = a; v.textContent = b; d.append(t, v); if (i === rows.length - 1) d.className = 'total'; return d; }));
+  };
+  input.max = steps.length - 1; input.value = 5; input.oninput = draw; draw();
+});
+</script>

@@ -1,0 +1,33 @@
+<!--parallex
+{
+  "name": "Counted facts",
+  "purpose": "Backs a claim with a few numbers and where they come from",
+  "how": "Numbers count up once when they come into view. The final figures are in the page from the start, in full, and each has its source.",
+  "tags": [
+    "stats",
+    "numbers",
+    "section",
+    "sources"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-counted-facts{padding:72px clamp(20px,6vw,90px);background:var(--text);color:var(--bg);font-family:var(--body)}
+.px-counted-facts h2{max-width:20ch;margin:0 0 48px;font:700 clamp(30px,4.6vw,54px)/1.05 var(--display)}
+.px-counted-facts dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:36px 48px;margin:0}
+.px-counted-facts dl div{display:flex;flex-direction:column;padding-top:16px;border-top:2px solid var(--bg)}
+.px-counted-facts dt{order:1;font-size:18px}
+.px-counted-facts dd{margin:0}
+.px-counted-facts .n{font:700 clamp(46px,7vw,84px)/1 var(--display);font-variant-numeric:tabular-nums}
+.px-counted-facts .src{order:2;margin-top:8px}
+.px-counted-facts a{color:inherit}
+</style>
+<section class="px-counted-facts"><h2>What one repair evening a month changed in Ostby</h2><dl><div><dt>objects repaired in the first year</dt><dd class="n">1,346</dd><dd class="src"><a href="#log">Repair log</a></dd></div><div><dt>of them still in use twelve months later</dt><dd class="n">81%</dd><dd class="src"><a href="#survey">Follow-up survey</a></dd></div><div><dt>tonnes not thrown away</dt><dd class="n">4.7</dd><dd class="src"><a href="#scale">Weighed at the door</a></dd></div></dl></section>
+<script>
+document.querySelectorAll('.px-counted-facts .n').forEach((el) => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const text = el.textContent, num = parseFloat(text.replaceAll(',', '')), digits = (text.split('.')[1]?.match(/\d/g) ?? []).length, tail = text.replace(/[\d.,]/g, '');
+  new IntersectionObserver(([e], o) => { if (!e.isIntersecting) return; o.disconnect(); const start = performance.now(), step = (now) => { const p = Math.min(1, (now - start) / 1200); el.textContent = p < 1 ? (num * (1 - (1 - p) ** 3)).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + tail : text; if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }, { threshold: .6 }).observe(el);
+});
+</script>

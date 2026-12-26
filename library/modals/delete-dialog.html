@@ -1,0 +1,34 @@
+<!--parallex
+{
+  "name": "Delete dialog",
+  "purpose": "Asks before something is lost, and says exactly what",
+  "how": "A native dialog traps focus and restores it. The safe choice has focus first. For a large loss, the button stays off until the name is typed.",
+  "tags": [
+    "dialog",
+    "confirm",
+    "destructive"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-delete-dialog button{min-height:46px;padding:0 20px;border:1px solid var(--text);border-radius:var(--radius);background:none;color:var(--text);font:600 16px var(--body);cursor:pointer}
+.px-delete-dialog dialog{width:min(460px,calc(100vw - 32px));padding:28px;border:0;border-radius:calc(var(--radius) + 4px);background:var(--surface);color:var(--text);font:16px/1.55 var(--body)}
+.px-delete-dialog dialog::backdrop{background:#0009}
+.px-delete-dialog h2{margin:0 0 10px;font:700 26px/1.1 var(--display)}
+.px-delete-dialog label{display:grid;gap:6px;margin:18px 0}
+.px-delete-dialog input{min-height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:var(--radius);background:var(--bg);color:inherit;font:16px var(--body)}
+.px-delete-dialog form{display:flex;flex-wrap:wrap;gap:10px}
+.px-delete-dialog .go{border-color:#b3261e;background:#b3261e;color:#fff}
+.px-delete-dialog .go:disabled{opacity:.4;cursor:not-allowed}
+</style>
+<div class="px-delete-dialog"><button type="button">Delete the archive</button><dialog aria-labelledby="px-del-title" aria-describedby="px-del-text"><h2 id="px-del-title">Delete "Coast 1998"?</h2><p id="px-del-text" style="margin:0">This removes 412 photos for everyone in the group. It cannot be undone.</p><label>Type Coast 1998 to confirm<input autocomplete="off"></label><form method="dialog"><button value="keep" autofocus>Keep it</button><button class="go" value="delete" disabled>Delete 412 photos</button></form></dialog></div>
+<script>
+document.querySelectorAll('.px-delete-dialog').forEach((root) => {
+  const open = root.querySelector('button'), dialog = root.querySelector('dialog'), input = root.querySelector('input'), go = root.querySelector('.go');
+  open.onclick = () => { input.value = ''; go.disabled = true; dialog.returnValue = ''; dialog.showModal(); };
+  input.oninput = () => { go.disabled = input.value.trim() !== 'Coast 1998'; };
+  dialog.onclose = () => { if (dialog.returnValue === 'delete') { open.textContent = 'Archive deleted'; open.disabled = true; } }; // delete it here
+});
+</script>

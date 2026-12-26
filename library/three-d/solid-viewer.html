@@ -1,0 +1,44 @@
+<!--parallex
+{
+  "name": "Solid viewer",
+  "purpose": "Shows the five regular solids and how they are built",
+  "how": "Faces are sorted from back to front and shaded by their angle to the light. The solids come from short lists of points, and faces are found as the flat sides around them.",
+  "tags": [
+    "canvas",
+    "polyhedra",
+    "geometry",
+    "drag"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-solid-viewer{display:grid;gap:14px;justify-items:center;width:min(480px,94vw);color:var(--text);font-family:var(--body)}
+.px-solid-viewer canvas{width:min(340px,84vw);aspect-ratio:1;cursor:grab;touch-action:pan-y}
+.px-solid-viewer canvas:focus-visible{outline:3px solid var(--accent)}
+.px-solid-viewer .names{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.px-solid-viewer button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:inherit;font:16px var(--body);cursor:pointer}
+.px-solid-viewer [aria-pressed=true]{border-color:var(--text);background:var(--text);color:var(--bg)}
+.px-solid-viewer p{margin:0;color:var(--muted)}
+</style>
+<div class="px-solid-viewer"><canvas tabindex="0" role="img"></canvas><p role="status"></p><div class="names" role="group" aria-label="Solid"></div></div>
+<script>
+document.querySelectorAll('.px-solid-viewer').forEach((root) => {
+  const g = (1 + Math.sqrt(5)) / 2, k = 1 / g, pm = (list) => [...new Map(list.flatMap(([x, y, z]) => [1, -1].flatMap((a) => [1, -1].flatMap((b) => [1, -1].map((c) => [x * a, y * b, z * c])))).map((v) => [v.map((n) => n + 0 || 0).join(), v])).values()];
+  const solids = { Tetrahedron: [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], Cube: pm([[1, 1, 1]]), Octahedron: pm([[1, 0, 0], [0, 1, 0], [0, 0, 1]]), Dodecahedron: pm([[1, 1, 1], [0, k, g], [k, g, 0], [g, 0, k]]), Icosahedron: pm([[0, 1, g], [1, g, 0], [g, 0, 1]]) };
+  const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
+  const faces = (pts) => { // a plane through three corners is a face when every other corner lies on one side
+    const found = new Map(), n = pts.length; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) for (let c = b + 1; c < n; c++) { let m = unit(cross(sub(pts[b], pts[a]), sub(pts[c], pts[a]))); let d = dot(m, pts[a]); if (d < 0) { m = m.map((v) => -v); d = -d; } if (d < 1e-6 || pts.some((p) => dot(m, p) > d + 1e-6)) continue; const on = pts.map((_, i) => i).filter((i) => Math.abs(dot(m, pts[i]) - d) < 1e-6); found.set(on.join(), { m, on }); }
+    return [...found.values()].map(({ m, on }) => { const mid = on.reduce((s, i) => s.map((v, j) => v + pts[i][j] / on.length), [0, 0, 0]), u = unit(sub(pts[on[0]], mid)), w = cross(m, u); return { m, on: on.sort((i, j) => Math.atan2(dot(sub(pts[i], mid), w), dot(sub(pts[i], mid), u)) - Math.atan2(dot(sub(pts[j], mid), w), dot(sub(pts[j], mid), u))) }; });
+  };
+  const canvas = root.querySelector('canvas'), c = canvas.getContext('2d'), names = root.querySelector('.names'), css = getComputedStyle(root), ink = css.getPropertyValue('--text'), accent = css.getPropertyValue('--accent'); let pts, sides, rx = .5, ry = .6, held, frame; const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const spin = ([x, y, z]) => { const a = x * Math.cos(ry) + z * Math.sin(ry), b = z * Math.cos(ry) - x * Math.sin(ry); return [a, y * Math.cos(rx) - b * Math.sin(rx), b * Math.cos(rx) + y * Math.sin(rx)]; };
+  const draw = () => { const s = canvas.clientWidth, d = Math.min(2, devicePixelRatio); if (canvas.width !== Math.round(s * d)) canvas.width = canvas.height = Math.round(s * d); c.setTransform(d, 0, 0, d, s / 2, s / 2); c.clearRect(-s, -s, 2 * s, 2 * s); const p = pts.map(spin); c.strokeStyle = ink; c.lineWidth = 2; c.lineJoin = 'round'; for (const f of sides) { const m = spin(f.m); if (m[2] <= 0) continue; c.beginPath(); f.on.forEach((i) => c.lineTo(p[i][0] * s * .44, -p[i][1] * s * .44)); c.closePath(); c.fillStyle = accent; c.globalAlpha = .25 + .75 * Math.max(0, dot(m, unit([-.4, .7, .8]))); c.fill(); c.globalAlpha = 1; c.stroke(); } };
+  const pick = (name) => { const r = Math.hypot(...solids[name][0]); pts = solids[name].map((v) => v.map((x) => x / r)); sides = faces(pts); const edges = pts.length + sides.length - 2; root.querySelector('p').textContent = `${sides.length} faces, ${edges} edges, ${pts.length} corners`; canvas.ariaLabel = `${name}. Use the arrow keys to turn it.`; [...names.children].forEach((b) => { b.ariaPressed = String(b.textContent === name); }); draw(); };
+  names.append(...Object.keys(solids).map((n) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => pick(n); return b; }));
+  canvas.onpointerdown = (e) => { held = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); }; canvas.onpointermove = (e) => { if (held) { ry += (e.clientX - held[0]) * .01; rx += (e.clientY - held[1]) * .01; held = [e.clientX, e.clientY]; draw(); } }; canvas.onpointerup = canvas.onpointercancel = () => { held = null; };
+  canvas.onkeydown = (e) => { const t = { ArrowLeft: [0, -.15], ArrowRight: [0, .15], ArrowUp: [-.15, 0], ArrowDown: [.15, 0] }[e.key]; if (t) { e.preventDefault(); rx += t[0]; ry += t[1]; draw(); } };
+  pick('Dodecahedron'); const loop = () => { if (!held) { ry += .005; draw(); } frame = requestAnimationFrame(loop); }; if (!still) new IntersectionObserver(([e]) => { cancelAnimationFrame(frame); if (e.isIntersecting) loop(); }).observe(root);
+});
+</script>

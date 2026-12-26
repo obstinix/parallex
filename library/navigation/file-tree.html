@@ -1,0 +1,54 @@
+<!--parallex
+{
+  "name": "File tree",
+  "purpose": "Lets people move through nested folders with a mouse or a keyboard",
+  "how": "It follows the ARIA tree pattern: up and down move, right opens or goes in, left closes or goes out. One item is in the tab order at a time.",
+  "tags": [
+    "tree",
+    "sidebar",
+    "folders",
+    "keyboard"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-file-tree{width:min(320px,90vw);margin:0;padding:10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);font:16px var(--body);list-style:none}
+.px-file-tree ul{margin:0;padding:0 0 0 20px;list-style:none}
+.px-file-tree [aria-expanded=false]>ul{display:none}
+.px-file-tree li{outline:0;cursor:pointer}
+.px-file-tree span{display:block;padding:7px 10px;border-radius:var(--radius)}
+.px-file-tree span::before{content:'';display:inline-block;width:18px}
+.px-file-tree [aria-expanded]>span::before{content:'\25B8'}
+.px-file-tree [aria-expanded=true]>span::before{content:'\25BE'}
+.px-file-tree span:hover{background:var(--bg)}
+.px-file-tree [aria-selected=true]>span{background:var(--accent);color:var(--on-accent)}
+.px-file-tree li:focus-visible>span{outline:2px solid var(--text);outline-offset:1px}
+</style>
+<ul class="px-file-tree" role="tree" aria-label="Project files">
+  <li role="treeitem" aria-expanded="true"><span>garden</span><ul role="group">
+    <li role="treeitem" aria-expanded="true"><span>plans</span><ul role="group"><li role="treeitem"><span>beds.svg</span></li><li role="treeitem"><span>watering.csv</span></li></ul></li>
+    <li role="treeitem" aria-expanded="false"><span>photos</span><ul role="group"><li role="treeitem"><span>april.jpg</span></li><li role="treeitem"><span>june.jpg</span></li></ul></li>
+    <li role="treeitem"><span>notes.md</span></li></ul></li>
+  <li role="treeitem"><span>readme.txt</span></li>
+</ul>
+<script>
+document.querySelectorAll('.px-file-tree').forEach((tree) => {
+  const items = [...tree.querySelectorAll('[role=treeitem]')], shown = () => items.filter((i) => !i.parentElement.closest('[aria-expanded=false]'));
+  const select = (item, focus = true) => { items.forEach((i) => { i.tabIndex = i === item ? 0 : -1; i.ariaSelected = String(i === item); }); if (focus) item.focus(); };
+  const open = (item, state) => item.setAttribute('aria-expanded', state);
+  tree.onclick = (e) => { const item = e.target.closest('[role=treeitem]'); if (!item) return; if (item.ariaExpanded) open(item, item.ariaExpanded !== 'true'); select(item); };
+  tree.onkeydown = (e) => {
+    const item = e.target.closest('[role=treeitem]'), list = shown(), i = list.indexOf(item), parent = item.parentElement.closest('[role=treeitem]');
+    const go = { ArrowDown: list[i + 1], ArrowUp: list[i - 1], Home: list[0], End: list.at(-1) }[e.key];
+    if (go) select(go);
+    else if (e.key === 'ArrowRight' && item.ariaExpanded) item.ariaExpanded === 'true' ? select(list[i + 1]) : open(item, true);
+    else if (e.key === 'ArrowLeft') item.ariaExpanded === 'true' ? open(item, false) : parent && select(parent);
+    else if (e.key === 'Enter' && item.ariaExpanded) open(item, item.ariaExpanded !== 'true');
+    else return;
+    e.preventDefault();
+  };
+  select(items[0], false);
+});
+</script>

@@ -1,0 +1,38 @@
+<!--parallex
+{
+  "name": "Bottom sheet",
+  "purpose": "Opens options from the bottom edge, where a thumb can reach them",
+  "how": "The sheet follows the finger and closes when it is thrown or pulled far enough. Only the handle drags, so its content can still scroll. A close button does the same.",
+  "tags": [
+    "sheet",
+    "mobile",
+    "drag",
+    "dialog"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-bottom-sheet button{min-height:48px;padding:0 20px;border:1px solid var(--text);border-radius:var(--radius);background:none;color:var(--text);font:600 16px var(--body);cursor:pointer}
+.px-bottom-sheet dialog{inset:auto 0 0;width:min(520px,100vw);max-width:none;margin:0 auto;padding:0 20px 24px;border:0;border-radius:20px 20px 0 0;background:var(--surface);color:var(--text);font:17px var(--body);overflow:visible}
+.px-bottom-sheet dialog::backdrop{background:#0007}
+.px-bottom-sheet .grip{display:grid;place-items:center;height:40px;margin:0 -20px;cursor:grab;touch-action:none}
+.px-bottom-sheet .grip::before{content:'';width:52px;height:5px;border-radius:3px;background:var(--line)}
+.px-bottom-sheet h2{margin:0 0 8px;font:700 24px var(--display)}
+.px-bottom-sheet ul{margin:0 0 16px;padding:0;list-style:none}
+.px-bottom-sheet li a{display:block;padding:15px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.px-bottom-sheet dialog button{width:100%}
+</style>
+<div class="px-bottom-sheet"><button type="button" aria-haspopup="dialog">Share this route</button><dialog aria-labelledby="px-sheet-title"><div class="grip" aria-hidden="true"></div><h2 id="px-sheet-title">Share this route</h2><ul><li><a href="#link">Copy a link</a></li><li><a href="#gpx">Save as GPX</a></li><li><a href="#print">Print the map</a></li></ul><button type="button">Close</button></dialog></div>
+<script>
+document.querySelectorAll('.px-bottom-sheet').forEach((root) => {
+  const sheet = root.querySelector('dialog'), grip = root.querySelector('.grip'), still = matchMedia('(prefers-reduced-motion: reduce)').matches, time = still ? 0 : 260; let from, y = 0, last;
+  const slide = (a, b) => sheet.animate([{ transform: `translateY(${a})` }, { transform: `translateY(${b})` }], { duration: time, easing: 'cubic-bezier(.3,.9,.3,1)' }).finished;
+  const close = async () => { await slide(y + 'px', '100%'); sheet.style.transform = ''; y = 0; sheet.close(); };
+  root.querySelector('button').onclick = () => { sheet.showModal(); slide('100%', '0'); }; sheet.querySelector('button').onclick = close; sheet.oncancel = (e) => { e.preventDefault(); close(); }; sheet.onclick = (e) => { if (e.target === sheet) close(); };
+  grip.onpointerdown = (e) => { from = e.clientY; last = [e.clientY, e.timeStamp, 0]; grip.setPointerCapture(e.pointerId); };
+  grip.onpointermove = (e) => { if (from === undefined) return; y = Math.max(0, e.clientY - from); last = [e.clientY, e.timeStamp, (e.clientY - last[0]) / (e.timeStamp - last[1] || 1)]; sheet.style.transform = `translateY(${y}px)`; };
+  grip.onpointerup = grip.onpointercancel = () => { if (from === undefined) return; from = undefined; if (y > sheet.offsetHeight * .35 || last[2] > .6) close(); else { slide(y + 'px', '0'); sheet.style.transform = ''; y = 0; } };
+});
+</script>

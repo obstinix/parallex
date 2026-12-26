@@ -1,0 +1,33 @@
+<!--parallex
+{
+  "name": "Pinned steps",
+  "purpose": "Keeps a picture in place while the text beside it explains each part",
+  "how": "The step in the middle of the window sets a number on the section, and CSS shows the matching state of the drawing. It works in both directions and on phones.",
+  "tags": [
+    "scrollytelling",
+    "sticky",
+    "steps",
+    "diagram"
+  ],
+  "layout": "scroll",
+  "options": []
+}
+-->
+<style>
+.px-pinned-steps{display:grid;grid-template-columns:1.1fr 1fr;gap:6vw;max-width:1100px;margin:auto;padding:0 24px;color:var(--text);font-family:var(--body)}
+.px-pinned-steps svg{position:sticky;top:12vh;width:100%;height:76vh}
+.px-pinned-steps .step{display:grid;align-content:center;min-height:90vh}
+.px-pinned-steps h3{margin:0 0 10px;font:700 34px/1.05 var(--display)}
+.px-pinned-steps p{margin:0;font-size:18px;color:var(--muted)}
+.px-pinned-steps g{transition:transform calc(.7s*var(--t)) cubic-bezier(.3,.9,.3,1)}
+.px-pinned-steps[data-at='1'] .roof{transform:translateY(-70px)}
+.px-pinned-steps[data-at='2'] .roof{transform:translateY(-110px)}
+.px-pinned-steps[data-at='2'] .floor2{transform:translateY(-52px)}
+@media (max-width:700px){.px-pinned-steps{grid-template-columns:1fr;gap:0}.px-pinned-steps svg{top:0;height:44vh;background:var(--bg);z-index:1}.px-pinned-steps .step{min-height:60vh}}
+@media (prefers-reduced-motion:reduce){.px-pinned-steps g{transition:none}}
+</style>
+<section class="px-pinned-steps" data-at="0"><svg viewBox="0 0 400 420" role="img" aria-label="A house that comes apart into roof, upper floor and ground floor"><g><path d="M90 280h220v110H90z" fill="var(--text)"/><path d="M180 320h40v70h-40z" fill="var(--bg)"/></g><g class="floor2"><path d="M90 190h220v86H90z" fill="var(--accent)"/><path d="M120 212h44v40h-44zM236 212h44v40h-44z" fill="var(--on-accent)"/></g><g class="roof"><path d="M70 186 200 90l130 96z" fill="var(--muted)"/></g></svg>
+<div><div class="step"><h3>One house</h3><p>It arrives on two lorries and stands by the evening.</p></div><div class="step"><h3>The roof lifts off</h3><p>Eight bolts hold it. The insulation is sheep's wool, packed in before it leaves the workshop.</p></div><div class="step"><h3>The upper floor follows</h3><p>When a family grows, a second one goes on top. When it shrinks, the floor moves to somebody else.</p></div></div></section>
+<script>
+document.querySelectorAll('.px-pinned-steps').forEach((root) => { const steps = [...root.querySelectorAll('.step')], watch = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) root.dataset.at = steps.indexOf(e.target); }), { rootMargin: '-50% 0px' }); steps.forEach((s) => watch.observe(s)); });
+</script>

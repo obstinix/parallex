@@ -1,0 +1,46 @@
+<!--parallex
+{
+  "name": "Sortable table",
+  "purpose": "Sorts, filters and selects rows of data",
+  "how": "Sort buttons sit in the column heads and report their direction. Numbers sort as numbers and names by the reader's language. The bar for bulk actions counts what is selected.",
+  "tags": [
+    "table",
+    "sort",
+    "filter",
+    "select",
+    "bulk"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-data-table{width:min(760px,94vw);color:var(--text);font-family:var(--body)}
+.px-data-table .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-height:50px;margin-bottom:10px}
+.px-data-table input[type=search]{flex:1;min-width:180px;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:inherit;font:16px var(--body)}
+.px-data-table .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.px-data-table table{width:100%;border-collapse:collapse}
+.px-data-table th,.px-data-table td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.px-data-table .n{text-align:right;font-variant-numeric:tabular-nums}
+.px-data-table th button{padding:0;border:0;background:none;color:inherit;font:600 16px var(--body);cursor:pointer}
+.px-data-table th button::after{content:'';display:inline-block;width:14px}
+.px-data-table [aria-sort=ascending] button::after{content:' \2191'}
+.px-data-table [aria-sort=descending] button::after{content:' \2193'}
+.px-data-table tr:has(:checked) td{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.px-data-table [type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.px-data-table p{margin:12px 0;color:var(--muted)}
+</style>
+<div class="px-data-table"><div class="bar"><input type="search" aria-label="Filter boats" placeholder="Filter by name or harbour"><span role="status"></span></div><div class="scroll" tabindex="0" role="region" aria-label="Boats"><table><thead><tr><th><input type="checkbox" aria-label="Select all shown"></th><th aria-sort="none"><button data-key="name">Boat</button></th><th aria-sort="none"><button data-key="harbour">Harbour</button></th><th class="n" aria-sort="none"><button data-key="length">Length, m</button></th><th class="n" aria-sort="none"><button data-key="built">Built</button></th></tr></thead><tbody></tbody></table></div><p hidden>No boat matches this filter.</p></div>
+<script>
+document.querySelectorAll('.px-data-table').forEach((root) => {
+  const rows = [['Merle', 'Esbjerg', 12.4, 1987], ['Zwaluw', 'Harlingen', 9.8, 1964], ['Isbj\u00f8rn', 'Troms\u00f8', 21, 2003], ['Petrel', 'Oban', 14.2, 1991], ['Alcedo', 'Aveiro', 7.5, 2015], ['Marea', 'Aveiro', 18.6, 1978]].map(([name, harbour, length, built]) => ({ name, harbour, length, built })), chosen = new Set();
+  const body = root.querySelector('tbody'), search = root.querySelector('[type=search]'), all = root.querySelector('thead [type=checkbox]'), status = root.querySelector('[role=status]'), none = root.querySelector('p'); let key = 'name', dir = 1;
+  const draw = () => {
+    const q = search.value.toLowerCase(), shown = rows.filter((r) => (r.name + r.harbour).toLowerCase().includes(q)).sort((a, b) => dir * (typeof a[key] === 'number' ? a[key] - b[key] : a[key].localeCompare(b[key])));
+    body.replaceChildren(...shown.map((r) => { const tr = document.createElement('tr'), box = document.createElement('input'); box.type = 'checkbox'; box.ariaLabel = `Select ${r.name}`; box.checked = chosen.has(r); box.onchange = () => { box.checked ? chosen.add(r) : chosen.delete(r); tell(shown); }; tr.insertCell().append(box); for (const k of ['name', 'harbour', 'length', 'built']) { const td = tr.insertCell(); td.textContent = r[k]; if (typeof r[k] === 'number') td.className = 'n'; } return tr; }));
+    root.querySelectorAll('th button').forEach((b) => { b.parentElement.ariaSort = b.dataset.key === key ? (dir > 0 ? 'ascending' : 'descending') : 'none'; }); none.hidden = shown.length > 0; all.onchange = () => { shown.forEach((r) => all.checked ? chosen.add(r) : chosen.delete(r)); draw(); }; tell(shown);
+  };
+  const tell = (shown) => { const n = shown.filter((r) => chosen.has(r)).length; all.checked = n > 0 && n === shown.length; all.indeterminate = n > 0 && n < shown.length; status.textContent = chosen.size ? `${chosen.size} selected` : `${shown.length} boats`; };
+  root.querySelectorAll('th button').forEach((b) => { b.onclick = () => { dir = key === b.dataset.key ? -dir : 1; key = b.dataset.key; draw(); }; }); search.oninput = draw; draw();
+});
+</script>

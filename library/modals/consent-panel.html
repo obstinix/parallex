@@ -1,0 +1,39 @@
+<!--parallex
+{
+  "name": "Consent panel",
+  "purpose": "Asks about cookies with choices of equal weight",
+  "how": "Yes and No are the same size and one click each. Nothing optional is on beforehand. The choice is kept, and a small button lets people change it later.",
+  "tags": [
+    "cookies",
+    "privacy",
+    "consent",
+    "banner"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-consent-panel{min-height:100vh;font:17px/1.5 var(--body);color:var(--text)}
+.px-consent-panel section{position:fixed;inset:auto 16px 16px;max-width:600px;padding:22px;border:1px solid var(--line);border-radius:calc(var(--radius) + 4px);background:var(--surface);box-shadow:0 14px 40px #0003}
+.px-consent-panel h2{margin:0 0 6px;font:700 22px var(--display)}
+.px-consent-panel p{margin:0 0 14px}
+.px-consent-panel label{display:flex;gap:12px;align-items:center;min-height:42px}
+.px-consent-panel input{width:20px;height:20px;accent-color:var(--accent)}
+.px-consent-panel details{margin-bottom:14px}
+.px-consent-panel summary{cursor:pointer;font-weight:600}
+.px-consent-panel .tools{display:flex;flex-wrap:wrap;gap:10px}
+.px-consent-panel button{flex:1;min-height:48px;padding:0 16px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:600 16px var(--body);white-space:nowrap;cursor:pointer}
+.px-consent-panel>button{position:fixed;left:16px;bottom:16px;border-width:1px;background:var(--surface)}
+</style>
+<div class="px-consent-panel"><section aria-labelledby="px-consent-title"><h2 id="px-consent-title">May we count visits?</h2><p>The shop works without this. Counting helps us see which pages people cannot find.</p><details><summary>Choose one by one</summary><label><input type="checkbox" name="count">Count visits, without names</label><label><input type="checkbox" name="maps">Load maps from another company</label></details><div class="tools"><button type="button" data-all="yes">Yes to both</button><button type="button" data-all="no">No to both</button><button type="button" data-all="" hidden>Save my choice</button></div></section><button type="button" hidden>Privacy choices</button></div>
+<script>
+document.querySelectorAll('.px-consent-panel').forEach((root) => {
+  const panel = root.querySelector('section'), again = root.lastElementChild, boxes = [...root.querySelectorAll('input')], save = root.querySelector('[data-all=""]'), store = { get: () => { try { return JSON.parse(localStorage.getItem('px-consent')); } catch { return null; } }, set: (v) => { try { localStorage.setItem('px-consent', JSON.stringify(v)); } catch { /* storage is off: ask again next time */ } } };
+  const open = (yes) => { panel.hidden = !yes; again.hidden = yes; };
+  const done = () => { const choice = Object.fromEntries(boxes.map((b) => [b.name, b.checked])); store.set(choice); open(false); again.focus(); root.dispatchEvent(new CustomEvent('consent', { detail: choice, bubbles: true })); }; // load optional scripts only after this
+  root.querySelector('details').ontoggle = (e) => { save.hidden = !e.target.open; };
+  root.querySelectorAll('[data-all]').forEach((b) => { b.onclick = () => { if (b.dataset.all) boxes.forEach((x) => { x.checked = b.dataset.all === 'yes'; }); done(); }; }); again.onclick = () => { open(true); root.querySelector('summary').focus(); };
+  const old = store.get(); if (old) { boxes.forEach((b) => { b.checked = !!old[b.name]; }); open(false); } else open(true);
+});
+</script>

@@ -1,0 +1,38 @@
+<!--parallex
+{
+  "name": "Photo lightbox",
+  "purpose": "Shows pictures large, one after another",
+  "how": "Thumbnails are buttons, so the gallery works from the keyboard. Left and right move, Escape closes, and focus returns to the picture that was open last.",
+  "tags": [
+    "gallery",
+    "lightbox",
+    "images",
+    "keyboard"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-photo-lightbox ul{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(480px,90vw);margin:0;padding:0;list-style:none}
+.px-photo-lightbox li button{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.px-photo-lightbox svg{display:block;width:100%;border-radius:var(--radius)}
+.px-photo-lightbox button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.px-photo-lightbox dialog{width:min(900px,calc(100vw - 24px));padding:0;border:0;background:none;color:#fff;font:17px var(--body)}
+.px-photo-lightbox dialog::backdrop{background:#0b0b0bf0}
+.px-photo-lightbox dialog p{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 0}
+.px-photo-lightbox dialog p span{margin-right:auto}
+.px-photo-lightbox dialog p button{min-height:44px;padding:0 16px;border:1px solid #fff;border-radius:var(--radius);background:none;color:#fff;font:600 16px var(--body);cursor:pointer}
+</style>
+<div class="px-photo-lightbox"><ul></ul><dialog aria-label="Picture"><div></div><p><span role="status"></span><button type="button">Previous</button><button type="button">Next</button><button type="button">Close</button></p></dialog></div>
+<script>
+document.querySelectorAll('.px-photo-lightbox').forEach((root) => {
+  const art = (sky, land, sun) => `<svg viewBox="0 0 300 200" aria-hidden="true"><path fill="${sky}" d="M0 0h300v200H0z"/><circle cx="${sun}" cy="70" r="24" fill="#ffe9a8"/><path fill="${land}" d="M0 150 70 90l60 50 70-70 100 80v50H0z"/></svg>`;
+  const photos = [['Dawn over the pass', art('#f2a07b', '#51384f', 80)], ['Noon at the lake', art('#8ecbe8', '#2f6b4f', 210)], ['First snow', art('#c9d3e0', '#f4f7fa', 150)], ['The dry valley', art('#f4d58d', '#a4552e', 240)], ['Evening train', art('#5b5f97', '#22223b', 60)], ['After the storm', art('#6f8f9c', '#33443c', 190)]]; // put <img> tags here
+  const dialog = root.querySelector('dialog'), stage = dialog.querySelector('div'), text = dialog.querySelector('span'), [prev, next, close] = dialog.querySelectorAll('button'), list = root.querySelector('ul'); let at = 0;
+  const show = (i) => { at = (i + photos.length) % photos.length; stage.innerHTML = photos[at][1]; text.textContent = `${photos[at][0]}, ${at + 1} of ${photos.length}`; };
+  list.append(...photos.map(([name, svg], i) => { const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.ariaLabel = `Open ${name}`; b.innerHTML = svg; b.onclick = () => { show(i); dialog.showModal(); }; li.append(b); return li; }));
+  prev.onclick = () => show(at - 1); next.onclick = () => show(at + 1); close.onclick = () => dialog.close(); dialog.onclose = () => list.children[at].firstChild.focus();
+  dialog.onkeydown = (e) => { if (e.key === 'ArrowLeft') show(at - 1); if (e.key === 'ArrowRight') show(at + 1); };
+});
+</script>

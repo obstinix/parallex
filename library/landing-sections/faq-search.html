@@ -1,0 +1,29 @@
+<!--parallex
+{
+  "name": "Searchable questions",
+  "purpose": "Answers common questions and helps people find theirs",
+  "how": "Questions are details elements that share a name, so one opens at a time without a script. The filter also looks inside the answers, and opens the match when only one is left.",
+  "tags": [
+    "faq",
+    "accordion",
+    "details",
+    "search"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-faq-search{width:min(660px,92vw);padding:32px 0;color:var(--text);font:17px/1.6 var(--body)}
+.px-faq-search h2{margin:0 0 18px;font:700 clamp(32px,5vw,50px)/1 var(--display)}
+.px-faq-search input{width:100%;min-height:52px;margin-bottom:12px;padding:0 16px;border:1.5px solid var(--muted);border-radius:var(--radius);background:var(--surface);color:inherit;font:17px var(--body)}
+.px-faq-search details{border-bottom:1px solid var(--line)}
+.px-faq-search summary{display:flex;justify-content:space-between;gap:20px;padding:17px 0;font-weight:600;font-size:19px;list-style:none;cursor:pointer}
+.px-faq-search summary::after{content:'+';font:400 28px/1 var(--body)}
+.px-faq-search [open] summary::after{content:'\2212'}
+.px-faq-search details p{max-width:58ch;margin:0 0 20px;color:var(--muted)}
+</style>
+<section class="px-faq-search"><h2>Before you ask</h2><input type="search" aria-label="Search the questions" placeholder="Search the questions"><div><details name="px-faq" open><summary>Can I return a plant?</summary><p>Yes, within a month, even if it died. Send us a photo so we can learn why.</p></details><details name="px-faq"><summary>How is it packed?</summary><p>In a paper pot inside a cardboard box. There is no plastic, and the straw is good for your compost.</p></details><details name="px-faq"><summary>Do you deliver in winter?</summary><p>Not when it is below minus five. We wait for a mild day and tell you the evening before.</p></details><details name="px-faq"><summary>Which plants survive a dark flat?</summary><p>Cast-iron plant, snake plant and most ferns. Look for one star under light.</p></details></div><p role="status"></p></section>
+<script>
+document.querySelectorAll('.px-faq-search').forEach((root) => { const input = root.querySelector('input'), all = [...root.querySelectorAll('details')], note = root.querySelector('[role=status]'); input.oninput = () => { const q = input.value.trim().toLowerCase(), hit = all.filter((d) => { const on = d.textContent.toLowerCase().includes(q); d.hidden = !on; return on; }); if (q && hit.length === 1) hit[0].open = true; note.textContent = q ? hit.length ? `${hit.length} of ${all.length} questions` : 'No question matches. Write to us and we will add it.' : ''; }; });
+</script>

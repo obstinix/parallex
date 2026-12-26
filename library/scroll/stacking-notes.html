@@ -1,0 +1,25 @@
+<!--parallex
+{
+  "name": "Stacking notes",
+  "purpose": "Piles sections on top of each other as the reader moves on",
+  "how": "Sticky positioning does the stacking. Each card shrinks a little while the next one covers it, with a scroll-driven animation in browsers that have it.",
+  "tags": [
+    "sticky",
+    "cards",
+    "stack",
+    "scroll"
+  ],
+  "layout": "scroll",
+  "options": []
+}
+-->
+<style>
+.px-stacking-notes{max-width:900px;margin:auto;padding:12vh 20px 40vh;color:var(--text);font-family:var(--body)}
+.px-stacking-notes article{position:sticky;top:calc(8vh + var(--i)*16px);display:grid;align-content:space-between;min-height:58vh;margin-bottom:36vh;padding:clamp(24px,5vw,52px);border:1px solid var(--line);border-radius:calc(var(--radius)*2);background:var(--surface);transform-origin:50% 0}
+.px-stacking-notes article:nth-child(even){background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.px-stacking-notes h3{max-width:12ch;margin:0;font:700 clamp(34px,6vw,68px)/1 var(--display)}
+.px-stacking-notes p{max-width:46ch;margin:24px 0 0;font-size:18px}
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){.px-stacking-notes article:not(:last-child){animation:px-stack linear both;animation-timeline:view();animation-range:exit-crossing 0% exit-crossing 70%}}}
+@keyframes px-stack{to{scale:.92}}
+</style>
+<section class="px-stacking-notes"><article style="--i:0"><h3>Listen first</h3><p>We spend the first week in your workshop and say very little.</p></article><article style="--i:1"><h3>Draw it badly</h3><p>Rough drawings are easy to throw away. We make thirty and keep three.</p></article><article style="--i:2"><h3>Build one</h3><p>A single working piece teaches more than any plan. It goes to the people who will use it every day.</p></article><article style="--i:3"><h3>Leave the tools</h3><p>You get the drawings, the jigs and the phone number of everyone who helped.</p></article></section>

@@ -1,0 +1,42 @@
+<!--parallex
+{
+  "name": "Magnetic button",
+  "purpose": "Leans a large call to action towards a pointer that comes near",
+  "how": "The button moves by a share of the pointer's distance and its label moves a little further. It is ignored on touch screens and when motion is reduced, and the click area moves with the button.",
+  "tags": [
+    "button",
+    "pointer",
+    "hover",
+    "attraction"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "data-pull",
+      "label": "Pull",
+      "min": 0.1,
+      "max": 0.6,
+      "step": 0.05,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-magnetic-button{display:inline-grid;place-items:center;width:190px;height:190px;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);font:700 23px/1.1 var(--display);cursor:pointer;transition:transform calc(.35s*var(--t)) cubic-bezier(.2,1.4,.4,1)}
+.px-magnetic-button span{transition:inherit}
+.px-magnetic-button.near,.px-magnetic-button.near span{transition-duration:.08s}
+.px-magnetic-button:focus-visible{outline:4px solid var(--text);outline-offset:4px}
+</style>
+<button class="px-magnetic-button" type="button" data-pull="0.3"><span>Book<br>a visit</span></button>
+<script>
+document.querySelectorAll('.px-magnetic-button').forEach((button) => {
+  if (!matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return;
+  const label = button.querySelector('span'), pull = +button.dataset.pull; let x = 0, y = 0;
+  addEventListener('pointermove', (e) => {
+    const b = button.getBoundingClientRect(), dx = e.clientX - (b.left + b.width / 2 - x), dy = e.clientY - (b.top + b.height / 2 - y), near = Math.hypot(dx, dy) < b.width;
+    button.classList.toggle('near', near); x = near ? dx * pull : 0; y = near ? dy * pull : 0;
+    button.style.transform = `translate(${x}px,${y}px)`; label.style.transform = `translate(${x * .4}px,${y * .4}px)`;
+  });
+});
+</script>

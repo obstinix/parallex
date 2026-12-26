@@ -1,0 +1,36 @@
+<!--parallex
+{
+  "name": "Orbit loader",
+  "purpose": "Fills a short wait with one calm movement",
+  "how": "Three dots share one path with different speeds and come together once per turn. It is a single SVG with CSS animation, and it slows down for reduced motion.",
+  "tags": [
+    "spinner",
+    "loading",
+    "css",
+    "svg"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "--size",
+      "label": "Size",
+      "min": 40,
+      "max": 200,
+      "step": 10,
+      "unit": "px"
+    }
+  ]
+}
+-->
+<style>
+.px-orbit-loader{--size:110px;width:var(--size);color:var(--accent)}
+.px-orbit-loader svg{display:block;overflow:visible}
+.px-orbit-loader circle{fill:currentColor}
+.px-orbit-loader .path{fill:none;stroke:var(--line);stroke-width:2}
+.px-orbit-loader g{transform-origin:50px 50px;animation:px-orbit calc(2.4s*var(--t)) cubic-bezier(.6,.1,.4,.9) infinite}
+.px-orbit-loader g:nth-of-type(2){animation-timing-function:cubic-bezier(.4,.3,.2,.9);opacity:.65}
+.px-orbit-loader g:nth-of-type(3){animation-timing-function:cubic-bezier(.2,.5,.1,.9);opacity:.35}
+@keyframes px-orbit{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.px-orbit-loader g{animation-duration:9s}}
+</style>
+<div class="px-orbit-loader" role="status"><svg viewBox="0 0 100 100" role="img" aria-label="Loading"><circle class="path" cx="50" cy="50" r="40"/><g><circle cx="50" cy="10" r="8"/></g><g><circle cx="50" cy="10" r="6.500"/></g><g><circle cx="50" cy="10" r="5"/></g></svg></div>

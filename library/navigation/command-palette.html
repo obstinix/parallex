@@ -1,0 +1,70 @@
+<!--parallex
+{
+  "name": "Command palette",
+  "purpose": "Finds any page or action from the keyboard",
+  "how": "A native dialog holds a combobox. Ctrl or Cmd with K opens it, arrows move, Enter runs. Matching looks for the letters in order, so \"nwin\" finds \"New invoice\".",
+  "tags": [
+    "search",
+    "keyboard",
+    "dialog",
+    "menu"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-command-palette>button{display:flex;gap:28px;align-items:center;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--muted);font:16px var(--body);cursor:pointer}
+.px-command-palette kbd{padding:2px 7px;border:1px solid var(--line);border-radius:4px;color:var(--text);font:600 13px var(--body)}
+.px-command-palette dialog{width:min(520px,calc(100vw - 32px));margin-top:12vh;padding:0;border:1px solid var(--line);border-radius:calc(var(--radius) + 4px);background:var(--surface);color:var(--text);overflow:hidden}
+.px-command-palette dialog::backdrop{background:#0008}
+.px-command-palette input{width:100%;padding:17px 18px;border:0;border-bottom:1px solid var(--line);outline:0;background:none;color:inherit;font:18px var(--body)}
+.px-command-palette ul{max-height:290px;margin:0;padding:8px;overflow:auto;list-style:none}
+.px-command-palette li{display:flex;justify-content:space-between;padding:11px 12px;border-radius:var(--radius);cursor:pointer}
+.px-command-palette li small{font-size:14px;color:var(--muted)}
+.px-command-palette [aria-selected=true]{background:var(--accent);color:var(--on-accent)}
+.px-command-palette [aria-selected=true] small{color:inherit}
+.px-command-palette p{margin:0;padding:18px;color:var(--muted)}
+</style>
+<div class="px-command-palette">
+  <button type="button">Search or run a command <kbd>Ctrl K</kbd></button>
+  <dialog aria-label="Commands">
+    <input role="combobox" aria-expanded="true" aria-controls="px-commands" aria-autocomplete="list" aria-label="Search commands" placeholder="Type a command">
+    <ul id="px-commands" role="listbox" aria-label="Results"></ul>
+    <p hidden>Nothing matches. Try fewer letters.</p>
+  </dialog>
+</div>
+<script>
+document.querySelectorAll('.px-command-palette').forEach((root) => {
+  const commands = [['New invoice', 'Create'], ['New customer', 'Create'], ['Open settings', 'Go to'], ['Open billing', 'Go to'], ['Export as CSV', 'Action'], ['Invite a teammate', 'Action'], ['Sign out', 'Account']];
+  const run = (name) => { root.querySelector('button').firstChild.data = `Ran: ${name} `; };
+  const dialog = root.querySelector('dialog'), input = root.querySelector('input'), list = root.querySelector('ul'), none = root.querySelector('p');
+  let found = [], at = 0;
+  const matches = (name, typed) => { let i = 0; for (const c of name.toLowerCase()) if (c === typed[i]) i++; return i >= typed.length; };
+  const draw = () => {
+    const typed = input.value.toLowerCase().replaceAll(' ', '');
+    found = commands.filter(([name]) => matches(name, typed));
+    at = Math.min(at, Math.max(0, found.length - 1));
+    list.replaceChildren(...found.map(([name, kind], i) => {
+      const li = document.createElement('li'), small = document.createElement('small');
+      small.textContent = kind; li.append(name, small);
+      li.id = `px-command-${i}`; li.role = 'option'; li.ariaSelected = String(i === at);
+      li.onclick = () => choose(i); li.onpointermove = () => { if (at !== i) { at = i; draw(); } };
+      return li;
+    }));
+    none.hidden = found.length > 0; list.hidden = !found.length;
+    if (found.length) { input.setAttribute('aria-activedescendant', `px-command-${at}`); list.children[at].scrollIntoView({ block: 'nearest' }); } else input.removeAttribute('aria-activedescendant');
+  };
+  const choose = (i) => { if (found[i]) { dialog.close(); run(found[i][0]); } };
+  const open = () => { input.value = ''; at = 0; dialog.showModal(); draw(); };
+  root.querySelector('button').onclick = open;
+  input.oninput = () => { at = 0; draw(); };
+  input.onkeydown = (e) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (step && found.length) { e.preventDefault(); at = (at + step + found.length) % found.length; draw(); }
+    if (e.key === 'Enter') choose(at);
+  };
+  dialog.onclick = (e) => { if (e.target === dialog) dialog.close(); };
+  addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); if (!dialog.open) open(); } });
+});
+</script>

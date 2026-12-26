@@ -1,0 +1,35 @@
+<!--parallex
+{
+  "name": "Metric with context",
+  "purpose": "Gives one number the comparison it needs to mean something",
+  "how": "The change is worked out from the data and worded as better or worse for this metric, so a falling waiting time reads as good news. The band behind the line shows the usual range.",
+  "tags": [
+    "kpi",
+    "sparkline",
+    "metric",
+    "trend"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-metric-with-context{width:min(340px,90vw);padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:var(--body)}
+.px-metric-with-context h3{margin:0;font:600 17px var(--body)}
+.px-metric-with-context strong{display:block;margin:4px 0;font:700 54px/1 var(--display);font-variant-numeric:tabular-nums}
+.px-metric-with-context p{margin:0 0 16px;color:var(--muted)}
+.px-metric-with-context b{color:var(--text)}
+.px-metric-with-context svg{display:block;width:100%;overflow:visible}
+.px-metric-with-context rect{fill:var(--accent);opacity:.14}
+.px-metric-with-context polyline{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.px-metric-with-context circle{fill:var(--accent)}
+</style>
+<article class="px-metric-with-context" data-better="lower" data-unit=" min" data-values="14,15,13,16,17,15,14,16,13,12,13,11,10,9"><h3>Waiting time at the desk</h3><strong></strong><p></p><svg viewBox="0 0 300 70" role="img"><rect x="0" width="300"/><polyline/><circle r="5"/></svg></article>
+<script>
+document.querySelectorAll('.px-metric-with-context').forEach((root) => {
+  const v = root.dataset.values.split(',').map(Number), unit = root.dataset.unit, now = v.at(-1), half = v.slice(0, 7), before = half.reduce((a, b) => a + b) / half.length, change = now - before, good = (change < 0) === (root.dataset.better === 'lower');
+  root.querySelector('strong').textContent = now + unit; const note = root.querySelector('p'), b = document.createElement('b'); b.textContent = Math.abs(change) < before * .02 ? 'No real change' : `${Math.abs(change).toFixed(1)}${unit} ${change < 0 ? 'less' : 'more'}, ${good ? 'better' : 'worse'}`; note.append(b, ' than the week before');
+  const lo = Math.min(...v), hi = Math.max(...v), y = (n) => 64 - (n - lo) / (hi - lo || 1) * 58, sorted = [...v].sort((a, b) => a - b), q = (p) => sorted[Math.round(p * (v.length - 1))], svg = root.querySelector('svg'), band = svg.querySelector('rect');
+  band.setAttribute('y', y(q(.75))); band.setAttribute('height', Math.max(4, y(q(.25)) - y(q(.75)))); svg.querySelector('polyline').setAttribute('points', v.map((n, i) => `${i / (v.length - 1) * 294},${y(n)}`).join(' ')); svg.querySelector('circle').setAttribute('cx', 294); svg.querySelector('circle').setAttribute('cy', y(now)); svg.setAttribute('aria-label', `Last ${v.length} days, from ${v[0]} to ${now}${unit}. Usually between ${q(.25)} and ${q(.75)}.`);
+});
+</script>

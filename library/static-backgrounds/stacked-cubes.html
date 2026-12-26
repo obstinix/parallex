@@ -1,0 +1,32 @@
+<!--parallex
+{
+  "name": "Stacked cubes",
+  "purpose": "Tiles a wall of cubes that seem to come forward and go back",
+  "how": "Three shades and six hard-edged gradients build the tile. The colours come from the theme, so the light always falls the same way.",
+  "tags": [
+    "css",
+    "pattern",
+    "isometric",
+    "tile"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "--size",
+      "label": "Cube size",
+      "min": 24,
+      "max": 120,
+      "step": 4,
+      "unit": "px"
+    }
+  ]
+}
+-->
+<style>
+.px-stacked-cubes{--size:64px;--a:var(--surface);--b:color-mix(in srgb,var(--accent) 45%,var(--surface));--c:var(--accent);min-height:100vh;background:
+linear-gradient(30deg,var(--c) 12%,#0000 12.5% 87%,var(--c) 87.5%),linear-gradient(150deg,var(--c) 12%,#0000 12.5% 87%,var(--c) 87.5%),
+linear-gradient(30deg,var(--c) 12%,#0000 12.5% 87%,var(--c) 87.5%),linear-gradient(150deg,var(--c) 12%,#0000 12.5% 87%,var(--c) 87.5%),
+linear-gradient(60deg,var(--b) 25%,#0000 25.5% 75%,var(--b) 75.5%),linear-gradient(60deg,var(--b) 25%,#0000 25.5% 75%,var(--b) 75.5%) var(--a);
+background-size:var(--size) calc(var(--size)*1.75);background-position:0 0,0 0,calc(var(--size)/2) calc(var(--size)*.875),calc(var(--size)/2) calc(var(--size)*.875),0 0,calc(var(--size)/2) calc(var(--size)*.875)}
+</style>
+<div class="px-stacked-cubes"></div>

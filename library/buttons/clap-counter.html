@@ -1,0 +1,45 @@
+<!--parallex
+{
+  "name": "Clap counter",
+  "purpose": "Lets a reader show how much they liked something, not only whether",
+  "how": "Every press adds one, up to a limit. The number rolls over, and small marks fly out with the Web Animations API, so nothing is left in the page afterwards.",
+  "tags": [
+    "like",
+    "reaction",
+    "counter",
+    "burst"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "data-limit",
+      "label": "Limit",
+      "min": 5,
+      "max": 50,
+      "step": 5,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-clap-counter{display:inline-flex;align-items:center;gap:14px;font:600 20px var(--body);color:var(--text)}
+.px-clap-counter button{position:relative;display:grid;place-items:center;width:68px;height:68px;border:2px solid var(--line);border-radius:50%;background:var(--surface);color:var(--accent);cursor:pointer;touch-action:manipulation}
+.px-clap-counter button:active{scale:.94}
+.px-clap-counter button:disabled{border-color:var(--accent);cursor:default}
+.px-clap-counter svg{width:32px;fill:currentColor}
+.px-clap-counter i{position:absolute;width:4px;height:13px;border-radius:2px;background:var(--accent)}
+.px-clap-counter output{min-width:4ch;font-variant-numeric:tabular-nums}
+</style>
+<div class="px-clap-counter" data-limit="20"><button type="button" aria-label="Applaud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.900 6.300 6.900.8-5.100 4.700 1.400 6.800L12 17.200l-6.100 3.400 1.400-6.800L2.200 9.100l6.900-.8z"/></svg></button><output aria-live="polite">128</output></div>
+<script>
+document.querySelectorAll('.px-clap-counter').forEach((root) => {
+  const button = root.querySelector('button'), out = root.querySelector('output'), limit = +root.dataset.limit, still = matchMedia('(prefers-reduced-motion: reduce)').matches; let mine = 0;
+  button.onclick = () => {
+    out.textContent = +out.textContent + 1; mine++; button.ariaLabel = `Applaud, ${mine} of ${limit} given`; button.disabled = mine >= limit;
+    if (still) return;
+    out.animate([{ transform: 'translateY(9px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 160);
+    for (let i = 0; i < 8; i++) { const m = document.createElement('i'), turn = `rotate(${i * 45 + mine * 13}deg)`; button.append(m); m.animate([{ transform: `${turn} translateY(-30px)`, opacity: 1 }, { transform: `${turn} translateY(-62px) scaleY(.2)`, opacity: 0 }], { duration: 480, easing: 'ease-out' }).onfinish = () => m.remove(); }
+  };
+});
+</script>

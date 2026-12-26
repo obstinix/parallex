@@ -1,0 +1,36 @@
+<!--parallex
+{
+  "name": "Typing indicator",
+  "purpose": "Shows that the other person in a chat is writing",
+  "how": "The dots are part of a message bubble with a name, and the message then takes the same place. The status text is read once, not on every bounce.",
+  "tags": [
+    "chat",
+    "dots",
+    "messages"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-typing-indicator{display:grid;gap:10px;width:min(380px,90vw);font:17px/1.45 var(--body);color:var(--text)}
+.px-typing-indicator p{justify-self:start;max-width:82%;margin:0;padding:12px 16px;border-radius:18px 18px 18px 4px;background:var(--surface);border:1px solid var(--line)}
+.px-typing-indicator p.me{justify-self:end;border-radius:18px 18px 4px;border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.px-typing-indicator .dots{display:flex;gap:6px;align-items:center;height:25px}
+.px-typing-indicator .dots i{width:9px;height:9px;border-radius:50%;background:var(--muted);animation:px-typing calc(1.1s*var(--t)) infinite}
+.px-typing-indicator .dots i:nth-child(2){animation-delay:.15s}
+.px-typing-indicator .dots i:nth-child(3){animation-delay:.3s}
+@keyframes px-typing{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-7px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.px-typing-indicator .dots i{animation:none}}
+</style>
+<div class="px-typing-indicator" role="log" aria-label="Chat with Noor"><p class="me">Did the parcel arrive?</p></div>
+<script>
+document.querySelectorAll('.px-typing-indicator').forEach((chat) => {
+  const replies = ['It did, this morning.', 'The box was a little wet, but the lamp is fine.', 'I will send you a photo tonight.']; let n = 0;
+  const type = () => {
+    const bubble = document.createElement('p'), dots = document.createElement('span'); dots.className = 'dots'; dots.role = 'img'; dots.ariaLabel = 'Noor is writing'; dots.append(...[1, 2, 3].map(() => document.createElement('i'))); bubble.append(dots); chat.append(bubble);
+    setTimeout(() => { bubble.textContent = replies[n++]; if (n < replies.length) setTimeout(type, 900); }, 1300 + replies[n].length * 22);
+  };
+  setTimeout(type, 400);
+});
+</script>

@@ -1,0 +1,36 @@
+<!--parallex
+{
+  "name": "Drawn path",
+  "purpose": "Draws a route down the page as the reader scrolls",
+  "how": "The path is built from the real positions of the stops, so it always meets them. The drawn length follows the scroll, and a dot marks the reader's place.",
+  "tags": [
+    "svg",
+    "line",
+    "timeline",
+    "scroll",
+    "draw"
+  ],
+  "layout": "scroll",
+  "options": []
+}
+-->
+<style>
+.px-drawn-path{position:relative;max-width:820px;margin:auto;padding:16vh 24px 50vh;color:var(--text);font-family:var(--body)}
+.px-drawn-path svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1}
+.px-drawn-path path{fill:none;stroke:var(--line);stroke-width:5}
+.px-drawn-path path+path{stroke:var(--accent)}
+.px-drawn-path circle{fill:var(--accent);stroke:var(--bg);stroke-width:5}
+.px-drawn-path article{width:54%;margin-bottom:30vh;padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.px-drawn-path article:nth-of-type(even){margin-left:46%}
+.px-drawn-path h3{margin:0 0 6px;font:700 26px/1.1 var(--display)}
+.px-drawn-path p{margin:0;color:var(--muted)}
+</style>
+<section class="px-drawn-path"><svg aria-hidden="true"><path/><path/><circle r="11"/></svg><article><h3>Station</h3><p>Leave by the back door. The front one leads to the wrong side of the river.</p></article><article><h3>Old mill</h3><p>The wheel turns on Sundays. There is water for bottles.</p></article><article><h3>Birch wood</h3><p>Follow the white stones, not the signs.</p></article><article><h3>Lake</h3><p>The last bus back leaves at seven.</p></article></section>
+<script>
+document.querySelectorAll('.px-drawn-path').forEach((root) => {
+  const svg = root.querySelector('svg'), [base, line] = svg.querySelectorAll('path'), dot = svg.querySelector('circle'); let length = 0;
+  const move = () => { const b = root.getBoundingClientRect(), done = Math.max(0, Math.min(1, (innerHeight * .55 - b.top) / (b.height - innerHeight * .45))), at = base.getPointAtLength(length * done); line.style.strokeDashoffset = length * (1 - done); dot.setAttribute('cx', at.x); dot.setAttribute('cy', at.y); };
+  const lay = () => { const pts = [...root.querySelectorAll('article')].map((a) => [a.offsetLeft + a.offsetWidth / 2, a.offsetTop + a.offsetHeight / 2]); let d = `M${pts[0]}`; for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], m = (a[1] + b[1]) / 2; d += `C${a[0]} ${m} ${b[0]} ${m} ${b}`; } base.setAttribute('d', d); line.setAttribute('d', d); length = base.getTotalLength(); line.style.strokeDasharray = length; move(); };
+  new ResizeObserver(lay).observe(root); addEventListener('scroll', move, { passive: true }); lay();
+});
+</script>

@@ -1,0 +1,34 @@
+<!--parallex
+{
+  "name": "Anchored tip",
+  "purpose": "Explains a control without covering it",
+  "how": "The tip opens above and moves below when there is no room. It opens on hover and focus, can be hovered itself, and closes with Escape, as WCAG asks.",
+  "tags": [
+    "tooltip",
+    "anchor",
+    "position",
+    "hover",
+    "focus"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-anchored-tip{display:flex;gap:8px}
+.px-anchored-tip button{display:grid;place-items:center;width:54px;height:54px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);cursor:pointer}
+.px-anchored-tip button:hover{border-color:var(--text)}
+.px-anchored-tip svg{width:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.px-anchored-tip [role=tooltip]{position:fixed;inset:auto;max-width:240px;margin:0;padding:10px 14px;border:0;border-radius:var(--radius);background:var(--text);color:var(--bg);font:15px/1.4 var(--body)}
+.px-anchored-tip kbd{font:600 14px var(--body);opacity:.8}
+</style>
+<div class="px-anchored-tip" role="toolbar" aria-label="Drawing"><button type="button" aria-label="Pen" data-tip="Draw freely" data-key="P"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-5L16 4l4 4L9 19z"/></svg></button><button type="button" aria-label="Straighten" data-tip="Turns a rough line into a straight one. Hold it for a curve." data-key="S"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M4 4h4M16 20h4"/></svg></button><button type="button" aria-label="Undo" data-tip="Take back the last stroke" data-key="Ctrl Z"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 11h-3"/></svg></button></div>
+<script>
+document.querySelectorAll('.px-anchored-tip').forEach((root, n) => {
+  const tip = document.createElement('div'); tip.role = 'tooltip'; tip.id = `px-tip-${n}`; tip.popover = 'manual'; root.append(tip); let timer, on;
+  const hide = () => { clearTimeout(timer); timer = setTimeout(() => { tip.hidePopover(); on?.removeAttribute('aria-describedby'); on = null; }, 120); };
+  const show = (b, wait) => { clearTimeout(timer); timer = setTimeout(() => { on = b; const key = document.createElement('kbd'); key.textContent = b.dataset.key; tip.replaceChildren(b.dataset.tip + ' ', key); tip.showPopover(); b.setAttribute('aria-describedby', tip.id); const r = b.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, up = r.top > h + 14; tip.style.top = (up ? r.top - h - 8 : r.bottom + 8) + 'px'; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; }, wait); };
+  root.querySelectorAll('button').forEach((b) => { b.onpointerenter = () => show(b, on ? 0 : 350); b.onpointerleave = hide; b.onfocus = () => { if (b.matches(':focus-visible')) show(b, 0); }; b.onblur = hide; });
+  tip.onpointerenter = () => clearTimeout(timer); tip.onpointerleave = hide; addEventListener('keydown', (e) => { if (e.key === 'Escape' && on) hide(); });
+});
+</script>

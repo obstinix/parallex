@@ -1,0 +1,42 @@
+<!--parallex
+{
+  "name": "Line reveal",
+  "purpose": "Brings a paragraph in line by line, as it is really broken on this screen",
+  "how": "The script measures where the browser breaks the text, wraps each line, and reveals it from behind its own edge. After the animation the original text is put back, so resizing and copying work.",
+  "tags": [
+    "text",
+    "animation",
+    "lines",
+    "reveal"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "data-stagger",
+      "label": "Delay per line",
+      "min": 40,
+      "max": 260,
+      "step": 20,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-line-reveal{max-width:17ch;margin:0;font:600 clamp(32px,6.4vw,72px)/1.06 var(--display);letter-spacing:-.02em;color:var(--text)}
+.px-line-reveal .line{display:block;overflow:clip;overflow-clip-margin:.1em;white-space:nowrap}
+</style>
+<p class="px-line-reveal" data-stagger="110">Rain on a tin roof is the oldest drum we have.</p>
+<script>
+document.querySelectorAll('.px-line-reveal').forEach((p) => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const text = p.textContent, play = async () => {
+    await document.fonts.ready; const words = text.split(' ').map((w) => { const s = document.createElement('span'); s.textContent = w + ' '; return s; }); p.replaceChildren(...words);
+    const lines = Object.values(Object.groupBy(words, (w) => w.offsetTop)).map((l) => l.map((w) => w.textContent).join(''));
+    p.replaceChildren(...lines.map((l) => { const s = document.createElement('span'), i = document.createElement('span'); s.className = 'line'; i.style.display = 'inline-block'; i.textContent = l; s.append(i); return s; }));
+    await Promise.all([...p.children].map((s, i) => s.firstChild.animate([{ transform: 'translateY(105%)' }, { transform: 'none' }], { duration: 700, delay: i * p.dataset.stagger, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }).finished));
+    p.textContent = text;
+  };
+  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); play(); } }, { threshold: .3 }).observe(p);
+});
+</script>

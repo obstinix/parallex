@@ -1,0 +1,33 @@
+<!--parallex
+{
+  "name": "Person card",
+  "purpose": "Introduces a colleague and the best way to reach them",
+  "how": "The portrait is generated from the initials when there is no photo. The time shown is the person's own local time, so nobody is called at night.",
+  "tags": [
+    "profile",
+    "contact",
+    "team"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-person-card{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;width:min(390px,92vw);padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:var(--body)}
+.px-person-card .face{grid-row:span 2;display:grid;place-items:center;width:74px;height:74px;border-radius:50%;background:var(--accent);color:var(--on-accent);font:700 27px var(--display)}
+.px-person-card h3{align-self:end;margin:0;font:700 23px/1.1 var(--display)}
+.px-person-card p{margin:0;color:var(--muted)}
+.px-person-card .time{grid-column:1/-1;margin:12px 0 4px;padding:12px 0;border-block:1px solid var(--line);color:var(--text)}
+.px-person-card .links{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1;margin-top:8px}
+.px-person-card a{padding:10px 16px;border:1px solid var(--line);border-radius:var(--radius);color:inherit;font-weight:600;text-decoration:none}
+.px-person-card a:hover{border-color:var(--text)}
+</style>
+<article class="px-person-card" data-zone="Africa/Nairobi"><span class="face" aria-hidden="true"></span><h3>Wanjiru Otieno</h3><p>Field engineer, Nairobi</p><p class="time"></p><div class="links"><a href="mailto:wanjiru@example.com">Email</a><a href="#calendar">Find a time</a></div></article>
+<script>
+document.querySelectorAll('.px-person-card').forEach((card) => {
+  const zone = card.dataset.zone;
+  card.querySelector('.face').textContent = card.querySelector('h3').textContent.split(' ').map((w) => w[0]).join('').slice(0, 2);
+  const tick = () => { const now = new Date(), hour = +now.toLocaleString('en-GB', { timeZone: zone, hour: 'numeric' }); card.querySelector('.time').textContent = `It is ${now.toLocaleTimeString([], { timeZone: zone, hour: 'numeric', minute: '2-digit' })} there, ${hour >= 9 && hour < 17 ? 'within working hours' : 'outside working hours'}`; };
+  tick(); setInterval(tick, 30000);
+});
+</script>

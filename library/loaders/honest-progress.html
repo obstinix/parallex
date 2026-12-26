@@ -1,0 +1,39 @@
+<!--parallex
+{
+  "name": "Honest progress bar",
+  "purpose": "Shows progress with a time estimate based on the real speed",
+  "how": "The estimate uses the average speed of the last few seconds, so it settles and does not jump. It is worded in steps people can use. Pause keeps the place.",
+  "tags": [
+    "progress",
+    "upload",
+    "time",
+    "estimate"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-honest-progress{display:grid;grid-template-columns:1fr auto;gap:10px 16px;width:min(460px,92vw);padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:var(--body)}
+.px-honest-progress b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.px-honest-progress progress{grid-column:1/-1;width:100%;height:14px;border:0;border-radius:7px;background:var(--bg);overflow:hidden}
+.px-honest-progress progress::-webkit-progress-bar{background:var(--bg)}
+.px-honest-progress progress::-webkit-progress-value{background:var(--accent)}
+.px-honest-progress progress::-moz-progress-bar{background:var(--accent)}
+.px-honest-progress p{margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
+.px-honest-progress button{border:0;background:none;color:var(--text);font:600 16px var(--body);text-decoration:underline;cursor:pointer}
+</style>
+<div class="px-honest-progress"><b>rooftop-film.mov</b><span class="percent"></span><progress max="100" value="0" aria-label="Upload of rooftop-film.mov"></progress><p role="status"></p><button type="button">Pause</button></div>
+<script>
+document.querySelectorAll('.px-honest-progress').forEach((root) => {
+  const total = 840, bar = root.querySelector('progress'), note = root.querySelector('p'), button = root.querySelector('button'), log = []; let sent = 0, paused = false, last = '';
+  // The demo sends an uneven stream. Call update(megabytesSent) from your own upload instead.
+  const update = (mb) => {
+    sent = Math.min(total, mb); log.push([Date.now(), sent]); while (log.length > 12) log.shift(); const [t0, m0] = log[0], speed = (sent - m0) / ((Date.now() - t0) / 1000 || 1), s = (total - sent) / speed;
+    bar.value = sent / total * 100; root.querySelector('.percent').textContent = Math.floor(bar.value) + '%';
+    const text = sent >= total ? 'Finished' : log.length < 4 ? 'Working out the time' : s > 90 ? `About ${Math.round(s / 60)} minutes left` : s > 20 ? `About ${Math.ceil(s / 15) * 15} seconds left` : 'A few seconds left'; if (text !== last) note.textContent = last = text; if (sent >= total) button.hidden = true;
+  };
+  button.onclick = () => { paused = !paused; button.textContent = paused ? 'Resume' : 'Pause'; log.length = 0; if (paused) note.textContent = last = 'Paused'; };
+  update(0); const timer = setInterval(() => { if (paused) return; update(sent + 4 + Math.random() * 16); if (sent >= total) clearInterval(timer); }, 500);
+});
+</script>

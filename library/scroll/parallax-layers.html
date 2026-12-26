@@ -1,0 +1,50 @@
+<!--parallex
+{
+  "name": "Parallax landscape",
+  "purpose": "Gives a page depth by moving layers at different speeds",
+  "how": "Each layer has a depth from 0 to 1. While the scene is on screen, one scroll listener shifts each layer by its depth, so far hills lag behind near ones. Without motion, the scene is a still picture.",
+  "tags": [
+    "parallax",
+    "depth",
+    "landscape",
+    "svg"
+  ],
+  "layout": "scroll",
+  "options": [
+    {
+      "key": "--height",
+      "label": "Scene height",
+      "min": 50,
+      "max": 100,
+      "step": 5,
+      "unit": "vh"
+    }
+  ]
+}
+-->
+<style>
+.px-parallax-layers{--height:90vh;position:relative;height:var(--height);overflow:hidden;background:color-mix(in srgb,var(--accent) 18%,var(--bg))}
+.px-parallax-layers svg{position:absolute;left:0;bottom:-2px;width:100%;height:100%;will-change:transform}
+.px-parallax-layers h2{position:absolute;inset:16% 0 auto;margin:0;padding:0 24px;text-align:center;font:700 clamp(40px,9vw,110px)/.95 var(--display);color:var(--text)}
+.px-parallax-after{padding:90px 24px 60vh;max-width:620px;margin:auto;font-size:19px;line-height:1.6}
+</style>
+<section class="px-parallax-layers">
+  <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" data-depth=".75" aria-hidden="true"><circle cx="1010" cy="170" r="74" fill="var(--accent)"/></svg>
+  <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" data-depth=".55" aria-hidden="true"><path fill="color-mix(in srgb,var(--accent) 38%,var(--bg))" d="M0 430 190 270 330 390 520 215 720 410 880 300 1060 420 1200 330V700H0z"/></svg>
+  <h2 data-depth=".45">Go further</h2>
+  <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" data-depth=".28" aria-hidden="true"><path fill="color-mix(in srgb,var(--accent) 62%,var(--text))" d="M0 520C160 430 260 500 400 470S640 380 800 470s260 60 400-20v250H0z"/></svg>
+  <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" data-depth="0" aria-hidden="true"><path fill="var(--bg)" d="M0 620c140-50 300-10 470-30s330-40 480 0 170 20 250 0v110H0z"/></svg>
+</section>
+<p class="px-parallax-after">Scroll back up. The sun barely moves, the far ridge drifts, and the near hill travels with the page. Distance comes only from the difference in speed.</p>
+<script>
+document.querySelectorAll('.px-parallax-layers').forEach((scene) => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const layers = [...scene.querySelectorAll('[data-depth]')];
+  const move = () => {
+    const passed = -scene.getBoundingClientRect().top;
+    if (passed < -innerHeight || passed > scene.offsetHeight) return;
+    for (const l of layers) l.style.transform = `translate3d(0,${passed * l.dataset.depth}px,0)`;
+  };
+  addEventListener('scroll', move, { passive: true }); move();
+});
+</script>

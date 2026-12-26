@@ -1,0 +1,42 @@
+<!--parallex
+{
+  "name": "Fourier drawing",
+  "purpose": "Redraws your own line with a chain of turning circles",
+  "how": "Your drawing becomes a list of points, and a discrete Fourier transform turns it into circles sorted by size. With few circles the shape is rough, and with many it is exact.",
+  "tags": [
+    "math",
+    "fourier",
+    "epicycles",
+    "draw"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "data-circles",
+      "label": "Circles",
+      "min": 3,
+      "max": 120,
+      "step": 1,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-fourier-drawing{width:min(560px,92vw);color:var(--muted);font:16px var(--body)}
+.px-fourier-drawing canvas{display:block;width:100%;aspect-ratio:4/3;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);cursor:crosshair;touch-action:none}
+.px-fourier-drawing p{margin:10px 0 0}
+</style>
+<div class="px-fourier-drawing" data-circles="40"><canvas role="img" aria-label="A shape drawn by a chain of turning circles"></canvas><p role="status">Draw one closed line in the frame</p></div>
+<script>
+document.querySelectorAll('.px-fourier-drawing').forEach((root) => {
+  const canvas = root.querySelector('canvas'), c = canvas.getContext('2d'), note = root.querySelector('p'), css = getComputedStyle(root), ink = css.getPropertyValue('--text'), line = css.getPropertyValue('--line'), accent = css.getPropertyValue('--accent'), N = 240, still = matchMedia('(prefers-reduced-motion: reduce)').matches; let circles = [], t = 0, frame, drawing;
+  const even = (pts) => { const loop = [...pts, pts[0]], len = [0]; for (let i = 1; i < loop.length; i++) len.push(len[i - 1] + Math.hypot(loop[i][0] - loop[i - 1][0], loop[i][1] - loop[i - 1][1])); let j = 0; return Array.from({ length: N }, (_, k) => { const at = k / N * len.at(-1); while (len[j + 1] < at) j++; const u = (at - len[j]) / (len[j + 1] - len[j] || 1); return [0, 1].map((a) => loop[j][a] + (loop[j + 1][a] - loop[j][a]) * u); }); };
+  const transform = (pts) => { const p = even(pts); circles = Array.from({ length: N }, (_, k) => { const f = k <= N / 2 ? k : k - N; let re = 0, im = 0; p.forEach(([x, y], n) => { const a = -2 * Math.PI * f * n / N; re += x * Math.cos(a) - y * Math.sin(a); im += x * Math.sin(a) + y * Math.cos(a); }); return { f, r: Math.hypot(re, im) / N, a: Math.atan2(im, re) }; }).sort((a, b) => (b.f === 0) - (a.f === 0) || b.r - a.r).slice(0, +root.dataset.circles + 1); t = 0; note.textContent = `Drawn with ${circles.length - 1} circles. Draw again to try another shape`; };
+  const point = (t, each) => circles.reduce(([x, y], k) => { const a = k.a + 2 * Math.PI * k.f * t, q = [x + Math.cos(a) * k.r, y + Math.sin(a) * k.r]; if (k.f) each?.(x, y, k.r, q); return q; }, [0, 0]);
+  const draw = () => { const w = canvas.clientWidth, d = Math.min(2, devicePixelRatio); if (canvas.width !== Math.round(w * d)) { canvas.width = w * d; canvas.height = w * .75 * d; } c.setTransform(canvas.width / 400, 0, 0, canvas.width / 400, 0, 0); c.clearRect(0, 0, 400, 300); if (drawing) { c.strokeStyle = ink; c.lineWidth = 2; c.beginPath(); drawing.forEach((p) => c.lineTo(...p)); c.stroke(); return; } c.strokeStyle = accent; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i <= (still ? 1 : t) * 400; i++) c.lineTo(...point(i / 400)); c.stroke(); if (still) return; c.lineWidth = 1; point(t, (x, y, r, q) => { c.strokeStyle = line; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); c.strokeStyle = ink; c.beginPath(); c.moveTo(x, y); c.lineTo(...q); c.stroke(); }); };
+  const loop = () => { t = t >= 1 ? 0 : Math.min(1, t + .0022); draw(); frame = requestAnimationFrame(loop); }, at = (e) => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 400, (e.clientY - b.top) / b.height * 300]; };
+  canvas.onpointerdown = (e) => { drawing = [at(e)]; canvas.setPointerCapture(e.pointerId); }; canvas.onpointermove = (e) => { if (drawing) { drawing.push(at(e)); draw(); } }; canvas.onpointerup = () => { const p = drawing; drawing = null; if (p?.length > 8) transform(p); draw(); };
+  transform(Array.from({ length: 200 }, (_, i) => { const a = i / 200 * 2 * Math.PI; return [200 + 6.6 * 16 * Math.sin(a) ** 3, 140 - 6.6 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))]; })); draw(); if (!still) new IntersectionObserver(([e]) => { cancelAnimationFrame(frame); if (e.isIntersecting) loop(); }).observe(canvas);
+});
+</script>

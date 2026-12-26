@@ -1,0 +1,42 @@
+<!--parallex
+{
+  "name": "Endless band",
+  "purpose": "Runs a line of text across the page without a seam",
+  "how": "The text is repeated until it fills the width, then moved by exactly one copy, so the loop cannot be seen. It pauses under the pointer and has a button to stop it.",
+  "tags": [
+    "marquee",
+    "ticker",
+    "banner",
+    "loop"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "data-speed",
+      "label": "Speed",
+      "min": 20,
+      "max": 240,
+      "step": 10,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-endless-band{position:relative;margin:30vh 0;padding:14px 0;background:var(--accent);color:var(--on-accent);overflow:hidden;font:700 clamp(28px,5vw,60px)/1.2 var(--display);white-space:nowrap}
+.px-endless-band div{display:flex;width:max-content}
+.px-endless-band span{padding-right:.7em}
+.px-endless-band:hover div{animation-play-state:paused}
+.px-endless-band button{position:absolute;right:12px;top:50%;min-height:44px;padding:0 16px;translate:0 -50%;border:0;border-radius:var(--radius);background:var(--text);color:var(--bg);font:600 15px var(--body);cursor:pointer}
+</style>
+<div class="px-endless-band" data-speed="90"><div><span>Boats leave when the bell rings.</span></div><button type="button">Stop</button></div>
+<script>
+document.querySelectorAll('.px-endless-band').forEach((band) => {
+  const track = band.firstElementChild, first = track.firstElementChild, button = band.querySelector('button'); let run;
+  const lay = () => { run?.cancel(); track.replaceChildren(first); const w = first.offsetWidth, n = Math.ceil(band.offsetWidth / w) + 1; for (let i = 0; i < n; i++) { const c = first.cloneNode(true); c.ariaHidden = 'true'; track.append(c); } run = track.animate([{ transform: 'none' }, { transform: `translateX(${-w}px)` }], { duration: w / band.dataset.speed * 1000, iterations: Infinity }); if (stopped) run.pause(); };
+  let stopped = matchMedia('(prefers-reduced-motion: reduce)').matches; const say = () => { button.textContent = stopped ? 'Play' : 'Stop'; }; say();
+  button.onclick = () => { stopped = !stopped; stopped ? run.pause() : run.play(); say(); };
+  band.onpointerenter = () => run.pause(); band.onpointerleave = () => { if (!stopped) run.play(); };
+  document.fonts.ready.then(() => { lay(); new ResizeObserver(lay).observe(band); });
+});
+</script>

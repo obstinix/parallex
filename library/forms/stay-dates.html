@@ -1,0 +1,47 @@
+<!--parallex
+{
+  "name": "Stay dates",
+  "purpose": "Picks an arrival and a departure day in one calendar",
+  "how": "The first click sets the arrival, the second the departure. Arrow keys move by day and week, month names follow the reader's language, and past days are off.",
+  "tags": [
+    "date",
+    "picker",
+    "range",
+    "calendar",
+    "booking"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-stay-dates{width:min(370px,92vw);padding:18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);font:16px var(--body)}
+.px-stay-dates .head{display:flex;align-items:center;justify-content:space-between}
+.px-stay-dates h3{margin:0;font:700 20px var(--display)}
+.px-stay-dates .head button{width:44px;height:44px;border:1px solid var(--line);border-radius:var(--radius);background:none;color:inherit;font:20px var(--body);cursor:pointer}
+.px-stay-dates .head button:disabled{opacity:.4}
+.px-stay-dates table{width:100%;margin:10px 0;border-collapse:collapse}
+.px-stay-dates th{padding:6px 0;color:var(--muted);font-weight:500}
+.px-stay-dates td{padding:1px 0;text-align:center}
+.px-stay-dates td button{width:100%;height:42px;border:0;background:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer}
+.px-stay-dates td button:disabled{color:var(--muted);text-decoration:line-through;cursor:default}
+.px-stay-dates .mid{background:color-mix(in srgb,var(--accent) 20%,var(--surface))}
+.px-stay-dates .end{border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font-weight:700}
+.px-stay-dates td button:focus-visible{outline:3px solid var(--text);outline-offset:-3px}
+.px-stay-dates p{min-height:24px;margin:0}
+</style>
+<div class="px-stay-dates"><div class="head"><button type="button" aria-label="Previous month">&lsaquo;</button><h3 aria-live="polite"></h3><button type="button" aria-label="Next month">&rsaquo;</button></div><table role="grid" aria-label="Choose your dates"><thead><tr></tr></thead><tbody></tbody></table><p role="status">Choose the day you arrive</p></div>
+<script>
+document.querySelectorAll('.px-stay-dates').forEach((root) => {
+  const today = new Date(new Date().setHours(0, 0, 0, 0)), [prev, next] = root.querySelectorAll('.head button'), title = root.querySelector('h3'), body = root.querySelector('tbody'), note = root.querySelector('p'), day = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n), long = (d) => d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }); let month = new Date(today.getFullYear(), today.getMonth(), 1), focus = today, from, to;
+  for (let i = 0; i < 7; i++) { const th = document.createElement('th'); th.scope = 'col'; th.abbr = day(new Date(2024, 0, 1), i).toLocaleDateString([], { weekday: 'long' }); th.textContent = day(new Date(2024, 0, 1), i).toLocaleDateString([], { weekday: 'short' }).slice(0, 2); root.querySelector('thead tr').append(th); }
+  const draw = (move) => {
+    title.textContent = month.toLocaleDateString([], { month: 'long', year: 'numeric' }); prev.disabled = month <= today; body.replaceChildren(); let d = day(month, -((month.getDay() + 6) % 7));
+    do { const tr = body.insertRow(); for (let i = 0; i < 7; i++, d = day(d, 1)) { const td = tr.insertCell(); if (d.getMonth() !== month.getMonth()) continue; const b = document.createElement('button'), at = d; b.type = 'button'; b.textContent = d.getDate(); b.ariaLabel = long(d); b.disabled = d < today; b.tabIndex = +d === +focus ? 0 : -1; const end = +d === +from || +d === +to; b.className = end ? 'end' : from && to && d > from && d < to ? 'mid' : ''; td.ariaSelected = String(end); b.onclick = () => pick(at); b.dataset.t = +d; td.append(b); } } while (d.getMonth() === month.getMonth());
+    if (move) body.querySelector(`[data-t="${+focus}"]`)?.focus();
+  };
+  const pick = (d) => { if (!from || to || d <= from) { from = d; to = null; note.textContent = `From ${long(d)}. Now the day you leave`; } else { to = d; const n = Math.round((to - from) / 864e5); note.textContent = `${n} ${n === 1 ? 'night' : 'nights'}, leaving ${long(to)}`; } focus = d; draw(true); };
+  const turn = (n) => { month = new Date(month.getFullYear(), month.getMonth() + n, 1); focus = month < today ? today : month; draw(); }; prev.onclick = () => turn(-1); next.onclick = () => turn(1);
+  body.onkeydown = (e) => { const n = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]; if (!n) return; e.preventDefault(); const d = day(focus, n); if (d < today) return; focus = d; month = new Date(d.getFullYear(), d.getMonth(), 1); draw(true); }; draw();
+});
+</script>

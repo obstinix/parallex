@@ -1,0 +1,40 @@
+<!--parallex
+{
+  "name": "Skeleton list",
+  "purpose": "Holds the shape of a list while its content is on the way",
+  "how": "The grey shapes use the same layout as the real rows, so nothing jumps when the data arrives. Screen readers hear one short message instead of empty boxes.",
+  "tags": [
+    "loading",
+    "placeholder",
+    "skeleton"
+  ],
+  "layout": "center",
+  "options": []
+}
+-->
+<style>
+.px-skeleton-list{width:min(430px,92vw);color:var(--text);font-family:var(--body)}
+.px-skeleton-list ul{margin:0;padding:0;list-style:none}
+.px-skeleton-list li{display:grid;grid-template-columns:52px 1fr;gap:2px 16px;align-items:center;min-height:80px;border-bottom:1px solid var(--line)}
+.px-skeleton-list i{grid-row:span 2;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--accent);color:var(--on-accent);font:700 20px var(--display)}
+.px-skeleton-list b{align-self:end}
+.px-skeleton-list span{align-self:start;color:var(--muted)}
+.px-skeleton-list .wait i,.px-skeleton-list .wait b,.px-skeleton-list .wait span{background:var(--line);animation:px-skeleton 1.3s ease-in-out infinite alternate}
+.px-skeleton-list .wait b,.px-skeleton-list .wait span{height:15px;border-radius:4px}
+.px-skeleton-list .wait b{width:46%;margin-bottom:5px}
+.px-skeleton-list .wait span{width:74%;margin-top:4px}
+.px-skeleton-list button{min-height:46px;margin-top:16px;padding:0 18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:inherit;font:600 16px var(--body);cursor:pointer}
+.px-skeleton-list p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@keyframes px-skeleton{to{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.px-skeleton-list .wait *{animation:none}}
+</style>
+<div class="px-skeleton-list"><p role="status"></p><ul></ul><button type="button">Load again</button></div>
+<script>
+document.querySelectorAll('.px-skeleton-list').forEach((root) => {
+  // Replace with your own request.
+  const load = () => new Promise((done) => setTimeout(done, 1800, [['Ada Brandt', 'Sent the signed plans'], ['Milo Ferrante', 'Is asking about Thursday'], ['Suki Tan', 'Left a comment on page 4']]));
+  const list = root.querySelector('ul'), status = root.querySelector('p'), row = ([name, note], wait) => { const li = document.createElement('li'); if (wait) li.className = 'wait'; for (const [tag, text] of [['i', name[0]], ['b', name], ['span', note]]) { const e = document.createElement(tag); e.textContent = text ?? ''; li.append(e); } li.ariaHidden = wait ? 'true' : null; return li; };
+  const show = async () => { status.textContent = 'Loading messages'; list.replaceChildren(...[0, 1, 2].map(() => row(['', ''], true))); const data = await load(); list.replaceChildren(...data.map((d) => row(d, false))); status.textContent = `${data.length} messages loaded`; };
+  root.querySelector('button').onclick = show; show();
+});
+</script>

@@ -1,0 +1,39 @@
+<!--parallex
+{
+  "name": "Opening hours footer",
+  "purpose": "Tells visitors whether the place is open right now",
+  "how": "The hours are written once as data. The script finds today in the shop's time zone, says when it next opens or closes, and marks the row.",
+  "tags": [
+    "footer",
+    "hours",
+    "shop",
+    "map"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-open-now{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:36px 64px;padding:56px clamp(20px,6vw,90px);background:var(--accent);color:var(--on-accent);font-family:var(--body)}
+.px-open-now h2{margin:0;font:700 clamp(34px,5vw,60px)/1 var(--display);text-wrap:balance}
+.px-open-now address{margin-top:18px;font-style:normal;font-size:18px}
+.px-open-now a{color:inherit}
+.px-open-now table{border-collapse:collapse;width:100%;font-size:17px;font-variant-numeric:tabular-nums}
+.px-open-now th,.px-open-now td{padding:8px 0;border-bottom:1px solid color-mix(in srgb,currentColor 35%,transparent);text-align:left;font-weight:400}
+.px-open-now td{text-align:right}
+.px-open-now .today>*{font-weight:700;border-bottom-width:3px;border-color:currentColor}
+</style>
+<footer class="px-open-now" data-zone="Europe/Lisbon" data-hours='[["10:00","16:00"],null,["9:00","18:00"],["9:00","18:00"],["9:00","18:00"],["9:00","21:00"],["10:00","18:00"]]'><div><div role="status"><h2></h2></div><address>Rua da Prata 40, Lisbon<br><a href="tel:+351210000000">+351 21 000 0000</a></address></div><table aria-label="Opening hours"><tbody></tbody></table></footer>
+<script>
+document.querySelectorAll('.px-open-now').forEach((root) => {
+  const hours = JSON.parse(root.dataset.hours), days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], mins = (t) => { const [h, m] = t.split(':'); return h * 60 + +m; };
+  const body = root.querySelector('tbody'); [1, 2, 3, 4, 5, 6, 0].forEach((d) => { const tr = body.insertRow(), th = document.createElement('th'); th.scope = 'row'; th.textContent = days[d]; tr.dataset.day = d; tr.append(th); tr.insertCell().textContent = hours[d] ? hours[d].join(' to ') : 'Closed'; });
+  const tick = () => {
+    const now = new Date(new Date().toLocaleString('en-US', { timeZone: root.dataset.zone })), day = now.getDay(), at = now.getHours() * 60 + now.getMinutes(), t = hours[day];
+    body.querySelectorAll('tr').forEach((tr) => tr.classList.toggle('today', +tr.dataset.day === day));
+    let text; if (t && at >= mins(t[0]) && at < mins(t[1])) text = `Open now, until ${t[1]}`; else if (t && at < mins(t[0])) text = `Opens today at ${t[0]}`; else { let n = 1; while (!hours[(day + n) % 7]) n++; text = `Opens ${n === 1 ? 'tomorrow' : days[(day + n) % 7]} at ${hours[(day + n) % 7][0]}`; }
+    const h = root.querySelector('h2'); if (h.textContent !== text) h.textContent = text;
+  };
+  tick(); setInterval(tick, 30000);
+});
+</script>

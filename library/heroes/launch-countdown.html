@@ -1,0 +1,43 @@
+<!--parallex
+{
+  "name": "Launch countdown hero",
+  "purpose": "Holds a page before an opening, then changes by itself when the time comes",
+  "how": "The target is one datetime attribute, shown in the visitor's own time zone. Each unit changes only when its value does. At zero, the page swaps to the open state.",
+  "tags": [
+    "hero",
+    "countdown",
+    "date",
+    "event"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-launch-countdown{display:grid;align-content:center;justify-items:start;gap:28px;min-height:88vh;padding:48px clamp(20px,7vw,110px);background:var(--accent);color:var(--on-accent);font-family:var(--body)}
+.px-launch-countdown h1{max-width:13ch;margin:0;font:700 clamp(40px,7vw,92px)/.96 var(--display);letter-spacing:-.025em}
+.px-launch-countdown p{margin:0;font-size:19px}
+.px-launch-countdown dl{display:flex;flex-wrap:wrap;gap:12px clamp(18px,5vw,56px);margin:0}
+.px-launch-countdown dl div{display:grid}
+.px-launch-countdown dd{order:-1;margin:0;font:700 clamp(38px,8vw,96px)/1 var(--display);font-variant-numeric:tabular-nums}
+.px-launch-countdown a{padding:15px 26px;border-radius:var(--radius);background:var(--on-accent);color:var(--accent);font-weight:600;text-decoration:none}
+</style>
+<section class="px-launch-countdown" data-until="">
+  <h1>The winter market opens soon</h1>
+  <p>Doors open <time></time></p>
+  <div role="timer" aria-label="Time left"><dl><div><dt>Days</dt><dd></dd></div><div><dt>Hours</dt><dd></dd></div><div><dt>Minutes</dt><dd></dd></div><div><dt>Seconds</dt><dd></dd></div></dl></div>
+  <a href="#reminder">Send me a reminder</a>
+</section>
+<script>
+document.querySelectorAll('.px-launch-countdown').forEach((hero) => {
+  // Set data-until to a date such as 2030-12-01T18:00:00+01:00. Without one, the demo opens in nine days.
+  const until = new Date(hero.dataset.until || Date.now() + 9.3 * 864e5), cells = hero.querySelectorAll('dd'), time = hero.querySelector('time');
+  time.dateTime = until.toISOString(); time.textContent = until.toLocaleString([], { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+  const tick = () => {
+    const s = Math.max(0, Math.round((until - Date.now()) / 1000));
+    [s / 86400, s / 3600 % 24, s / 60 % 60, s % 60].forEach((v, i) => { const t = String(Math.floor(v)).padStart(i ? 2 : 1, '0'); if (cells[i].textContent !== t) cells[i].textContent = t; });
+    if (!s) { clearInterval(timer); hero.querySelector('h1').textContent = 'The winter market is open'; hero.querySelector('dl').hidden = true; hero.querySelector('a').textContent = 'Come in'; }
+  };
+  const timer = setInterval(tick, 1000); tick();
+});
+</script>

@@ -1,0 +1,36 @@
+<!--parallex
+{
+  "name": "Newsletter footer",
+  "purpose": "Ends a page with one request: an email address",
+  "how": "The form validates on submit, explains the problem next to the field, and replaces itself with a confirmation. It also says how often mail is sent.",
+  "tags": [
+    "footer",
+    "form",
+    "newsletter",
+    "email"
+  ],
+  "layout": "fill",
+  "options": []
+}
+-->
+<style>
+.px-newsletter-close{display:grid;gap:20px;justify-items:start;padding:72px clamp(20px,8vw,130px);border-top:1px solid var(--line);color:var(--text);font-family:var(--body)}
+.px-newsletter-close h2{max-width:16ch;margin:0;font:700 clamp(34px,5.6vw,70px)/1 var(--display);letter-spacing:-.02em}
+.px-newsletter-close form{display:grid;grid-template-columns:1fr auto;gap:8px 0;width:min(540px,100%)}
+.px-newsletter-close label{grid-column:1/-1;font-weight:600}
+.px-newsletter-close input{min-width:0;min-height:56px;padding:0 16px;border:2px solid var(--text);border-right:0;border-radius:var(--radius) 0 0 var(--radius);background:var(--surface);color:inherit;font:18px var(--body)}
+.px-newsletter-close button{padding:0 26px;border:2px solid var(--text);border-radius:0 var(--radius) var(--radius) 0;background:var(--text);color:var(--bg);font:600 17px var(--body);cursor:pointer}
+.px-newsletter-close p{grid-column:1/-1;margin:0;color:var(--muted)}
+.px-newsletter-close .bad{color:var(--text);font-weight:600}
+</style>
+<footer class="px-newsletter-close"><h2>One good recipe, every second Friday</h2><form novalidate><label for="px-news">Email</label><input id="px-news" type="email" autocomplete="email" aria-describedby="px-news-note" required><button>Sign up</button><p id="px-news-note" role="status">Two emails a month. Every one has a link to stop.</p></form></footer>
+<script>
+document.querySelectorAll('.px-newsletter-close form').forEach((form) => {
+  const input = form.querySelector('input'), note = form.querySelector('p');
+  form.onsubmit = (e) => { // send input.value to your list here
+    e.preventDefault(); const ok = input.checkValidity(); input.ariaInvalid = String(!ok); note.className = ok ? '' : 'bad';
+    if (!ok) { note.textContent = input.value ? 'That address looks incomplete. It needs an @ and a domain.' : 'Enter your email first.'; input.focus(); return; }
+    const done = document.createElement('p'); done.role = 'status'; done.style.fontSize = '20px'; done.textContent = `Thank you. Please confirm with the link we sent to ${input.value}.`; form.replaceWith(done);
+  };
+});
+</script>

@@ -1,0 +1,30 @@
+<!--parallex
+{
+  "name": "Shape shift",
+  "purpose": "Turns one shape into the next while something loads",
+  "how": "Every shape is a polygon with the same number of points, so CSS can move between them. Points that share a place form the corners.",
+  "tags": [
+    "clip-path",
+    "morph",
+    "loading"
+  ],
+  "layout": "center",
+  "options": [
+    {
+      "key": "--size",
+      "label": "Size",
+      "min": 40,
+      "max": 180,
+      "step": 10,
+      "unit": "px"
+    }
+  ]
+}
+-->
+<style>
+.px-shape-shift{--size:100px;width:var(--size);height:var(--size);background:var(--accent);animation:px-shape calc(4.8s*var(--t)) ease-in-out infinite,px-turn calc(9.6s*var(--t)) linear infinite}
+@keyframes px-shape{0%,16%,100%{clip-path:polygon(50% 0,50% 0,100% 100%,100% 100%,50% 100%,0 100%,0 100%,50% 0)}25%,41%{clip-path:polygon(0 0,100% 0,100% 0,100% 100%,100% 100%,0 100%,0 100%,0 0)}50%,66%{clip-path:polygon(29% 0,71% 0,100% 29%,100% 71%,71% 100%,29% 100%,0 71%,0 29%)}75%,91%{clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%)}}
+@keyframes px-turn{to{rotate:1turn}}
+@media (prefers-reduced-motion:reduce){.px-shape-shift{animation:px-shape 14s step-end infinite}}
+</style>
+<div class="px-shape-shift" role="img" aria-label="Loading"></div>

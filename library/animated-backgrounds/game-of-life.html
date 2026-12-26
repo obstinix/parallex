@@ -1,0 +1,45 @@
+<!--parallex
+{
+  "name": "Game of Life",
+  "purpose": "Runs Conway's cellular automaton behind a page and lets visitors draw in it",
+  "how": "Cells follow the four classic rules on a grid that wraps at the edges. Drawing adds live cells. If the board settles, new cells are scattered.",
+  "tags": [
+    "canvas",
+    "automaton",
+    "simulation",
+    "interactive"
+  ],
+  "layout": "fill",
+  "options": [
+    {
+      "key": "data-cell",
+      "label": "Cell size",
+      "min": 8,
+      "max": 32,
+      "step": 2,
+      "unit": ""
+    }
+  ]
+}
+-->
+<style>
+.px-game-of-life{position:relative;min-height:100vh;background:var(--bg);overflow:hidden}
+.px-game-of-life canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:pan-y}
+</style>
+<div class="px-game-of-life" data-cell="16"><canvas aria-hidden="true"></canvas></div>
+<script>
+document.querySelectorAll('.px-game-of-life').forEach((root) => {
+  const canvas = root.firstElementChild, c = canvas.getContext('2d'), s = +root.dataset.cell, accent = getComputedStyle(root).getPropertyValue('--accent'); let cols, rows, cells, timer, quiet = 0;
+  const draw = () => { c.clearRect(0, 0, canvas.width, canvas.height); c.fillStyle = accent; cells.forEach((v, i) => { if (v) { c.globalAlpha = Math.min(1, .35 + v * .08); c.fillRect(i % cols * s + 1, Math.floor(i / cols) * s + 1, s - 2, s - 2); } }); };
+  const step = () => {
+    const next = new Uint8Array(cells.length); let changed = 0;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { let n = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (a || b) n += cells[(y + b + rows) % rows * cols + (x + a + cols) % cols] ? 1 : 0; const i = y * cols + x, was = cells[i]; next[i] = n === 3 || (was && n === 2) ? Math.min(9, was + 1) : 0; if (!next[i] !== !was) changed++; }
+    cells = next; quiet = changed < cells.length * .012 ? quiet + 1 : 0; if (quiet > 25) { scatter(); quiet = 0; } draw();
+  };
+  const scatter = () => { for (let i = 0; i < cells.length; i++) if (Math.random() < .16) cells[i] = 1; };
+  const size = () => { canvas.width = root.clientWidth; canvas.height = root.clientHeight; cols = Math.ceil(canvas.width / s); rows = Math.ceil(canvas.height / s); cells = new Uint8Array(cols * rows); scatter(); step(); };
+  canvas.onpointermove = (e) => { const b = canvas.getBoundingClientRect(), x = Math.floor((e.clientX - b.left) / s), y = Math.floor((e.clientY - b.top) / s); for (const [a, d] of [[0, 0], [1, 0], [0, 1], [-1, 1], [1, -1]]) cells[(y + d + rows) % rows * cols + (x + a + cols) % cols] = 1; draw(); };
+  new ResizeObserver(size).observe(root); size();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) new IntersectionObserver(([e]) => { clearInterval(timer); if (e.isIntersecting) timer = setInterval(step, 130); }).observe(root);
+});
+</script>
