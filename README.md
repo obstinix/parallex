@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/readme/banner.webp" width="100%" alt="Parallex: a finished page pulled apart into its layers, in front of the wordmark"></p>
 
-<p align="center"><b>126 interface components and visual effects you can see, change, copy and rebuild.</b><br>Plain HTML, CSS and JavaScript. One file each. No dependencies.</p>
+<p align="center"><b>326 interface components and visual effects you can see, change, copy and rebuild.</b><br>Plain HTML, CSS and JavaScript. One file each. No dependencies.</p>
 
 <p align="center"><a href="#gallery">Gallery</a> | <a href="#quick-start">Quick start</a> | <a href="#the-look">Theming</a> | <a href="#add-a-component">Add a component</a> | <a href="#limits">Limits</a> | <a href="LICENSE">MIT licence</a></p>
 
@@ -37,13 +37,13 @@ A library for people who build interfaces and want to start from something with 
 
 | | |
 |---|---|
-| Components | 126, in 20 groups |
+| Components | 326, in 20 groups |
 | Signature pieces | 24, made to be shared |
-| Need no script at all | 11 |
-| Adjustable | 70 controls on 54 components |
-| React versions | All 126 |
+| Need no script at all | 35 |
+| Adjustable | 120 controls on 104 components |
+| React versions | All 326 |
 | Dependencies of a component | None |
-| Size of one component | 0.8 to 7.6 KB, half of them under 2.9 KB, before compression |
+| Size of one component | 0.4 to 7.6 KB, half of them under 2.6 KB, before compression |
 
 ## Quick start
 
@@ -68,12 +68,13 @@ Every class starts with `px-` and the name of the component, so the styles stay 
 
 | Part | What it does |
 |---|---|
-| Opening | Pulls a real page into five layers. You can tilt it, drag its layers, and scroll through them. Each chapter has the component's own code and a control that changes it. |
-| Library | A wall of live posters. Pieces play while they are in view and follow your pointer. Search, filter by group or effect, and save pieces in your browser. |
+| Opening | Pulls a real page into five layers, each on its own sheet with a line to its name. The stack is measured in perspective, so it keeps clear of the title in every window. You can tilt it, lift and drag its layers, and scroll through them. Each chapter has the component's own code and a control that changes it. |
+| Home | Under the opening: three pieces to start with, a shelf for every group with a live piece from it, a file you can change and copy on the spot, and one piece in eight palettes. |
+| Library | A wall of live posters. Pointing at one lifts it from the page and offers its code. Pieces play while they are in view and follow your pointer. Search, filter by group or effect, and save pieces in your browser. |
 | Find | <kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>⌘</kbd> <kbd>K</kbd> opens a search from any page. |
 | Component page | A large live stage. Moving a control marks the line of code it changes. Arrow keys turn to the next piece. |
-| Studio | Changes colour, type, corners and pace of a page made of 12 components, and exports the result. |
-| Docs | One page on using, theming and adding components. |
+| Studio | Tries a look on four pages made of components: a website, a dashboard, a shop and forms. Whole looks to start from, shuffle, undo, measured contrast, a link that carries the look, and four exports. |
+| Docs | Builds a first page with you, live, and covers theming, options, Tailwind, React, shortcuts and what to do when something is off. |
 | Sound | Small clicks made in the browser. Off until you turn them on in the footer. |
 
 <img src="assets/readme/component.webp" width="100%" alt="A component page: the controls change the piece and mark the matching line, then the pages turn">
@@ -123,163 +124,163 @@ These pictures and lists are made from the library by [`scripts/gallery.ts`](scr
 ### Every group
 
 <details>
-<summary><b>3D</b>, 8</summary>
+<summary><b>3D</b>, 18</summary>
 
 ![3D](assets/readme/three-d.webp)
 
-[Record crate](library/three-d/record-crate.html) | [Picture ring](library/three-d/picture-ring.html) | [Folding poster](library/three-d/fold-poster.html) | [Turning page](library/three-d/turning-page.html) | [Terrain flight](library/three-d/terrain-flight.html) | [Solid viewer](library/three-d/solid-viewer.html) | [Dotted globe](library/three-d/globe.html) | [Exploded layers](library/three-d/exploded-layers.html)
+[Record crate](library/three-d/record-crate.html) | [Picture ring](library/three-d/picture-ring.html) | [Folding poster](library/three-d/fold-poster.html) | [Turning page](library/three-d/turning-page.html) | [Terrain flight](library/three-d/terrain-flight.html) | [Solid viewer](library/three-d/solid-viewer.html) | [Dotted globe](library/three-d/globe.html) | [Exploded layers](library/three-d/exploded-layers.html) | [Turning helix](library/three-d/helix-ladder.html) | [Folding steps](library/three-d/paper-plane-fold.html) | [Word drum](library/three-d/word-drum.html) | [Little town](library/three-d/little-town.html) | [Room cube](library/three-d/cube-rooms.html) | [Coin toss](library/three-d/coin-toss.html) | [Endless band walk](library/three-d/moebius-walk.html) | [Dice](library/three-d/dice-roll.html) | [Pop-up book](library/three-d/pop-up-book.html) | [Lattice wave](library/three-d/lattice-wave.html)
 
 </details>
 <details>
-<summary><b>Animated backgrounds</b>, 7</summary>
+<summary><b>Animated backgrounds</b>, 16</summary>
 
 ![Animated backgrounds](assets/readme/animated-backgrounds.webp)
 
-[Halftone sculpture](library/animated-backgrounds/halftone.html) | [Needle field](library/animated-backgrounds/needle-field.html) | [Paper relief](library/animated-backgrounds/paper-relief.html) | [Rolling lines](library/animated-backgrounds/rolling-lines.html) | [Flow field](library/animated-backgrounds/flow-field.html) | [Game of Life](library/animated-backgrounds/game-of-life.html) | [Warp tunnel](library/animated-backgrounds/warp-tunnel.html)
+[Halftone sculpture](library/animated-backgrounds/halftone.html) | [Needle field](library/animated-backgrounds/needle-field.html) | [Paper relief](library/animated-backgrounds/paper-relief.html) | [Rolling lines](library/animated-backgrounds/rolling-lines.html) | [Flow field](library/animated-backgrounds/flow-field.html) | [Game of Life](library/animated-backgrounds/game-of-life.html) | [Warp tunnel](library/animated-backgrounds/warp-tunnel.html) | [Turning tiles](library/animated-backgrounds/turning-tiles.html) | [Slow rain](library/animated-backgrounds/slow-rain.html) | [Moiré rings](library/animated-backgrounds/moire-rings.html) | [Paper birds](library/animated-backgrounds/paper-boids.html) | [Maze that draws itself](library/animated-backgrounds/maze-walk.html) | [Ripple tank](library/animated-backgrounds/ripple-tank.html) | [Mirror room](library/animated-backgrounds/mirror-room.html) | [Woven threads](library/animated-backgrounds/woven-threads.html) | [Merging drops](library/animated-backgrounds/lava-shapes.html)
 
 </details>
 <details>
-<summary><b>Buttons</b>, 7</summary>
+<summary><b>Buttons</b>, 20</summary>
 
 ![Buttons](assets/readme/buttons.webp)
 
-[Magnetic button](library/buttons/magnetic-button.html) | [Async button](library/buttons/async-button.html) | [Clap counter](library/buttons/clap-counter.html) | [Copy button](library/buttons/copy-button.html) | [Hold to confirm](library/buttons/hold-to-confirm.html) | [Segmented choice](library/buttons/segmented-choice.html) | [Split button](library/buttons/split-button.html)
+[Magnetic button](library/buttons/magnetic-button.html) | [Async button](library/buttons/async-button.html) | [Clap counter](library/buttons/clap-counter.html) | [Copy button](library/buttons/copy-button.html) | [Hold to confirm](library/buttons/hold-to-confirm.html) | [Segmented choice](library/buttons/segmented-choice.html) | [Split button](library/buttons/split-button.html) | [Arrow pass](library/buttons/arrow-pass.html) | [Ink press](library/buttons/ink-press.html) | [Pull to send](library/buttons/pull-to-send.html) | [Slide to start](library/buttons/slide-to-start.html) | [Follow toggle](library/buttons/follow-toggle.html) | [Download fill](library/buttons/download-fill.html) | [Tear-off tabs](library/buttons/tear-off.html) | [Key cap](library/buttons/key-cap.html) | [Record button](library/buttons/record-button.html) | [Stamp button](library/buttons/stamp-button.html) | [Shutter link](library/buttons/shutter-link.html) | [Basket stepper](library/buttons/basket-stepper.html) | [Scribble ring](library/buttons/scribble-ring.html)
 
 </details>
 <details>
-<summary><b>Cards</b>, 5</summary>
+<summary><b>Cards</b>, 20</summary>
 
 ![Cards](assets/readme/cards.webp)
 
-[Event ticket](library/cards/event-ticket.html) | [Product card with swatches](library/cards/swatch-product.html) | [Article card](library/cards/article-row.html) | [Itemised receipt](library/cards/itemised-receipt.html) | [Person card](library/cards/person-card.html)
+[Event ticket](library/cards/event-ticket.html) | [Product card with swatches](library/cards/swatch-product.html) | [Article card](library/cards/article-row.html) | [Itemised receipt](library/cards/itemised-receipt.html) | [Person card](library/cards/person-card.html) | [Tide card](library/cards/tide-card.html) | [Weather week](library/cards/weather-week.html) | [Match score](library/cards/match-score.html) | [Podcast episode](library/cards/podcast-episode.html) | [Job notice](library/cards/job-notice.html) | [Playlist card](library/cards/playlist-card.html) | [Savings jar](library/cards/coin-jar.html) | [Postcard](library/cards/postcard.html) | [Boarding pass](library/cards/boarding-pass.html) | [Moon tonight](library/cards/moon-tonight.html) | [Plant label](library/cards/plant-label.html) | [Recipe card](library/cards/recipe-card.html) | [Library slip](library/cards/library-slip.html) | [Loyalty stamps](library/cards/loyalty-stamps.html) | [Book spines](library/cards/bookmark-shelf.html)
 
 </details>
 <details>
-<summary><b>Dashboard</b>, 8</summary>
+<summary><b>Dashboard</b>, 17</summary>
 
 ![Dashboard](assets/readme/dashboard.webp)
 
-[Sortable table](library/dashboard/data-table.html) | [Activity feed](library/dashboard/activity-feed.html) | [Arc gauge](library/dashboard/arc-gauge.html) | [Metric with context](library/dashboard/metric-with-context.html) | [Line chart](library/dashboard/line-chart.html) | [Ranked bars](library/dashboard/ranked-bars.html) | [Task board](library/dashboard/task-board.html) | [Year heatmap](library/dashboard/year-heatmap.html)
+[Sortable table](library/dashboard/data-table.html) | [Activity feed](library/dashboard/activity-feed.html) | [Arc gauge](library/dashboard/arc-gauge.html) | [Metric with context](library/dashboard/metric-with-context.html) | [Line chart](library/dashboard/line-chart.html) | [Ranked bars](library/dashboard/ranked-bars.html) | [Task board](library/dashboard/task-board.html) | [Year heatmap](library/dashboard/year-heatmap.html) | [Goal thermometer](library/dashboard/goal-thermometer.html) | [Stock levels](library/dashboard/stock-levels.html) | [Log stream](library/dashboard/log-stream.html) | [Funnel](library/dashboard/funnel-steps.html) | [Shift handover](library/dashboard/shift-handover.html) | [Uptime bars](library/dashboard/uptime-bars.html) | [Storage meter](library/dashboard/storage-meter.html) | [Inbox](library/dashboard/inbox-rows.html) | [Week planner](library/dashboard/week-planner.html)
 
 </details>
 <details>
-<summary><b>Footers</b>, 4</summary>
+<summary><b>Footers</b>, 10</summary>
 
 ![Footers](assets/readme/footers.webp)
 
-[Curtain footer](library/footers/curtain-footer.html) | [Newsletter footer](library/footers/newsletter-close.html) | [Opening hours footer](library/footers/open-now.html) | [Site index footer](library/footers/site-index.html)
+[Curtain footer](library/footers/curtain-footer.html) | [Newsletter footer](library/footers/newsletter-close.html) | [Opening hours footer](library/footers/open-now.html) | [Site index footer](library/footers/site-index.html) | [Folding footer](library/footers/folding-footer.html) | [Rising footer](library/footers/tide-footer.html) | [One line footer](library/footers/one-line-footer.html) | [Night street](library/footers/night-street.html) | [Last word](library/footers/last-word.html) | [Receipt footer](library/footers/receipt-footer.html)
 
 </details>
 <details>
-<summary><b>Forms</b>, 9</summary>
+<summary><b>Forms</b>, 24</summary>
 
 ![Forms](assets/readme/forms.webp)
 
-[Filter combobox](library/forms/filter-combobox.html) | [One-time code](library/forms/one-time-code.html) | [File drop](library/forms/file-drop.html) | [Password coach](library/forms/password-coach.html) | [Price range](library/forms/price-range.html) | [Sign-in form](library/forms/sign-in.html) | [Stay dates](library/forms/stay-dates.html) | [Step form](library/forms/step-form.html) | [Tag field](library/forms/tag-field.html)
+[Filter combobox](library/forms/filter-combobox.html) | [One-time code](library/forms/one-time-code.html) | [File drop](library/forms/file-drop.html) | [Password coach](library/forms/password-coach.html) | [Price range](library/forms/price-range.html) | [Sign-in form](library/forms/sign-in.html) | [Stay dates](library/forms/stay-dates.html) | [Step form](library/forms/step-form.html) | [Tag field](library/forms/tag-field.html) | [Growing note](library/forms/growing-note.html) | [Signature pad](library/forms/signature-pad.html) | [Address on an envelope](library/forms/address-lines.html) | [Seat picker](library/forms/seat-picker.html) | [Edit in place](library/forms/inline-edit.html) | [Switch list](library/forms/switch-list.html) | [Time wheel](library/forms/wheel-time.html) | [Colour mixer](library/forms/colour-mixer.html) | [Currency swap](library/forms/swap-currency.html) | [Repeat on days](library/forms/repeat-days.html) | [Guest counter](library/forms/guest-counter.html) | [Budget split](library/forms/budget-split.html) | [Knob](library/forms/knob-dial.html) | [Mood slider](library/forms/mood-slider.html) | [Choice tree](library/forms/choice-tree.html)
 
 </details>
 <details>
-<summary><b>Heroes</b>, 5</summary>
+<summary><b>Heroes</b>, 14</summary>
 
 ![Heroes](assets/readme/heroes.webp)
 
-[Product anatomy hero](library/heroes/product-anatomy.html) | [Editorial hero](library/heroes/editorial-index.html) | [Search-first hero](library/heroes/search-first.html) | [Launch countdown hero](library/heroes/launch-countdown.html) | [Terminal hero](library/heroes/terminal-hero.html)
+[Product anatomy hero](library/heroes/product-anatomy.html) | [Editorial hero](library/heroes/editorial-index.html) | [Search-first hero](library/heroes/search-first.html) | [Launch countdown hero](library/heroes/launch-countdown.html) | [Terminal hero](library/heroes/terminal-hero.html) | [One question](library/heroes/typed-question.html) | [Map hero](library/heroes/map-hero.html) | [Giant word](library/heroes/giant-word.html) | [Magazine cover](library/heroes/magazine-cover.html) | [Split doors](library/heroes/split-doors.html) | [Ferry diorama](library/heroes/ferry-diorama.html) | [Clock hero](library/heroes/numbers-hero.html) | [Programme hero](library/heroes/ticket-wall.html) | [Booking hero](library/heroes/booking-hero.html)
 
 </details>
 <details>
-<summary><b>Interactive cards</b>, 7</summary>
+<summary><b>Interactive cards</b>, 18</summary>
 
 ![Interactive cards](assets/readme/interactive-cards.webp)
 
-[Poster wall](library/interactive-cards/poster-wall.html) | [Tilt card](library/interactive-cards/tilt-card.html) | [Swipe deck](library/interactive-cards/swipe-deck.html) | [Blinds gallery](library/interactive-cards/blinds-gallery.html) | [Before and after](library/interactive-cards/before-after.html) | [Growing card](library/interactive-cards/growing-card.html) | [Flip card](library/interactive-cards/flip-card.html)
+[Poster wall](library/interactive-cards/poster-wall.html) | [Tilt card](library/interactive-cards/tilt-card.html) | [Swipe deck](library/interactive-cards/swipe-deck.html) | [Blinds gallery](library/interactive-cards/blinds-gallery.html) | [Before and after](library/interactive-cards/before-after.html) | [Growing card](library/interactive-cards/growing-card.html) | [Flip card](library/interactive-cards/flip-card.html) | [Window card](library/interactive-cards/window-card.html) | [Letter in an envelope](library/interactive-cards/letter-envelope.html) | [Peel corner](library/interactive-cards/peel-corner.html) | [Zoom tiles](library/interactive-cards/zoom-tiles.html) | [Scratch card](library/interactive-cards/scratch-card.html) | [Pull drawer](library/interactive-cards/pull-drawer.html) | [Pairs game](library/interactive-cards/pairs-game.html) | [Combination lock](library/interactive-cards/dial-lock.html) | [Hand of cards](library/interactive-cards/hand-of-cards.html) | [Shuffled stack](library/interactive-cards/card-stack-shuffle.html) | [Magnet letters](library/interactive-cards/magnet-letters.html)
 
 </details>
 <details>
-<summary><b>Landing sections</b>, 4</summary>
+<summary><b>Landing sections</b>, 15</summary>
 
 ![Landing sections](assets/readme/landing-sections.webp)
 
-[Searchable questions](library/landing-sections/faq-search.html) | [Closing call](library/landing-sections/closing-call.html) | [Feature pairs](library/landing-sections/feature-pairs.html) | [Story in years](library/landing-sections/story-years.html)
+[Searchable questions](library/landing-sections/faq-search.html) | [Closing call](library/landing-sections/closing-call.html) | [Feature pairs](library/landing-sections/feature-pairs.html) | [Story in years](library/landing-sections/story-years.html) | [Day programme](library/landing-sections/day-programme.html) | [How it goes](library/landing-sections/how-it-goes.html) | [Where we are](library/landing-sections/where-we-are.html) | [The usual doubts](library/landing-sections/big-question.html) | [A letter](library/landing-sections/letter-section.html) | [Material list](library/landing-sections/material-list.html) | [Picture mosaic](library/landing-sections/picture-mosaic.html) | [Promises](library/landing-sections/value-ladder.html) | [Measured drawing](library/landing-sections/spec-drawing.html) | [Crew wall](library/landing-sections/crew-wall.html) | [What changed](library/landing-sections/what-changed.html)
 
 </details>
 <details>
-<summary><b>Loaders</b>, 6</summary>
+<summary><b>Loaders</b>, 15</summary>
 
 ![Loaders](assets/readme/loaders.webp)
 
-[Shape shift](library/loaders/shape-shift.html) | [Build steps](library/loaders/build-steps.html) | [Honest progress bar](library/loaders/honest-progress.html) | [Orbit loader](library/loaders/orbit-loader.html) | [Skeleton list](library/loaders/skeleton-list.html) | [Typing indicator](library/loaders/typing-indicator.html)
+[Shape shift](library/loaders/shape-shift.html) | [Build steps](library/loaders/build-steps.html) | [Honest progress bar](library/loaders/honest-progress.html) | [Orbit loader](library/loaders/orbit-loader.html) | [Skeleton list](library/loaders/skeleton-list.html) | [Typing indicator](library/loaders/typing-indicator.html) | [Stacking plates](library/loaders/stacking-plates.html) | [Knitting](library/loaders/knitting.html) | [Type press](library/loaders/type-press.html) | [Marble run](library/loaders/marble-run.html) | [Boiling pot](library/loaders/boiling-pot.html) | [Lighthouse beam](library/loaders/lighthouse-beam.html) | [Morse](library/loaders/morse-wait.html) | [Unfolding square](library/loaders/unfolding-square.html) | [Sand timer](library/loaders/sand-timer.html)
 
 </details>
 <details>
-<summary><b>Micro interactions</b>, 9</summary>
+<summary><b>Micro interactions</b>, 22</summary>
 
 ![Micro interactions](assets/readme/micro-interactions.webp)
 
-[X-ray lens](library/micro-interactions/x-ray-lens.html) | [Slat wipe](library/micro-interactions/slat-wipe.html) | [Ink reveal](library/micro-interactions/ink-reveal.html) | [Number stepper](library/micro-interactions/number-stepper.html) | [Day and night switch](library/micro-interactions/day-night-switch.html) | [Drawn check](library/micro-interactions/drawn-check.html) | [Half-star rating](library/micro-interactions/half-star-rating.html) | [Reorder list](library/micro-interactions/reorder-list.html) | [Undo toast](library/micro-interactions/undo-toast.html)
+[X-ray lens](library/micro-interactions/x-ray-lens.html) | [Slat wipe](library/micro-interactions/slat-wipe.html) | [Ink reveal](library/micro-interactions/ink-reveal.html) | [Number stepper](library/micro-interactions/number-stepper.html) | [Day and night switch](library/micro-interactions/day-night-switch.html) | [Drawn check](library/micro-interactions/drawn-check.html) | [Half-star rating](library/micro-interactions/half-star-rating.html) | [Reorder list](library/micro-interactions/reorder-list.html) | [Undo toast](library/micro-interactions/undo-toast.html) | [Swipe row](library/micro-interactions/swipe-row.html) | [Tear a ticket](library/micro-interactions/ticket-tear.html) | [Volume steps](library/micro-interactions/volume-steps.html) | [Lamp cord](library/micro-interactions/lamp-cord.html) | [Drop in the bin](library/micro-interactions/bin-drop.html) | [Like burst](library/micro-interactions/like-burst.html) | [Menu to cross](library/micro-interactions/menu-cross.html) | [Reactions](library/micro-interactions/reaction-bar.html) | [Lock](library/micro-interactions/lock-toggle.html) | [Tally marks](library/micro-interactions/tally-marks.html) | [Growing search](library/micro-interactions/growing-search.html) | [Set the clock](library/micro-interactions/drag-clock.html) | [Peeking eye](library/micro-interactions/show-password.html)
 
 </details>
 <details>
-<summary><b>Modals</b>, 5</summary>
+<summary><b>Modals</b>, 13</summary>
 
 ![Modals](assets/readme/modals.webp)
 
-[Photo lightbox](library/modals/photo-lightbox.html) | [Bottom sheet](library/modals/bottom-sheet.html) | [Consent panel](library/modals/consent-panel.html) | [Delete dialog](library/modals/delete-dialog.html) | [Side drawer](library/modals/side-drawer.html)
+[Photo lightbox](library/modals/photo-lightbox.html) | [Bottom sheet](library/modals/bottom-sheet.html) | [Consent panel](library/modals/consent-panel.html) | [Delete dialog](library/modals/delete-dialog.html) | [Side drawer](library/modals/side-drawer.html) | [Share sheet](library/modals/share-sheet.html) | [Quick look](library/modals/quick-look.html) | [Type to confirm](library/modals/type-to-confirm.html) | [Crop a picture](library/modals/crop-picture.html) | [First steps](library/modals/first-steps.html) | [Story viewer](library/modals/story-viewer.html) | [Top notice](library/modals/top-notice.html) | [Shortcut sheet](library/modals/shortcut-sheet.html)
 
 </details>
 <details>
-<summary><b>Navigation</b>, 10</summary>
+<summary><b>Navigation</b>, 21</summary>
 
 ![Navigation](assets/readme/navigation.webp)
 
-[Dial menu](library/navigation/dial-menu.html) | [File tree](library/navigation/file-tree.html) | [Command palette](library/navigation/command-palette.html) | [Folding breadcrumb](library/navigation/folding-breadcrumb.html) | [Mega menu](library/navigation/mega-menu.html) | [Pagination](library/navigation/pagination.html) | [Responsive bar](library/navigation/responsive-bar.html) | [Section spy](library/navigation/section-spy.html) | [Sliding tabs](library/navigation/sliding-tabs.html) | [Thumb dock](library/navigation/thumb-dock.html)
+[Dial menu](library/navigation/dial-menu.html) | [File tree](library/navigation/file-tree.html) | [Command palette](library/navigation/command-palette.html) | [Folding breadcrumb](library/navigation/folding-breadcrumb.html) | [Mega menu](library/navigation/mega-menu.html) | [Pagination](library/navigation/pagination.html) | [Responsive bar](library/navigation/responsive-bar.html) | [Section spy](library/navigation/section-spy.html) | [Sliding tabs](library/navigation/sliding-tabs.html) | [Thumb dock](library/navigation/thumb-dock.html) | [Language switch](library/navigation/language-switch.html) | [Radial menu](library/navigation/radial-menu.html) | [Peek pager](library/navigation/peek-pager.html) | [Links with a preview](library/navigation/preview-links.html) | [Icon rail](library/navigation/icon-rail.html) | [Account menu](library/navigation/account-menu.html) | [Page minimap](library/navigation/page-minimap.html) | [Tabs that fit](library/navigation/overflow-tabs.html) | [Curtain menu](library/navigation/curtain-menu.html) | [Step tracker](library/navigation/step-tracker.html) | [Letter index](library/navigation/letter-index.html)
 
 </details>
 <details>
-<summary><b>Pricing</b>, 4</summary>
+<summary><b>Pricing</b>, 10</summary>
 
 ![Pricing](assets/readme/pricing.webp)
 
-[Donation picker](library/pricing/donation-picker.html) | [Usage pricing](library/pricing/usage-slider.html) | [Feature matrix](library/pricing/feature-matrix.html) | [Plan columns](library/pricing/plan-columns.html)
+[Donation picker](library/pricing/donation-picker.html) | [Usage pricing](library/pricing/usage-slider.html) | [Feature matrix](library/pricing/feature-matrix.html) | [Plan columns](library/pricing/plan-columns.html) | [Pay what is fair](library/pricing/fair-price.html) | [Single offer](library/pricing/single-offer.html) | [Menu board](library/pricing/menu-board.html) | [Seats and total](library/pricing/seats-total.html) | [Credit packs](library/pricing/credit-packs.html) | [This or that](library/pricing/two-way-compare.html)
 
 </details>
 <details>
-<summary><b>Scroll</b>, 7</summary>
+<summary><b>Scroll</b>, 13</summary>
 
 ![Scroll](assets/readme/scroll.webp)
 
-[Parallax harbour](library/scroll/parallax-layers.html) | [Tunnel type](library/scroll/tunnel-type.html) | [Sideways gallery](library/scroll/sideways-gallery.html) | [Drawn path](library/scroll/drawn-path.html) | [Pinned steps](library/scroll/pinned-steps.html) | [Reading ink](library/scroll/reading-ink.html) | [Stacking notes](library/scroll/stacking-notes.html)
+[Parallax harbour](library/scroll/parallax-layers.html) | [Tunnel type](library/scroll/tunnel-type.html) | [Sideways gallery](library/scroll/sideways-gallery.html) | [Drawn path](library/scroll/drawn-path.html) | [Pinned steps](library/scroll/pinned-steps.html) | [Reading ink](library/scroll/reading-ink.html) | [Stacking notes](library/scroll/stacking-notes.html) | [Reading dial](library/scroll/progress-dial.html) | [Opposing rows](library/scroll/opposing-rows.html) | [Shutter chapters](library/scroll/shutter-chapters.html) | [Flip through a year](library/scroll/flip-calendar.html) | [Counting road](library/scroll/counting-road.html) | [Zoom through](library/scroll/zoom-through.html)
 
 </details>
 <details>
-<summary><b>Static backgrounds</b>, 2</summary>
+<summary><b>Static backgrounds</b>, 9</summary>
 
 ![Static backgrounds](assets/readme/static-backgrounds.webp)
 
-[Contour map](library/static-backgrounds/contour-map.html) | [Stacked cubes](library/static-backgrounds/stacked-cubes.html)
+[Contour map](library/static-backgrounds/contour-map.html) | [Stacked cubes](library/static-backgrounds/stacked-cubes.html) | [Fish scales](library/static-backgrounds/fish-scales.html) | [Wood rings](library/static-backgrounds/wood-rings.html) | [Quarter tiles](library/static-backgrounds/quarter-tiles.html) | [Terrazzo](library/static-backgrounds/terrazzo-floor.html) | [Shaded dots](library/static-backgrounds/shaded-dots.html) | [Bulging board](library/static-backgrounds/bulging-board.html) | [Sun rays](library/static-backgrounds/sun-rays.html)
 
 </details>
 <details>
-<summary><b>Text</b>, 9</summary>
+<summary><b>Text</b>, 22</summary>
 
 ![Text](assets/readme/text.webp)
 
-[Slat type](library/text/slat-type.html) | [Split-flap board](library/text/split-flap.html) | [Liquid type](library/text/liquid-type.html) | [Weight wave](library/text/weight-wave.html) | [Line reveal](library/text/line-reveal.html) | [Endless band](library/text/endless-band.html) | [Marker highlight](library/text/marker-highlight.html) | [Rolling counter](library/text/rolling-counter.html) | [Word rotor](library/text/word-rotor.html)
+[Slat type](library/text/slat-type.html) | [Split-flap board](library/text/split-flap.html) | [Liquid type](library/text/liquid-type.html) | [Weight wave](library/text/weight-wave.html) | [Line reveal](library/text/line-reveal.html) | [Endless band](library/text/endless-band.html) | [Marker highlight](library/text/marker-highlight.html) | [Rolling counter](library/text/rolling-counter.html) | [Word rotor](library/text/word-rotor.html) | [Baseline wave](library/text/baseline-wave.html) | [Block letters](library/text/block-shadow-type.html) | [Side notes](library/text/footnote-margin.html) | [Paper strips headline](library/text/peeling-headline.html) | [Signal decode](library/text/signal-decode.html) | [Flip headline](library/text/letter-flip.html) | [Second thoughts](library/text/crossed-out.html) | [Falling letters](library/text/falling-letters.html) | [Window letters](library/text/window-letters.html) | [Ring of words](library/text/ring-text.html) | [Rolling credits](library/text/crawl.html) | [Loud and quiet](library/text/size-by-voice.html) | [Typed lines](library/text/typed-lines.html)
 
 </details>
 <details>
-<summary><b>Tooltips</b>, 4</summary>
+<summary><b>Tooltips</b>, 10</summary>
 
 ![Tooltips](assets/readme/tooltips.webp)
 
-[Anchored tip](library/tooltips/anchored-tip.html) | [Context menu](library/tooltips/context-menu.html) | [Guided tour](library/tooltips/guided-tour.html) | [Term note](library/tooltips/term-note.html)
+[Anchored tip](library/tooltips/anchored-tip.html) | [Context menu](library/tooltips/context-menu.html) | [Guided tour](library/tooltips/guided-tour.html) | [Term note](library/tooltips/term-note.html) | [Unit peek](library/tooltips/unit-peek.html) | [Pointer label](library/tooltips/pointer-label.html) | [Slider bubble](library/tooltips/slider-bubble.html) | [Why it is off](library/tooltips/why-disabled.html) | [Person peek](library/tooltips/person-peek.html) | [Hot spots](library/tooltips/hot-spots.html)
 
 </details>
 <details>
-<summary><b>Visualizations</b>, 6</summary>
+<summary><b>Visualizations</b>, 19</summary>
 
 ![Visualizations](assets/readme/visualizations.webp)
 
-[Brush scatter](library/visualizations/brush-scatter.html) | [Budget treemap](library/visualizations/budget-treemap.html) | [Flow diagram](library/visualizations/flow-sankey.html) | [Force network](library/visualizations/force-network.html) | [Fourier drawing](library/visualizations/fourier-drawing.html) | [Sorting, step by step](library/visualizations/sorting.html)
+[Brush scatter](library/visualizations/brush-scatter.html) | [Budget treemap](library/visualizations/budget-treemap.html) | [Flow diagram](library/visualizations/flow-sankey.html) | [Force network](library/visualizations/force-network.html) | [Fourier drawing](library/visualizations/fourier-drawing.html) | [Sorting, step by step](library/visualizations/sorting.html) | [Pendulum wave](library/visualizations/pendulum-wave.html) | [Daylight year](library/visualizations/sun-hours.html) | [Waffle chart](library/visualizations/waffle-share.html) | [Hexagon map](library/visualizations/hex-map.html) | [Candle chart](library/visualizations/candle-chart.html) | [Radar](library/visualizations/radar-compare.html) | [Arcs between words](library/visualizations/flight-arcs.html) | [River of counts](library/visualizations/word-flow.html) | [Packed bubbles](library/visualizations/bubble-pack.html) | [Slope chart](library/visualizations/slope-chart.html) | [Beeswarm](library/visualizations/beeswarm.html) | [Project plan](library/visualizations/gantt-plan.html) | [Age pyramid](library/visualizations/population-pyramid.html)
 
 </details>
 <!-- gallery:end -->
@@ -353,6 +354,8 @@ There are eight palettes, each with a light and a dark half: Key, Paper, Cobalt,
 The Studio makes a palette from any colour you give it. It keeps your colour exactly and works out readable text and quiet surfaces around it. Then you can take the look with you:
 
 - **CSS variables**, with both the light and the dark half.
+- **Tailwind**, a theme for Tailwind CSS 4 that adds classes such as `bg-surface` and `text-ink` on top of the same variables.
+- **Tokens**, a JSON file in the format of the [Design Tokens Community Group](https://www.designtokens.org).
 - **DESIGN.md**, a file coding agents read before they design. It follows the [open format](https://github.com/google-labs-code/design.md) published by Google Labs, which is still in alpha. A test runs its linter over the export of every palette and accepts no errors and no warnings.
 
 ## React
@@ -417,7 +420,7 @@ The rules the tests hold you to:
 - Work twice on one page, from 320 px wide, in light and in dark.
 - Ask about reduced motion if something travels across the screen.
 - Use no native dropdown, and never build a CSS variable's name while running.
-- Do not be more than 75% alike to another component.
+- Do something no other component does. A test compares the words that few components share and fails when two have more than 60% of them in common.
 
 If you replace a component, add its old name to [`src/moved.ts`](src/moved.ts) so that its links lead to the new one. After adding one, run `node scripts/gallery.ts pictures` to bring this page up to date.
 
@@ -438,6 +441,7 @@ npm run dev
 | `npm run build` | Checks the types, builds the site into `dist/`, and writes a page for every component |
 | `npm run preview` | Serves the finished build |
 | `npm run check` | Runs the copied code of every component by itself. Add `-- ticket` to check only names containing "ticket" |
+| `SHARD=1/4 npm run check` | Runs one of four parts, as the automatic checks do on four machines |
 | `npm test` | Tests the library's rules, the site, the React versions and the complex components |
 | `node scripts/sheet.ts out.png globe tilt-card` | Draws a contact sheet of the components you name |
 | `node scripts/gallery.ts pictures` | Draws the pictures and writes the lists on this page |
@@ -457,6 +461,7 @@ parallex/
 │   ├── moved.ts           old names and where they lead
 │   ├── main.tsx           addresses, header, footer
 │   ├── home.tsx           the opening page
+│   ├── floors.tsx         the home page under the opening
 │   ├── scene.ts           the camera and layers of the opening
 │   ├── page.ts            the page that is pulled apart, and its copyable file
 │   ├── mount.ts           runs a component inside the page itself
@@ -464,7 +469,7 @@ parallex/
 │   ├── detail.tsx         the page of one component
 │   ├── preview.tsx        previews in frames, and how they play
 │   ├── studio.tsx         the Studio
-│   ├── showcase.ts        the page inside the Studio
+│   ├── showcase.ts        the four pages inside the Studio
 │   ├── docs.tsx           the docs
 │   ├── mark.ts            the wordmark and symbol, drawn in code
 │   ├── site.ts            page turns, saved pieces, saved look
@@ -498,6 +503,7 @@ flowchart LR
 - the rules of the library, such as contrast, unique names and code that is not a near copy of another component;
 - every React version: it mounts in strict mode, runs, unmounts, and must stop drawing;
 - the site: search, filters, saving, the finder, old links, the Studio, the exports, the docs, and the opening at desktop and phone width;
+- the layout: no header is cut off, no page is wider than a small phone, and the opening keeps clear of the title in four laptop windows;
 - the page the opening gives away, opened by itself.
 
 GitHub runs both on every pull request and every push to `main`.
@@ -513,16 +519,16 @@ An automatic check finds many problems, not all of them. Test your finished page
 
 ## Size and speed
 
-Measured on the finished build, first visit, with text files compressed:
+Measured on the finished build at 1440 by 900, first visit, three seconds after loading, with text files compressed. That includes the live previews on the first screen:
 
 | Page | Downloaded |
 |---|---|
-| Home | 200 KB |
-| Library | 207 KB |
-| Studio | 214 KB |
-| Docs | 200 KB |
+| Home | 244 KB |
+| Library | 250 KB |
+| Docs | 345 KB |
+| Studio | 539 KB |
 
-Previews on the wall exist only near the screen. The code of a component is loaded when its preview is.
+The Studio is larger because it shows every typeface at once. Previews on the wall exist only near the screen, and the wall grows by 60 pieces when you ask. The code of a component is loaded when its preview is.
 
 ## Hosting
 
