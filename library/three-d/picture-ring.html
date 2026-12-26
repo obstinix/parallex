@@ -2,49 +2,55 @@
 {
   "name": "Picture ring",
   "purpose": "Arranges pictures in a circle that people can spin",
-  "how": "Each panel is turned by its share of the circle and pushed out by a radius worked out from its width. Buttons, arrow keys and dragging all turn the same angle.",
-  "tags": [
-    "css",
-    "3d",
-    "carousel",
-    "cylinder",
-    "drag"
-  ],
+  "how": "Each panel is turned by its share of the circle and pushed out by a radius worked out from its width. One spring turns the ring, and a throw lands it on the nearest picture.",
+  "signature": true,
+  "notes": "Previous, Next and the arrow keys turn the ring one picture at a time, and the name is announced. With reduced motion it jumps to the next picture.",
+  "tags": ["css", "3d", "carousel", "cylinder", "drag", "momentum"],
   "layout": "center",
   "options": [
-    {
-      "key": "data-gap",
-      "label": "Gap",
-      "min": 0,
-      "max": 80,
-      "step": 5,
-      "unit": ""
-    }
+    { "key": "data-gap", "label": "Gap", "min": 0, "max": 80, "step": 5, "unit": "" },
+    { "key": "--tilt", "label": "View from above", "min": -20, "max": 20, "step": 1, "unit": "deg" }
   ]
 }
 -->
 <style>
-.px-picture-ring{width:min(720px,calc(100vw - 32px));overflow:hidden;padding:30px 0;text-align:center;color:var(--text);font-family:var(--body);touch-action:pan-y}
-.px-picture-ring .view{height:300px;perspective:1100px;cursor:grab}
-.px-picture-ring ul{position:relative;width:190px;height:260px;margin:0 auto;padding:0;list-style:none;transform-style:preserve-3d;transition:transform calc(.6s*var(--t)) cubic-bezier(.3,.9,.3,1)}
-.px-picture-ring ul.drag{transition:none}
-.px-picture-ring li{position:absolute;inset:0;display:grid;place-items:center;border-radius:calc(var(--radius)*2);background:var(--surface);border:1px solid var(--line);font:700 64px var(--display);color:var(--accent);backface-visibility:hidden}
-.px-picture-ring li:nth-child(3n+1){background:var(--accent);color:var(--on-accent)}
-.px-picture-ring li:nth-child(3n+2){background:var(--text);color:var(--bg)}
-.px-picture-ring button{min-height:46px;margin:12px 4px 0;padding:0 18px;border:1px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:600 16px var(--body);cursor:pointer}
-.px-picture-ring output{display:block;margin-top:14px;font-weight:600}
+.px-picture-ring{--tilt:-7deg;width:min(860px,calc(100vw - 32px));overflow:hidden;padding:20px 0;text-align:center;color:var(--text);font-family:var(--body);touch-action:pan-y;user-select:none}
+.px-picture-ring .view{height:380px;display:grid;place-items:center;perspective:1000px;cursor:grab}
+.px-picture-ring .view:active{cursor:grabbing}
+.px-picture-ring ul{position:relative;width:210px;height:280px;margin:0;padding:0;list-style:none;transform-style:preserve-3d}
+.px-picture-ring li{position:absolute;inset:0;transform-style:preserve-3d}
+.px-picture-ring li svg,.px-picture-ring li i{position:absolute;inset:0;width:100%;height:100%;border-radius:var(--radius);backface-visibility:hidden}
+.px-picture-ring li i{background:color-mix(in srgb,var(--text) 78%,var(--bg));transform:rotateY(180deg)}
+.px-picture-ring output{display:block;font:700 26px/1.1 var(--display)}
+.px-picture-ring button{min-height:46px;margin:14px 4px 0;padding:0 18px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:650 16px var(--body);cursor:pointer}
+.px-picture-ring button:active{transform:scale(.97)}
 </style>
 <div class="px-picture-ring" data-gap="25"><div class="view"><ul></ul></div><output></output><button type="button">Previous</button><button type="button">Next</button></div>
 <script>
 document.querySelectorAll('.px-picture-ring').forEach((root) => {
-  const items = [['A', 'Anchor'], ['B', 'Beetle'], ['C', 'Compass'], ['D', 'Diver'], ['E', 'Ember'], ['F', 'Fern'], ['G', 'Gull'], ['H', 'Harbour']]; // put your pictures here
-  const ring = root.querySelector('ul'), out = root.querySelector('output'), [prev, next] = root.querySelectorAll('button'), n = items.length, step = 360 / n, radius = (190 + +root.dataset.gap) / 2 / Math.tan(Math.PI / n); let at = 0, held;
-  ring.append(...items.map(([mark], i) => { const li = document.createElement('li'); li.textContent = mark; li.style.transform = `rotateY(${i * step}deg) translateZ(${radius}px)`; return li; }));
-  const turn = (extra = 0) => { ring.style.transform = `translateZ(${-radius}px) rotateY(${-at * step + extra}deg)`; const i = (at % n + n) % n; out.textContent = items[i][1]; [...ring.children].forEach((li, k) => { li.ariaHidden = String(k !== i); }); };
-  prev.onclick = () => { at--; turn(); }; next.onclick = () => { at++; turn(); };
+  const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join(''), leaf = (x, y, r, a) => `<path transform="translate(${x} ${y}) rotate(${r})" d="M0 0q26-22 54 0-28 22-54 0z" fill="${a}"/>`;
+  const items = [ // put your own pictures here: a name and any markup
+    ['Anchor', (a, b) => `<circle cx="105" cy="66" r="20" fill="none" stroke="${a}" stroke-width="13"/><path d="M105 86v136M62 112h86" stroke="${a}" stroke-width="15"/><path d="M34 168q8 58 71 62 63-4 71-62" fill="none" stroke="${a}" stroke-width="15"/><path d="M18 184l16-34 24 28zM192 184l-16-34-24 28z" fill="${a}"/>`],
+    ['Beetle', (a, b) => `<path d="M58 120 20 96M56 156H12M60 192l-36 26M152 120l38-24M154 156h44M150 192l36 26M88 60 70 26M122 60l18-34" stroke="${a}" stroke-width="8"/><ellipse cx="105" cy="158" rx="54" ry="74" fill="${a}"/><circle cx="105" cy="74" r="30" fill="${a}"/><path d="M105 92v140" stroke="${b}" stroke-width="5"/>` + many(6, (i) => `<circle cx="${i % 2 ? 130 : 80}" cy="${124 + (i >> 1) * 36}" r="9" fill="${b}"/>`)],
+    ['Compass', (a, b) => `<circle cx="105" cy="146" r="86" fill="${a}"/>` + many(24, (i) => `<path d="M105 70v${i % 6 ? 8 : 18}" transform="rotate(${i * 15} 105 146)" stroke="${b}" stroke-width="${i % 6 ? 2 : 6}"/>`) + `<path transform="rotate(32 105 146)" d="M105 84l16 62h-32z" fill="${b}"/><path transform="rotate(32 105 146)" d="M105 208l16-62h-32z" fill="none" stroke="${b}" stroke-width="4"/>`],
+    ['Diver', (a) => many(8, (i) => `<path d="M0 ${150 + i * 18}q26-14 52 0t52 0 52 0 54 0" fill="none" stroke="${a}" stroke-width="${3 + i * 1.6}"/>`) + `<path transform="rotate(38 120 80)" d="M112 30h16v74h-16z" fill="${a}"/><circle cx="87" cy="118" r="13" fill="${a}"/><path d="M140 48l30-26M134 44l24-32" stroke="${a}" stroke-width="8"/>`],
+    ['Ember', (a, b) => `<path d="M105 40q64 66 58 122a58 62 0 0 1-116 0q0-40 28-62 2 26 18 30 14-46 12-90z" fill="${a}"/><path d="M106 150q28 30 24 52a26 26 0 0 1-52 0q0-22 28-52z" fill="${b}"/>` + many(5, (i) => `<path d="M${30 + i * 36} 250h22" stroke="${a}" stroke-width="10"/>`)],
+    ['Fern', (a) => `<path d="M105 262Q96 140 112 40" fill="none" stroke="${a}" stroke-width="6"/>` + many(8, (i) => leaf(104 + i * .6, 232 - i * 24, -28 - i * 2, a) + leaf(104 + i * .6, 232 - i * 24, 208 + i * 2, a))],
+    ['Gull', (a) => many(9, (i) => `<path transform="translate(${26 + i * 53 % 160} ${60 + i * 24}) scale(${.5 + i * .13})" d="M-30 4Q-14-18 0 0 14-18 30 4 14-6 0 9-14-6-30 4z" fill="${a}"/>`)],
+    ['Harbour', (a, b) => `<path d="M92 80h26l10 130H82zM86 62h38v18H86zM96 42h18v20H96z" fill="${a}"/><path d="M86 112h40M84 146h44M82 180h48" stroke="${b}" stroke-width="13"/><path d="M124 58l86-26v52zM86 58 0 32v52z" fill="${a}" opacity=".35"/><path d="M0 210h210v70H0z" fill="${a}"/>` + many(4, (i) => `<path d="M${20 + i * 14} ${226 + i * 12}h${130 - i * 20}" stroke="${b}" stroke-width="3"/>`)],
+  ];
+  const INK = [['var(--accent)', 'var(--on-accent)'], ['var(--surface)', 'var(--text)'], ['var(--text)', 'var(--bg)'], ['var(--surface)', 'var(--text)']], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ring = root.querySelector('ul'), out = root.querySelector('output'), view = root.querySelector('.view'), [prev, next] = root.querySelectorAll('button'), n = items.length, step = 360 / n, radius = (210 + +root.dataset.gap) / 2 / Math.tan(Math.PI / n);
+  let at = still ? 0 : -1.5, speed = 0, goal = 0, held = null, frame = 0, last = 0, now = -1;
+  ring.append(...items.map(([name, art], i) => { const li = document.createElement('li'), [ground, ink] = INK[i % 4]; li.innerHTML = `<i></i><svg viewBox="0 0 210 280" role="img" aria-label="${name}"><path fill="${ground}" d="M0 0h210v280H0z"/>${art(ink, ground)}</svg>`; li.style.transform = `rotateY(${i * step}deg) translateZ(${radius}px)`; return li; }));
+  const draw = () => { ring.style.transform = `translateZ(${-radius}px) rotateX(var(--tilt)) rotateY(${(-at * step).toFixed(3)}deg)`; const i = (Math.round(at) % n + n) % n; if (i !== now) { now = i; out.textContent = items[i][0]; [...ring.children].forEach((li, k) => { li.ariaHidden = String(k !== i); }); } };
+  const move = (t) => { const dt = Math.min(.03, (t - last) / 1000); last = t; if (!held) { speed += ((goal - at) * 60 - speed * 11) * dt; at += speed * dt; } draw(); frame = held || Math.abs(speed) + Math.abs(goal - at) > .001 ? requestAnimationFrame(move) : 0; };
+  const go = (to) => { goal = to; if (still) { at = goal; draw(); } else if (!frame) { last = performance.now(); frame = requestAnimationFrame(move); } };
+  prev.onclick = () => go(goal - 1); next.onclick = () => go(goal + 1);
   root.onkeydown = (e) => { if (e.key === 'ArrowLeft') prev.click(); if (e.key === 'ArrowRight') next.click(); };
-  const view = root.querySelector('.view'); view.onpointerdown = (e) => { held = e.clientX; ring.classList.add('drag'); view.setPointerCapture(e.pointerId); };
-  view.onpointermove = (e) => { if (held !== undefined) turn((e.clientX - held) / 4); }; view.onpointerup = view.onpointercancel = (e) => { if (held === undefined) return; at -= Math.round((e.clientX - held) / 4 / step); held = undefined; ring.classList.remove('drag'); turn(); };
-  turn();
+  view.onpointerdown = (e) => { if (held) return; held = { id: e.pointerId, x: e.clientX, t: e.timeStamp }; speed = 0; view.setPointerCapture(e.pointerId); if (!frame) { last = performance.now(); frame = requestAnimationFrame(move); } };
+  view.onpointermove = (e) => { if (e.pointerId !== held?.id) return; const d = (held.x - e.clientX) / 210; at += d; speed = speed * .5 + d / Math.max(1, e.timeStamp - held.t) * 500; held.x = e.clientX; held.t = e.timeStamp; };
+  view.onpointerup = view.onpointercancel = (e) => { if (e.pointerId !== held?.id) return; held = null; go(Math.round(at + (still ? 0 : speed * .3))); };
+  draw(); go(0);
 });
 </script>

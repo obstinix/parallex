@@ -1,0 +1,49 @@
+<!--parallex
+{
+  "name": "Slat wipe",
+  "purpose": "Changes one scene into the next through slats that arrive at different times",
+  "how": "The new scene is laid over the old one once per slat, and each copy is cut to its own strip. The strips slide in with a small delay, then the copies are thrown away.",
+  "signature": true,
+  "notes": "The buttons are ordinary buttons and the new title is announced. A second press during a change is kept until it ends. With reduced motion the scenes change at once.",
+  "tags": ["transition", "slats", "wipe", "stagger", "clip-path", "slideshow"],
+  "layout": "fill",
+  "options": [
+    { "key": "data-slats", "label": "Slats", "min": 2, "max": 16, "step": 1, "unit": "" },
+    { "key": "data-time", "label": "Time", "min": 300, "max": 1400, "step": 50, "unit": "" }
+  ]
+}
+-->
+<style>
+.px-slat-wipe{position:relative;height:100vh;min-height:360px;overflow:hidden;font-family:var(--body)}
+.px-slat-wipe .scene{position:absolute;inset:0;background:var(--ground);color:var(--ink)}
+.px-slat-wipe .scene svg{position:absolute;inset:0;width:100%;height:100%}
+.px-slat-wipe .scene h2{position:absolute;left:24px;top:20px;margin:0;font:850 clamp(40px,10vw,140px)/.86 var(--display);letter-spacing:-.035em}
+.px-slat-wipe .hills{--ground:var(--accent);--ink:var(--on-accent)}
+.px-slat-wipe .sea{--ground:var(--surface);--ink:var(--text)}
+.px-slat-wipe .town{--ground:var(--text);--ink:var(--bg)}
+.px-slat-wipe nav{position:absolute;left:24px;bottom:24px;display:flex;gap:8px;z-index:2}
+.px-slat-wipe button{min-height:46px;padding:0 18px;border:0;border-radius:var(--radius);background:var(--bg);color:var(--text);outline:2px solid var(--text);font:650 16px var(--body);cursor:pointer}
+.px-slat-wipe button:active{transform:scale(.97)}
+.px-slat-wipe button:focus-visible{outline-width:5px}
+</style>
+<section class="px-slat-wipe" data-slats="7" data-time="750" aria-label="Three places">
+  <div class="scene hills"><svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="var(--ink)"><circle cx="880" cy="300" r="120"/><path d="M0 640 260 380l190 190 180-240 260 290 130-120 180 140v160H0z"/></g><path fill="var(--ground)" d="M260 380l60 60-36 20-30-24-40 20zM630 330l74 82-50 12-34-30-44 22z"/></svg><h2>Hills</h2></div>
+  <div class="scene sea" hidden><svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g fill="none" stroke="var(--ink)"><path stroke-width="4" d="M-20 380q75-50 150 0t150 0 150 0 150 0 150 0 150 0 150 0 150 0"/><path stroke-width="9" d="M-60 440q75-50 150 0t150 0 150 0 150 0 150 0 150 0 150 0 150 0"/><path stroke-width="16" d="M-20 510q75-50 150 0t150 0 150 0 150 0 150 0 150 0 150 0 150 0"/><path stroke-width="26" d="M-60 592q75-50 150 0t150 0 150 0 150 0 150 0 150 0 150 0 150 0"/><path stroke-width="40" d="M-20 690q75-50 150 0t150 0 150 0 150 0 150 0 150 0 150 0 150 0"/></g><path fill="var(--ink)" d="M720 150v190H590zM736 110v230h120zM570 352h310l-44 40H616z"/></svg><h2>Sea</h2></div>
+  <div class="scene town" hidden><svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="var(--ink)" d="M0 800V560h130V430h120v130h60V340l90-80 90 80v220h70V480h150v80h50V300h110v-70h40v70h60v260h60V400h170v400z"/><g fill="var(--ground)"><path d="M160 470h24v34h-24zM204 470h24v34h-24zM356 380h30v44h-30zM414 380h30v44h-30zM356 460h30v44h-30zM414 460h30v44h-30zM590 520h26v36h-26zM640 520h26v36h-26zM800 340h24v40h-24zM850 340h24v40h-24zM900 340h24v40h-24zM800 420h24v40h-24zM850 420h24v40h-24zM900 420h24v40h-24zM1060 450h30v40h-30zM1120 450h30v40h-30zM1060 530h30v40h-30zM1120 530h30v40h-30z"/></g></svg><h2>Town</h2></div>
+  <nav aria-label="Places"><button type="button">Back</button><button type="button">Next place</button></nav><p role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+</section>
+<script>
+document.querySelectorAll('.px-slat-wipe').forEach((root) => {
+  const scenes = [...root.querySelectorAll('.scene')], n = +root.dataset.slats, time = +root.dataset.time, said = root.querySelector('[role=status]'), [back, next] = root.querySelectorAll('nav button'), still = matchMedia('(prefers-reduced-motion: reduce)').matches; let at = 0, busy = false, wish = 0;
+  const go = async (way) => {
+    if (busy) { wish = way; return; } busy = true; const to = (at + way + scenes.length) % scenes.length; said.textContent = scenes[to].querySelector('h2').textContent;
+    if (!still) {
+      const strips = Array.from({ length: n }, (_, i) => { const s = scenes[to].cloneNode(true); s.hidden = false; s.ariaHidden = 'true'; s.style.clipPath = `inset(${i / n * 100}% 0 ${(1 - (i + 1) / n) * 100 - .1}% 0)`; s.style.zIndex = 1; return s; }); scenes[at].after(...strips);
+      await Promise.all(strips.map((s, i) => s.animate([{ transform: `translateX(${way * (i % 2 ? -101 : 101)}%)` }, { transform: 'none' }], { duration: time, delay: (way > 0 ? i : n - 1 - i) * time * .07, easing: 'cubic-bezier(.77,0,.175,1)', fill: 'both' }).finished.catch(() => 0)));
+      scenes[to].hidden = false; scenes[at].hidden = true; strips.forEach((s) => s.remove());
+    } else { scenes[to].hidden = false; scenes[at].hidden = true; }
+    at = to; busy = false; if (wish) { const w = wish; wish = 0; go(w); }
+  };
+  back.onclick = () => go(-1); next.onclick = () => go(1);
+});
+</script>

@@ -24,7 +24,9 @@
 -->
 <style>
 .px-event-ticket{--notch:14px;display:grid;grid-template-columns:1fr auto;width:min(560px,92vw);background:var(--accent);color:var(--on-accent);font-family:var(--body);border-radius:var(--radius);mask:radial-gradient(circle var(--notch) at calc(100% - 128px) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle var(--notch) at calc(100% - 128px) 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
-.px-event-ticket>div:first-child{padding:26px;min-width:0}
+.px-event-ticket>div:first-child{position:relative;padding:26px;min-width:0;overflow:hidden}
+.px-event-ticket .beam{position:absolute;right:0;top:0;height:100%;opacity:.9}
+.px-event-ticket h3,.px-event-ticket dl{position:relative}
 .px-event-ticket h3{margin:0 0 20px;font:700 clamp(26px,5vw,38px)/1 var(--display)}
 .px-event-ticket dl{display:flex;flex-wrap:wrap;gap:12px 28px;margin:0}
 .px-event-ticket dd{margin:0;font-weight:700;font-size:18px}
@@ -32,7 +34,7 @@
 .px-event-ticket .bars{display:flex;gap:2px;height:70px}
 .px-event-ticket .bars i{background:currentColor}
 </style>
-<article class="px-event-ticket"><div><h3>Night of Short Films</h3><dl><div><dt>Date</dt><dd>14 March</dd></div><div><dt>Doors</dt><dd>19:30</dd></div><div><dt>Seat</dt><dd>F 12</dd></div></dl></div><div class="stub"><div class="bars" aria-hidden="true"></div><span>KX42-90</span></div></article>
+<article class="px-event-ticket"><div><svg class="beam" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="currentColor" opacity=".32"><path d="M200 100 60-20M200 100 20-6M200 100-10 14M200 100-30 40M200 100-40 70M200 100-44 100M200 100-40 130M200 100-30 160M200 100-10 186M200 100 20 206M200 100 60 220"/><circle cx="200" cy="100" r="34" stroke-width="7"/><circle cx="200" cy="100" r="56" stroke-width="2"/><circle cx="200" cy="100" r="78"/></g></svg><h3>Night of Short Films</h3><dl><div><dt>Date</dt><dd>14 March</dd></div><div><dt>Doors</dt><dd>19:30</dd></div><div><dt>Seat</dt><dd>F 12</dd></div></dl></div><div class="stub"><div class="bars" aria-hidden="true"></div><span>KX42-90</span></div></article>
 <script>
 document.querySelectorAll('.px-event-ticket').forEach((t) => {
   const code = t.querySelector('span').textContent, bars = t.querySelector('.bars');

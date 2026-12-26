@@ -3,12 +3,14 @@
   "name": "Tilt card",
   "purpose": "Gives a flat card depth as the pointer moves across it",
   "how": "The pointer's place sets two rotation variables, and layers inside sit at different depths. Touch screens and reduced motion get the flat card.",
+  "signature": true,
   "tags": [
     "hover",
     "perspective",
     "3d",
     "pointer"
   ],
+  "notes": "The pointer effect is only for a mouse. With touch or reduced motion the record keeps still and everything stays readable.",
   "layout": "center",
   "options": [
     {
@@ -26,11 +28,15 @@
 .px-tilt-card{perspective:900px}
 .px-tilt-card article{position:relative;display:grid;align-content:end;width:min(310px,86vw);height:400px;padding:26px;border-radius:calc(var(--radius)*2);background:var(--accent);color:var(--on-accent);font-family:var(--body);transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;transition:transform calc(.4s*var(--t))}
 .px-tilt-card.on article{transition-duration:.06s}
-.px-tilt-card svg{position:absolute;top:36px;left:50%;width:200px;transform:translateX(-50%) translateZ(70px)}
+.px-tilt-card .disc{position:absolute;top:22px;left:50%;width:250px;height:250px;margin-left:-125px;transform:translateZ(58px);border-radius:50%;background:var(--on-accent)}
+.px-tilt-card .disc::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from calc(var(--ry,0deg)*5 + 20deg),#0000 0 7%,color-mix(in srgb,var(--accent) 55%,#0000) 12%,#0000 17% 48%,color-mix(in srgb,var(--accent) 40%,#0000) 55%,#0000 62%);mask:radial-gradient(#0000 35%,#000 35.5% 69%,#0000 69.5%)}
+.px-tilt-card svg{display:block;width:100%;animation:px-tilt-card calc(7s*var(--t)) linear infinite}
 .px-tilt-card h3{margin:0;font:700 34px/1 var(--display);transform:translateZ(42px)}
 .px-tilt-card p{margin:10px 0 0;transform:translateZ(22px)}
+@keyframes px-tilt-card{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.px-tilt-card svg{animation:none}}
 </style>
-<div class="px-tilt-card" data-tilt="14"><article><svg viewBox="0 0 200 200" aria-hidden="true"><path d="M100 12c62 0 88 40 88 90s-36 86-88 86-88-36-88-86 26-90 88-90z" fill="none" stroke="currentColor" stroke-width="10"/><path d="M100 50c30 0 44 20 44 50s-18 46-44 46-44-16-44-46 14-50 44-50z" fill="currentColor"/></svg><h3>Record 09</h3><p>Field recordings from three harbours</p></article></div>
+<div class="px-tilt-card" data-tilt="14"><article><div class="disc" aria-hidden="true"><svg viewBox="0 0 200 200"><g fill="none" stroke="var(--accent)"><circle cx="100" cy="100" r="93" stroke-width=".8"/><circle cx="100" cy="100" r="88" stroke-width="2.4" stroke-dasharray="150 9 80 400"/><circle cx="100" cy="100" r="82" stroke-width=".7"/><circle cx="100" cy="100" r="77" stroke-width="1.6" stroke-dasharray="40 6 190 8 60 300"/><circle cx="100" cy="100" r="71" stroke-width=".7"/><circle cx="100" cy="100" r="66" stroke-width="2.8" stroke-dasharray="90 7 120 300"/><circle cx="100" cy="100" r="60" stroke-width=".7"/><circle cx="100" cy="100" r="55" stroke-width="1.4"/><circle cx="100" cy="100" r="50" stroke-width=".7"/></g><circle cx="100" cy="100" r="43" fill="var(--accent)"/><path d="M57 100a43 43 0 0 1 86 0z" fill="var(--on-accent)" opacity=".28"/><path d="M62 112h76M66 121h68M74 130h52" stroke="var(--on-accent)" stroke-width="3"/><circle cx="100" cy="100" r="5" fill="var(--on-accent)"/></svg></div><h3>Record 09</h3><p>Field recordings from three harbours</p></article></div>
 <script>
 document.querySelectorAll('.px-tilt-card').forEach((root) => {
   if (!matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return;

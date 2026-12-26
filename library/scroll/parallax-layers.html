@@ -1,50 +1,41 @@
 <!--parallex
 {
-  "name": "Parallax landscape",
+  "name": "Parallax harbour",
   "purpose": "Gives a page depth by moving layers at different speeds",
-  "how": "Each layer has a depth from 0 to 1. While the scene is on screen, one scroll listener shifts each layer by its depth, so far hills lag behind near ones. Without motion, the scene is a still picture.",
-  "tags": [
-    "parallax",
-    "depth",
-    "landscape",
-    "svg"
-  ],
+  "how": "Each layer has a depth from 0 to 1. Scrolling shifts it down by its depth and the pointer shifts it sideways by the opposite, so near things pass quickly and far things hardly move.",
+  "signature": true,
+  "notes": "The scene is one picture with one description. With reduced motion it is a still picture and nothing is lost.",
+  "tags": ["parallax", "depth", "landscape", "svg", "pointer", "night"],
   "layout": "scroll",
   "options": [
-    {
-      "key": "--height",
-      "label": "Scene height",
-      "min": 50,
-      "max": 100,
-      "step": 5,
-      "unit": "vh"
-    }
+    { "key": "--height", "label": "Scene height", "min": 50, "max": 100, "step": 5, "unit": "vh" },
+    { "key": "data-depth", "label": "Depth", "min": 0, "max": 100, "step": 5, "unit": "" }
   ]
 }
 -->
 <style>
-.px-parallax-layers{--height:90vh;position:relative;height:var(--height);overflow:hidden;background:color-mix(in srgb,var(--accent) 18%,var(--bg))}
-.px-parallax-layers svg{position:absolute;left:0;bottom:-2px;width:100%;height:100%;will-change:transform}
-.px-parallax-layers h2{position:absolute;inset:16% 0 auto;margin:0;padding:0 24px;text-align:center;font:700 clamp(40px,9vw,110px)/.95 var(--display);color:var(--text)}
-.px-parallax-after{padding:90px 24px 60vh;max-width:620px;margin:auto;font-size:19px;line-height:1.6}
+.px-parallax-layers{--height:100vh;--far:color-mix(in oklab,var(--accent) 16%,var(--bg));position:relative;height:var(--height);min-height:420px;overflow:hidden;background:var(--far);--a:color-mix(in oklab,var(--accent) 32%,var(--bg));--b:color-mix(in oklab,var(--accent) 52%,var(--bg));--c:color-mix(in oklab,var(--accent) 74%,var(--bg));--d:var(--accent);--glow:light-dark(var(--surface),var(--text))}
+.px-parallax-layers svg{position:absolute;left:-5%;bottom:-8%;width:110%;height:112%;will-change:transform}
+.px-parallax-layers h2{position:absolute;inset:14% 0 auto;margin:0;padding:0 20px;text-align:center;font:850 clamp(44px,11.5vw,170px)/.84 var(--display);letter-spacing:-.03em;color:var(--text);will-change:transform}
+.px-parallax-after{max-width:620px;margin:auto;padding:90px 24px 60vh;font:19px/1.6 var(--body)}
 </style>
-<section class="px-parallax-layers">
-  <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" data-depth=".75" aria-hidden="true"><circle cx="1010" cy="170" r="74" fill="var(--accent)"/></svg>
-  <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" data-depth=".55" aria-hidden="true"><path fill="color-mix(in srgb,var(--accent) 38%,var(--bg))" d="M0 430 190 270 330 390 520 215 720 410 880 300 1060 420 1200 330V700H0z"/></svg>
-  <h2 data-depth=".45">Go further</h2>
-  <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" data-depth=".28" aria-hidden="true"><path fill="color-mix(in srgb,var(--accent) 62%,var(--text))" d="M0 520C160 430 260 500 400 470S640 380 800 470s260 60 400-20v250H0z"/></svg>
-  <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" data-depth="0" aria-hidden="true"><path fill="var(--bg)" d="M0 620c140-50 300-10 470-30s330-40 480 0 170 20 250 0v110H0z"/></svg>
+<section class="px-parallax-layers" data-depth="60">
+  <svg data-z=".1" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A harbour at night with a lighthouse, a ferry and hills behind"><circle cx="850" cy="205" r="104" fill="var(--glow)"/><path d="M0 0" /><g fill="var(--glow)"><circle cx="120" cy="90" r="3"/><circle cx="260" cy="190" r="2"/><circle cx="410" cy="60" r="3"/><circle cx="560" cy="150" r="2"/><circle cx="1040" cy="80" r="3"/><circle cx="1130" cy="230" r="2"/><circle cx="90" cy="290" r="2"/></g></svg>
+  <h2 data-z=".22">Go<br>further</h2>
+  <svg data-z=".34" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="var(--a)" d="M0 470 90 410l70 34 120-116 96 88 70-40 130 96 110-70 96 50 122-124 130 118 80-36 86 60v230H0z"/></svg>
+  <svg data-z=".5" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="var(--b)" d="M0 520q120-60 260-22t250-10 260 20 230-34 200 30v220H0z"/><path fill="var(--b)" d="M300 508v-46h24v-22h16v22h20v-34h28v80zM400 512v-64l22-20 22 20v70z"/><g fill="var(--glow)"><path d="M308 474h8v10h-8zM368 440h8v10h-8zM368 462h8v10h-8zM418 460h8v10h-8z"/></g></svg>
+  <svg data-z=".68" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="var(--glow)" opacity=".28" d="M948 334 0 214v150zM948 334l252-60v100z"/><path fill="var(--c)" d="M922 350h52l18 200h-88zM914 322h68v28h-68zM930 296h36v26h-36zM926 296l22-20 22 20z"/><path stroke="var(--glow)" stroke-width="16" d="M918 398h60M913 452h70M908 506h80"/><path fill="var(--c)" d="M780 566q80-60 170-52t250 30v170H740z"/></svg>
+  <svg data-z=".84" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="var(--d)" d="M0 580h1200v130H0z"/><path fill="var(--d)" d="M180 520h330l-34 66H214zM232 478h196v42H232zM262 448h110v30H262zM300 408h26v40h-26z"/><g fill="var(--glow)"><path d="M248 490h20v14h-20zM282 490h20v14h-20zM316 490h20v14h-20zM350 490h20v14h-20zM384 490h20v14h-20z"/></g><g stroke="var(--glow)" stroke-width="3" opacity=".75"><path d="M204 606h180M236 620h120M250 634h60M800 604h170M830 620h110M866 636h50M560 616h70M1040 624h90"/></g></svg>
+  <svg data-z="1.12" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="var(--text)" d="M0 652q160-34 330-8t330 14 300-22 240 14v90H0z"/><path fill="none" stroke="var(--text)" stroke-width="6" d="M70 670Q84 560 52 470M96 670Q104 590 130 520M120 670Q126 610 112 556M1080 670Q1084 580 1112 492M1110 670Q1120 600 1096 548M1140 670Q1140 610 1168 552"/><g fill="var(--text)"><ellipse cx="50" cy="456" rx="8" ry="26" transform="rotate(-10 50 456)"/><ellipse cx="134" cy="506" rx="7" ry="24" transform="rotate(14 134 506)"/><ellipse cx="1116" cy="478" rx="8" ry="26" transform="rotate(12 1116 478)"/><ellipse cx="1172" cy="538" rx="7" ry="22" transform="rotate(16 1172 538)"/></g></svg>
 </section>
-<p class="px-parallax-after">Scroll back up. The sun barely moves, the far ridge drifts, and the near hill travels with the page. Distance comes only from the difference in speed.</p>
+<div class="px-parallax-after"><p>The last ferry leaves when the lamp has turned forty times. Scroll back up and watch the hills wait for it.</p></div>
 <script>
-document.querySelectorAll('.px-parallax-layers').forEach((scene) => {
+document.querySelectorAll('.px-parallax-layers').forEach((root) => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const layers = [...scene.querySelectorAll('[data-depth]')];
-  const move = () => {
-    const passed = -scene.getBoundingClientRect().top;
-    if (passed < -innerHeight || passed > scene.offsetHeight) return;
-    for (const l of layers) l.style.transform = `translate3d(0,${passed * l.dataset.depth}px,0)`;
-  };
-  addEventListener('scroll', move, { passive: true }); move();
+  const layers = [...root.querySelectorAll('[data-z]')], depth = root.dataset.depth / 100, now = { x: 0, y: 0, s: 0 }, goal = { x: 0, y: 0, s: 0 }; let frame = 0;
+  const step = () => { let far = 0; for (const k in now) { const d = goal[k] - now[k]; now[k] += d * (k === 's' ? .22 : .07); far += Math.abs(d); } layers.forEach((l) => { const z = +l.dataset.z; l.style.transform = `translate3d(${(-now.x * z * 46 * depth).toFixed(2)}px,${(now.s * (1.12 - z) * depth - now.y * z * 16 * depth).toFixed(2)}px,0)`; }); frame = far > .01 ? requestAnimationFrame(step) : 0; };
+  const wake = () => { if (!frame) frame = requestAnimationFrame(step); };
+  addEventListener('scroll', () => { const top = root.getBoundingClientRect().top; if (top > innerHeight || top < -root.offsetHeight) return; goal.s = Math.max(0, -top); wake(); }, { passive: true });
+  addEventListener('pointermove', (e) => { goal.x = e.clientX / innerWidth * 2 - 1; goal.y = e.clientY / innerHeight * 2 - 1; wake(); });
 });
 </script>
