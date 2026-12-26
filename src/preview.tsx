@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { faces, type Entry } from 'virtual:index';
 import { page, parse, withValues, type Component, type Look, type Values } from './core';
+import { plain, STAGES } from './stages';
 
-const files = import.meta.glob<string>('../library/**/*.html', { query: '?raw', import: 'default' });
+const files = import.meta.glob<string>('../library/*/*.html', { query: '?raw', import: 'default' });
 const cache = new Map<string, Promise<Component>>();
 export function load(e: Entry): Promise<Component> {
   const path = `../library/${e.category}/${e.id}.html`;
@@ -13,7 +14,7 @@ export function load(e: Entry): Promise<Component> {
 /** Inside a preview, links and forms stay on the spot. This is not part of the copied code. */
 const GUARD = `<style>${faces}</style><script>addEventListener('click',(e)=>{const a=e.target.closest?.('a[href]');if(a){e.preventDefault();const t=a.hash&&document.getElementById(a.hash.slice(1));if(t)t.scrollIntoView()}});addEventListener('submit',(e)=>e.preventDefault())</script>`;
 
-export function Frame({ entry, look, values, title, live = false }: { entry: Entry; look: Look; values?: Values; title: string; live?: boolean }) {
+export function Frame({ entry, look, values, title, live = false, hold }: { entry: Entry; look: Look; values?: Values | undefined; title: string; live?: boolean; hold?: (f: HTMLIFrameElement | null) => void }) {
   const [doc, setDoc] = useState('');
   const [failed, setFailed] = useState(0);
   useEffect(() => {
@@ -22,19 +23,35 @@ export function Frame({ entry, look, values, title, live = false }: { entry: Ent
     return () => { on = false; };
   }, [entry, look, values, failed > 1]);
   if (failed === 1 && !doc) return <p class="frame-note">This preview did not load. <button class="link" onClick={() => setFailed(2)}>Try again</button></p>;
-  return <iframe title={title} srcdoc={doc} {...(live ? {} : { tabIndex: -1, 'aria-hidden': true })} />;
+  return <iframe ref={hold ?? null} title={title} srcdoc={doc} {...(live ? {} : { tabIndex: -1, 'aria-hidden': true })} />;
 }
 
-/** A small preview that exists only while it is near the screen. */
-export function Thumb({ entry, look }: { entry: Entry; look: Look }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [near, setNear] = useState(false);
-  const [scale, setScale] = useState(0.5);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** A framed, moving preview. It exists only near the screen. A slow stand-in pointer plays it until a real one arrives. */
+export function Poster({ entry, n = 0 }: { entry: Entry; n?: number }) {
+  const box = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement | null>(null), mine = useRef(false);
+  const [near, setNear] = useState(false), [seen, setSeen] = useState(false);
+  const stage = STAGES[entry.id] ?? plain(entry.layout, n);
+  const send = (type: string, x: number, y: number) => {
+    const w = frame.current?.contentWindow, d = frame.current?.contentDocument; if (!w || !d?.body) return;
+    const at = [x * w.innerWidth, y * w.innerHeight] as const, target = d.elementFromPoint(...at) ?? d.body;
+    target.dispatchEvent(new (w as unknown as typeof globalThis).PointerEvent(type, { bubbles: true, clientX: at[0], clientY: at[1], pointerType: 'mouse' }));
+  };
   useEffect(() => {
-    const seen = new IntersectionObserver(([e]) => setNear(e!.isIntersecting), { rootMargin: '250px 0px' });
-    const size = new ResizeObserver(([e]) => setScale(e!.contentRect.width / 640));
-    seen.observe(box.current!); size.observe(box.current!);
-    return () => { seen.disconnect(); size.disconnect(); };
+    const a = new IntersectionObserver(([e]) => setNear(e!.isIntersecting), { rootMargin: '220px 0px' }), b = new IntersectionObserver(([e]) => setSeen(e!.isIntersecting), { threshold: .35 });
+    a.observe(box.current!); b.observe(box.current!); return () => { a.disconnect(); b.disconnect(); };
   }, []);
-  return <div ref={box} class="thumb" style={{ '--scale': scale }}>{near && <Frame entry={entry} look={look} title={entry.name} />}</div>;
+  useEffect(() => {
+    if (!seen || still || !stage.act) return;
+    if (stage.act === 'wander') { let f = 0; const loop = (t: number) => { f = requestAnimationFrame(loop); if (!mine.current) send('pointermove', .5 + .3 * Math.sin(t / 1300 + n), .5 + .2 * Math.cos(t / 1700 + n)); }; f = requestAnimationFrame(loop); return () => cancelAnimationFrame(f); }
+    let k = 0; const beat = setInterval(() => {
+      const d = frame.current?.contentDocument, el = d?.querySelectorAll<HTMLElement>(stage.press!); if (!el?.length || document.hidden) return; k++;
+      if (stage.act === 'key') el[0]!.dispatchEvent(new (d!.defaultView as unknown as typeof globalThis).KeyboardEvent('keydown', { key: k % 9 ? 'ArrowRight' : 'Home', bubbles: true }));
+      else el[k % el.length]!.dispatchEvent(new (d!.defaultView as unknown as typeof globalThis).PointerEvent('pointerdown', { bubbles: true })), el[k % el.length]!.dispatchEvent(new (d!.defaultView as unknown as typeof globalThis).PointerEvent('pointerup', { bubbles: true })), el[k % el.length]!.click();
+    }, 1700);
+    return () => clearInterval(beat);
+  }, [seen]);
+  const follow = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; mine.current = true; const b = box.current!.getBoundingClientRect(); send('pointermove', (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); };
+  return <div ref={box} class={`poster ${stage.look.palette.toLowerCase()}${stage.look.dark ? ' dark' : ''}`} style={{ '--zoom': stage.zoom }} onPointerMove={follow} onPointerLeave={() => { mine.current = false; }}>
+    {near && <Frame entry={entry} look={stage.look} title={entry.name} hold={(f) => { frame.current = f; }} />}</div>;
 }
