@@ -3,7 +3,7 @@
 export interface Option { key: string; label: string; min?: number; max?: number; step?: number; unit?: string; choices?: string[] }
 export interface Component {
   id: string; category: string; name: string; purpose: string; how: string; tags: string[];
-  layout: 'center' | 'fill' | 'scroll'; options: Option[]; css: string; html: string; js: string;
+  layout: 'center' | 'fill' | 'scroll'; signature?: boolean; notes?: string; options: Option[]; css: string; html: string; js: string;
 }
 export interface Look { palette: string; dark: boolean; type: string; corners: string; motion: string }
 export type Values = Record<string, string>;
@@ -11,6 +11,8 @@ export type Values = Record<string, string>;
 type Tokens = [bg: string, surface: string, text: string, muted: string, line: string, accent: string, onAccent: string];
 /** Each palette has a light and a dark set. scripts/core.test.ts checks their contrast. */
 export const PALETTES: Record<string, { light: Tokens; dark: Tokens }> = {
+  Key: { light: ['#00b140', '#ffffff', '#000000', '#062b14', '#0a7a35', '#000000', '#ffffff'], dark: ['#000000', '#101211', '#ffffff', '#aebbb3', '#38423c', '#00b140', '#000000'] },
+  Paper: { light: ['#ffffff', '#ffffff', '#000000', '#4a524d', '#cdd5d0', '#000000', '#ffffff'], dark: ['#0a0c0b', '#161917', '#ffffff', '#aab4ae', '#3a433e', '#ffffff', '#000000'] },
   Cobalt: { light: ['#f3f4f7', '#ffffff', '#11133a', '#565975', '#c9ccd9', '#2340d9', '#ffffff'], dark: ['#0d0f26', '#171a38', '#eef0fb', '#a9adcc', '#34385f', '#8ea2ff', '#0d0f26'] },
   Marigold: { light: ['#f7f7f5', '#ffffff', '#22210f', '#605f4c', '#d3d2c5', '#ffc91f', '#22210f'], dark: ['#171710', '#22221a', '#f6f5ea', '#b5b3a0', '#45442f', '#ffd23f', '#171710'] },
   Fern: { light: ['#eff4f0', '#ffffff', '#10261c', '#4d6358', '#c4d2c9', '#0f7a4d', '#ffffff'], dark: ['#0c1a14', '#14271e', '#e9f5ee', '#9fbaac', '#2d4a3b', '#5fd39b', '#0c1a14'] },
@@ -22,6 +24,7 @@ const NAMES = ['--bg', '--surface', '--text', '--muted', '--line', '--accent', '
 
 /** Display and body faces. Each file exists in public/fonts, and falls back to a system face elsewhere. */
 export const TYPES: Record<string, { display: string; body: string }> = {
+  'Anybody and Schibsted': { display: "'Anybody Variable', 'Anybody', system-ui, sans-serif", body: "'Schibsted Grotesk Variable', 'Schibsted Grotesk', system-ui, sans-serif" },
   Archivo: { display: "'Archivo Variable', 'Archivo', system-ui, sans-serif", body: "'Archivo Variable', 'Archivo', system-ui, sans-serif" },
   'Fraunces and Figtree': { display: "'Fraunces Variable', 'Fraunces', Georgia, serif", body: "'Figtree Variable', 'Figtree', system-ui, sans-serif" },
   'Bricolage and Figtree': { display: "'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif", body: "'Figtree Variable', 'Figtree', system-ui, sans-serif" },
@@ -30,7 +33,7 @@ export const TYPES: Record<string, { display: string; body: string }> = {
 };
 export const CORNERS: Record<string, string> = { Square: '0px', Soft: '6px', Round: '14px' };
 export const MOTION: Record<string, string> = { Normal: '1', Calm: '2', Quick: '0.5' };
-export const DEFAULT_LOOK: Look = { palette: 'Cobalt', dark: false, type: 'Archivo', corners: 'Soft', motion: 'Normal' };
+export const DEFAULT_LOOK: Look = { palette: 'Key', dark: false, type: 'Anybody and Schibsted', corners: 'Square', motion: 'Normal' };
 
 export function parse(path: string, source: string): Component {
   const [, category, id] = path.replaceAll('\\', '/').match(/([\w-]+)\/([\w-]+)\.html$/)!;
