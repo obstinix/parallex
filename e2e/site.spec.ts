@@ -30,6 +30,13 @@ test('search, categories and the empty state', async ({ page }) => {
   await check(page);
 });
 
+test('the wall grows on request, down to the last piece', async ({ page }) => {
+  await page.goto('/library/'); const tiles = page.locator('.wall .tile'); await expect(tiles).toHaveCount(60);
+  await page.getByRole('button', { name: 'Show 60 more' }).click(); await expect(tiles).toHaveCount(120); await expect(tiles.nth(60).locator('a')).toBeFocused();
+  for (let n = 120; n < library.length; n += 60) await page.getByRole('button', { name: /^Show \d+ more/ }).click();
+  await expect(tiles).toHaveCount(library.length); await expect(page.getByRole('button', { name: /^Show \d+ more/ })).toBeHidden();
+});
+
 test('only previews near the screen are loaded', async ({ page }) => {
   await page.goto('/library/');
   await expect(page.locator('iframe').first()).toBeAttached();

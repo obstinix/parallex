@@ -231,6 +231,7 @@ input[type='search']:focus-visible { outline: 0; box-shadow: 0 3px 0 var(--key);
 .save { position: relative; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -12px 0 auto; padding: 0; border: 0; background: none; transition: transform .16s var(--out); }
 .save svg { width: 18px; fill: none; stroke: #000; stroke-width: 1.5; }
 .save[aria-pressed='true'] svg { fill: #000; }
+.further { display: flex; align-items: center; gap: 1.25rem; padding-top: 2.5rem; border-top: 2px solid #000; margin-top: 1rem; }
 .nothing { min-height: 60vh; padding: 3rem var(--edge); display: grid; align-content: start; gap: 1rem; }
 
 /* ---- Component ---- */
@@ -483,7 +484,7 @@ header .find svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 
   .room { height: 62vh; }
   .name { gap: 1rem; padding-bottom: 1.75rem; }
   .detail > .name { display: grid; }
-  .detail > .name h1 { font-size: min(2.7rem, calc((100vw - 32px) / var(--n) / 1.02)); } /* the longest word always fits */
+  .detail > .name h1 { font-size: min(2.7rem, calc((100vw - 32px) / var(--n) / 1.13)); } /* the longest word always fits */
   .detail > .name nav { display: grid; grid-template-columns: 1fr 1fr; }
   .name nav a { width: 100%; height: 48px; }
   .finder li { grid-template-columns: 1fr; gap: 0; }
