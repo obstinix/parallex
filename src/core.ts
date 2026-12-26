@@ -262,3 +262,156 @@ ${used.length ? '    return stop;\n' : ''}  }, [html${names.length ? `, ${names.
 }
 `;
 }
+
+// --- A look as files -------------------------------------------------------------
+
+const light = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }) as [number, number, number]; return .2126 * r + .7152 * g + .0722 * b; };
+export const contrast = (a: string, b: string) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p) as [number, number]; return (x + .05) / (y + .05); };
+const blend = (a: string, b: string, t: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('')}`;
+/** A whole palette from one colour. The colour itself is never changed, only what stands on it and around it. */
+export function derive(hex: string): { light: Tokens; dark: Tokens } {
+  const on = contrast(hex, '#ffffff') > contrast(hex, '#000000') ? '#ffffff' : '#000000', dark = (t: number) => blend('#000000', hex, t), pale = (t: number) => blend('#ffffff', hex, t);
+  return { light: [pale(.05), '#ffffff', dark(.1), dark(.38), pale(.24), hex, on], dark: [dark(.07), dark(.14), pale(.05), pale(.32), dark(.36), hex, on] };
+}
+
+const ROLES: [token: string, role: string, use: string][] = [
+  ['background', '--bg', 'the page'], ['surface', '--surface', 'cards, fields and panels'], ['on-surface', '--text', 'text, icons and 2 px borders'], ['muted', '--muted', 'second-level text'],
+  ['outline', '--line', 'dividers inside a surface'], ['primary', '--accent', 'the main action and the one thing that matters'], ['on-primary', '--on-accent', 'text on primary'],
+];
+const set = (look: Look) => tokens(look).split('\n').map((l) => l.trim());
+
+/** Paste this once. Every component then follows it. */
+export function cssFile(look: Look): string {
+  const colours = (dark: boolean) => set({ ...look, dark }).slice(0, 7), first = look.dark ? 'dark' : 'light', other = look.dark ? 'light' : 'dark';
+  return `/* Parallex look: ${look.palette}, ${look.type}, ${look.corners.toLowerCase()} corners, ${look.motion.toLowerCase()} motion */
+:root {
+  color-scheme: ${first};
+${set(look).map((l) => `  ${l}`).join('\n')}
+}
+
+/* Set data-theme="${other}" on <html>, or on any part of a page, for the other half */
+[data-theme='${other}'] {
+  color-scheme: ${other};
+${colours(!look.dark).map((l) => `  ${l}`).join('\n')}
+}
+`;
+}
+
+/** The same look for coding agents, in the open DESIGN.md format: https://github.com/google-labs-code/design.md */
+export function designFile(look: Look, site: string): string {
+  const p = PALETTES[look.palette]!, mode = look.dark ? 'dark' : 'light', other = look.dark ? 'light' : 'dark', now = p[mode], type = TYPES[look.type]!, corner = CORNERS[look.corners]!, speed = +MOTION[look.motion]!, ms = (n: number) => `${Math.round(n * speed)}ms`;
+  const family = (s: string) => s.split(',')[0]!.replaceAll("'", '').replace(' Variable', ''), head = family(type.display), text = family(type.body), ratio = (a: number, b: number) => contrast(now[a]!, now[b]!).toFixed(1);
+  const q = (v: string) => JSON.stringify(v), font = (name: string, f: string, size: string, weight: number, line: string, space = '0em') => `  ${name}:\n    fontFamily: ${q(f)}\n    fontSize: ${size}\n    fontWeight: ${weight}\n    lineHeight: ${line}\n    letterSpacing: ${space}`;
+  return `---
+version: alpha
+name: ${q(`${look.palette} by Parallex`)}
+description: ${q(`${look.type}, ${look.corners.toLowerCase()} corners, ${look.motion.toLowerCase()} motion, ${mode} first`)}
+colors:
+${ROLES.map(([name], i) => `  ${name}: ${q(now[i]!)}`).join('\n')}
+  ${other}:
+${ROLES.map(([name], i) => `    ${name}: ${q(p[other][i]!)}`).join('\n')}
+typography:
+${[font('display', head, '96px', 800, '0.9', '-0.03em'), font('headline', head, '40px', 800, '1', '-0.02em'), font('body', text, '17px', 400, '1.5'), font('label', text, '16px', 650, '1.2')].join('\n')}
+rounded:
+  control: ${corner}
+  card: ${corner}
+spacing:
+  xs: 8px
+  sm: 16px
+  md: 24px
+  lg: 48px
+  xl: 96px
+motion:
+  press:
+    duration: ${ms(160)}
+    timingFunction: cubic-bezier(0.23, 1, 0.32, 1)
+  enter:
+    duration: ${ms(300)}
+    timingFunction: cubic-bezier(0.23, 1, 0.32, 1)
+  move:
+    duration: ${ms(600)}
+    timingFunction: cubic-bezier(0.77, 0, 0.175, 1)
+components:
+  page:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body}"
+  card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    rounded: "{rounded.card}"
+    padding: "{spacing.md}"
+  card-note:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.muted}"
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.label}"
+    rounded: "{rounded.control}"
+    height: 48px
+  divider:
+    backgroundColor: "{colors.outline}"
+    height: 1px
+  page-${other}:
+    backgroundColor: "{colors.${other}.background}"
+    textColor: "{colors.${other}.on-surface}"
+  card-${other}:
+    backgroundColor: "{colors.${other}.surface}"
+    textColor: "{colors.${other}.muted}"
+  button-primary-${other}:
+    backgroundColor: "{colors.${other}.primary}"
+    textColor: "{colors.${other}.on-primary}"
+  divider-${other}:
+    backgroundColor: "{colors.${other}.outline}"
+    height: 1px
+---
+
+# ${look.palette} by Parallex
+
+## Overview
+
+Flat, exact and confident. One strong colour does the talking and everything else stays out of its way. Depth comes from real layers that move at different speeds, never from soft shadows or gradients. Headlines are very large, everything else is small, and there is little in between.
+
+## Colors
+
+Name colours by their job, not by how they look. Each job is also a CSS variable.
+
+${ROLES.map(([name, v, use], i) => `- **${name}** (\`${v}\`, ${now[i]}): ${use}.`).join('\n')}
+
+Text on the background has a contrast of ${ratio(2, 0)} to 1, second-level text ${ratio(3, 0)} to 1, and text on primary ${ratio(6, 5)} to 1. The ${other} set has the same names.
+
+## Typography
+
+${head} for headlines${head === text ? ' and for reading' : `, ${text} for reading`}. Set headlines tight and in sentence case. Keep lines of text under 70 characters. Use tabular figures wherever numbers change or line up.
+
+## Layout
+
+Work on a grid of 12 columns with 24 px between them, 16 px on phones. Leave a lot of space around one thing, then put many things close together. Controls are at least 44 px high.
+
+## Elevation & Depth
+
+No blurred shadows. A layer above another has a 2 px border in on-surface, or a flat, hard-edged shade on the layer below.
+
+## Shapes
+
+${corner === '0px' ? 'Corners are square, on everything from buttons to pictures.' : `Corners are ${corner} on controls, cards and pictures alike.`} Circles are for things that are round, such as records, dials and faces.
+
+## Motion
+
+Move things that answer a person. Buttons shrink to 97% while pressed. Things people drag follow with a spring and keep their speed when let go. Animate only transform and opacity. With \`prefers-reduced-motion: reduce\`, keep the change and drop the travel. All durations follow \`--t\`, which is ${speed} here.
+
+## Components
+
+Every component is one HTML file with its own styles and script, and reads the variables above. Start from these: [event ticket](${site}/c/event-ticket/), [slat type](${site}/c/slat-type/), [step form](${site}/c/step-form/), [command palette](${site}/c/command-palette/). All of them: ${site}/library/
+
+## Do's and Don'ts
+
+- Do use primary once per view.
+- Do write what a button does: "Save changes", not "Submit".
+- Do give every control a visible focus ring, 3 px and offset by 3 px.
+- Don't add a second accent colour.
+- Don't use gradients in text, glass panels, or glows.
+- Don't use a native dropdown where a few visible choices fit.
+`;
+}

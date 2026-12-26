@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DEFAULT_LOOK, defaults, facts, page, PALETTES, parts, prompt, TOOLS, withValues } from '../src/core.ts';
+import { lint } from '@google/design.md/linter';
+import { cssFile, DEFAULT_LOOK, defaults, derive, designFile, facts, page, PALETTES, parts, prompt, TOOLS, withValues } from '../src/core.ts';
 import { library } from './library.ts';
 import { STAGES } from '../src/stages.ts';
 import { MOVED } from '../src/moved.ts';
@@ -66,3 +67,22 @@ test('there are 24 signature pieces, and replaced components lead somewhere', ()
 });
 
 test('no component uses a native dropdown', () => { for (const c of library) assert.doesNotMatch(c.html + c.js, /<select|createElement\('select'\)/, c.id); });
+
+test('any colour makes a readable palette', () => {
+  for (const hex of ['#ffffff', '#000000', '#ffd400', '#0000ff', '#ff0000', '#777777', '#00ffff', '#808000', '#e4572e']) for (const [mode, [bg, surface, text, muted, , accent, onAccent]] of Object.entries(derive(hex))) {
+    assert.equal(accent, hex);
+    for (const [a, b] of [[text, bg], [text, surface], [muted, bg], [muted, surface], [onAccent, accent]] as const) assert.ok(contrast(a, b) >= 4.5, `${hex} ${mode}: ${a} on ${b} is ${contrast(a, b).toFixed(2)}`);
+  }
+});
+
+test("the DESIGN.md export passes Google's own linter in every palette", () => {
+  for (const palette of Object.keys(PALETTES)) for (const dark of [false, true]) for (const corners of ['Square', 'Round']) {
+    const found = lint(designFile({ ...DEFAULT_LOOK, palette, dark, corners }, 'https://example.com')).findings.filter((f) => f.severity !== 'info');
+    assert.deepEqual(found, [], palette);
+  }
+});
+
+test('the CSS export holds every variable once for each half', () => {
+  const css = cssFile(DEFAULT_LOOK); for (const name of ['--bg', '--surface', '--text', '--muted', '--line', '--accent', '--on-accent']) assert.equal(css.split(`  ${name}:`).length - 1, 2, name);
+  for (const name of ['--radius', '--display', '--body', '--t']) assert.equal(css.split(`  ${name}:`).length - 1, 1, name);
+});
