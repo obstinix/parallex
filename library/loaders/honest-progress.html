@@ -14,14 +14,15 @@
 }
 -->
 <style>
-.px-honest-progress{display:grid;grid-template-columns:1fr auto;gap:10px 16px;width:min(460px,92vw);padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:var(--body)}
+.px-honest-progress{display:grid;grid-template-columns:1fr auto;gap:10px 16px;width:min(460px,92vw);padding:22px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font-family:var(--body)}
 .px-honest-progress b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .px-honest-progress progress{grid-column:1/-1;width:100%;height:14px;border:0;border-radius:7px;background:var(--bg);overflow:hidden}
 .px-honest-progress progress::-webkit-progress-bar{background:var(--bg)}
 .px-honest-progress progress::-webkit-progress-value{background:var(--accent)}
 .px-honest-progress progress::-moz-progress-bar{background:var(--accent)}
 .px-honest-progress p{margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
-.px-honest-progress button{border:0;background:none;color:var(--text);font:600 16px var(--body);text-decoration:underline;cursor:pointer}
+.px-honest-progress button{border:0;background:none;color:var(--text);font:650 16px var(--body);text-decoration:underline;cursor:pointer}
+.px-honest-progress button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-honest-progress"><b>rooftop-film.mov</b><span class="percent"></span><progress max="100" value="0" aria-label="Upload of rooftop-film.mov"></progress><p role="status"></p><button type="button">Pause</button></div>
 <script>

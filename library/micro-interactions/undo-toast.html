@@ -26,10 +26,11 @@
 .px-undo-toast{width:min(420px,92vw);min-height:330px;font:17px var(--body);color:var(--text)}
 .px-undo-toast ul{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
 .px-undo-toast li{display:flex;justify-content:space-between;align-items:center;padding:8px 0 8px 4px;border-bottom:1px solid var(--line)}
-.px-undo-toast button{min-height:42px;padding:0 14px;border:0;background:none;color:inherit;font:600 16px var(--body);text-decoration:underline;cursor:pointer}
+.px-undo-toast button{min-height:42px;padding:0 14px;border:0;background:none;color:inherit;font:650 16px var(--body);text-decoration:underline;cursor:pointer}
 .px-undo-toast .toast{position:fixed;left:50%;bottom:24px;display:flex;align-items:center;gap:18px;padding:8px 8px 8px 18px;border-radius:var(--radius);background:var(--text);color:var(--bg);translate:-50%;overflow:hidden;white-space:nowrap}
 .px-undo-toast .toast[hidden]{display:none}
 .px-undo-toast .toast i{position:absolute;left:0;bottom:0;width:100%;height:3px;background:var(--accent);transform-origin:left}
+.px-undo-toast button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-undo-toast" data-seconds="6"><ul><li>Rent, October <button type="button" aria-label="Archive Rent, October">Archive</button></li><li>Boiler service <button type="button" aria-label="Archive Boiler service">Archive</button></li><li>Library fine <button type="button" aria-label="Archive Library fine">Archive</button></li><li>New door key <button type="button" aria-label="Archive New door key">Archive</button></li></ul><div class="toast" role="status" hidden><span></span><button type="button">Undo</button><i></i></div></div>
 <script>

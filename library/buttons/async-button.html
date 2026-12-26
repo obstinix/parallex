@@ -23,13 +23,14 @@
 }
 -->
 <style>
-.px-async-button{--min:170px;display:inline-grid;place-items:center;min-width:var(--min);min-height:48px;padding:0 22px;border:0;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:600 16px var(--body);cursor:pointer}
+.px-async-button{--min:170px;display:inline-grid;place-items:center;min-width:var(--min);min-height:48px;padding:0 22px;border:0;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font:650 16px var(--body);cursor:pointer}
 .px-async-button:focus-visible{outline:3px solid var(--text);outline-offset:3px}
 .px-async-button>span{grid-area:1/1;display:flex;align-items:center;gap:10px;transition:opacity calc(.2s*var(--t)),transform calc(.2s*var(--t))}
 .px-async-button>span:not(.on){opacity:0;transform:translateY(8px);visibility:hidden}
 .px-async-button i{width:16px;height:16px;border:2px solid;border-right-color:transparent;border-radius:50%;animation:px-async-spin .8s linear infinite}
 @keyframes px-async-spin{to{rotate:1turn}}
 @media (prefers-reduced-motion:reduce){.px-async-button i{animation-duration:3s}}
+.px-async-button button:active:not(:disabled){transform:scale(.97)}
 </style>
 <button class="px-async-button" aria-live="polite">
   <span data-state="idle" class="on">Save changes</span>

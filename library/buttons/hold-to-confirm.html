@@ -24,7 +24,7 @@
 -->
 <style>
 .px-hold-to-confirm{display:grid;gap:8px;justify-items:center;font-family:var(--body);color:var(--muted)}
-.px-hold-to-confirm button{position:relative;min-width:230px;min-height:54px;padding:0 26px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:600 17px var(--body);overflow:hidden;cursor:pointer;touch-action:none;user-select:none}
+.px-hold-to-confirm button{position:relative;min-width:230px;min-height:54px;padding:0 26px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);font:650 17px var(--body);overflow:hidden;cursor:pointer;touch-action:none;user-select:none}
 .px-hold-to-confirm button::before{content:attr(data-label);position:absolute;inset:0;display:grid;place-items:center;background:var(--text);color:var(--surface);clip-path:inset(0 calc(100% - var(--done,0%)) 0 0)}
 </style>
 <div class="px-hold-to-confirm" data-hold="1200"><button type="button" aria-describedby="px-hold-note" data-label="Delete project">Delete project</button><span id="px-hold-note" role="status">Press and hold</span></div>

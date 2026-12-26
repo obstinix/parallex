@@ -17,12 +17,13 @@
 <style>
 .px-reorder-list{width:min(360px,90vw);font:18px var(--body);color:var(--text)}
 .px-reorder-list ol{margin:0;padding:0;list-style:none}
-.px-reorder-list li{display:flex;align-items:center;gap:10px;margin-bottom:8px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.px-reorder-list li{display:flex;align-items:center;gap:10px;margin-bottom:8px;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface)}
 .px-reorder-list li.held{position:relative;z-index:1;border-color:var(--accent);box-shadow:0 10px 24px #0003}
 .px-reorder-list button{width:52px;height:56px;border:0;background:none;color:var(--muted);cursor:grab;touch-action:none}
 .px-reorder-list button:focus-visible{outline:3px solid var(--accent)}
 .px-reorder-list svg{width:20px;fill:currentColor}
 .px-reorder-list p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.px-reorder-list button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-reorder-list"><ol><li>Tuning fork</li><li>Second violin</li><li>Cello</li><li>Kettledrum</li></ol><p role="status"></p></div>
 <script>

@@ -23,11 +23,11 @@
 }
 -->
 <style>
-.px-clap-counter{display:inline-flex;align-items:center;gap:14px;font:600 20px var(--body);color:var(--text)}
-.px-clap-counter button{position:relative;display:grid;place-items:center;width:68px;height:68px;border:2px solid var(--line);border-radius:50%;background:var(--surface);color:var(--accent);cursor:pointer;touch-action:manipulation}
+.px-clap-counter{display:inline-flex;align-items:center;gap:14px;font:800 34px var(--display);color:var(--text)}
+.px-clap-counter button{position:relative;display:grid;place-items:center;width:84px;height:84px;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);cursor:pointer;touch-action:manipulation}
 .px-clap-counter button:active{scale:.94}
-.px-clap-counter button:disabled{border-color:var(--accent);cursor:default}
-.px-clap-counter svg{width:32px;fill:currentColor}
+.px-clap-counter button:disabled{outline:3px solid var(--accent);outline-offset:4px;cursor:default}
+.px-clap-counter svg{width:42px;fill:currentColor}
 .px-clap-counter i{position:absolute;width:4px;height:13px;border-radius:2px;background:var(--accent)}
 .px-clap-counter output{min-width:4ch;font-variant-numeric:tabular-nums}
 </style>

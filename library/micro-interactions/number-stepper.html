@@ -23,13 +23,14 @@
 }
 -->
 <style>
-.px-number-stepper{display:inline-flex;border:1.5px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);overflow:hidden}
+.px-number-stepper{display:inline-flex;border:2px solid var(--text);border-radius:var(--radius);background:var(--surface);color:var(--text);overflow:hidden}
 .px-number-stepper button{width:58px;height:60px;border:0;background:none;color:inherit;font:600 27px var(--body);cursor:pointer;touch-action:manipulation}
 .px-number-stepper button:hover:not(:disabled){background:var(--accent);color:var(--on-accent)}
 .px-number-stepper button:disabled{opacity:.35}
-.px-number-stepper input{width:76px;border:0;background:none;color:inherit;font:700 28px var(--display);font-variant-numeric:tabular-nums;text-align:center;appearance:textfield}
+.px-number-stepper input{width:76px;border:0;background:none;color:inherit;font:800 28px var(--display);font-variant-numeric:tabular-nums;text-align:center;appearance:textfield}
 .px-number-stepper input::-webkit-inner-spin-button{display:none}
 .px-number-stepper :focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.px-number-stepper button:active:not(:disabled){transform:scale(.97)}
 </style>
 <div class="px-number-stepper" data-max="20"><button type="button" aria-label="One fewer">&minus;</button><input type="number" value="2" min="1" aria-label="Guests"><button type="button" aria-label="One more">+</button></div>
 <script>
