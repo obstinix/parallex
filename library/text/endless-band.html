@@ -34,10 +34,10 @@
 <script>
 document.querySelectorAll('.px-endless-band').forEach((band) => {
   const track = band.firstElementChild, first = track.firstElementChild, button = band.querySelector('button'); let run;
-  const lay = () => { run?.cancel(); track.replaceChildren(first); const w = first.offsetWidth, n = Math.ceil(band.offsetWidth / w) + 1; for (let i = 0; i < n; i++) { const c = first.cloneNode(true); c.ariaHidden = 'true'; track.append(c); } run = track.animate([{ transform: 'none' }, { transform: `translateX(${-w}px)` }], { duration: w / band.dataset.speed * 1000, iterations: Infinity }); if (stopped) run.pause(); };
+  const lay = () => { run?.cancel(); track.replaceChildren(first); const w = first.offsetWidth; if (!w) return; const n = Math.ceil(band.offsetWidth / w) + 1; for (let i = 0; i < n; i++) { const c = first.cloneNode(true); c.ariaHidden = 'true'; track.append(c); } run = track.animate([{ transform: 'none' }, { transform: `translateX(${-w}px)` }], { duration: w / band.dataset.speed * 1000, iterations: Infinity }); if (stopped) run?.pause(); };
   let stopped = matchMedia('(prefers-reduced-motion: reduce)').matches; const say = () => { button.textContent = stopped ? 'Play' : 'Stop'; }; say();
-  button.onclick = () => { stopped = !stopped; stopped ? run.pause() : run.play(); say(); };
-  band.onpointerenter = () => run.pause(); band.onpointerleave = () => { if (!stopped) run.play(); };
+  button.onclick = () => { stopped = !stopped; stopped ? run?.pause() : run?.play(); say(); };
+  band.onpointerenter = () => run?.pause(); band.onpointerleave = () => { if (!stopped) run?.play(); };
   document.fonts.ready.then(() => { lay(); new ResizeObserver(lay).observe(band); });
 });
 </script>
