@@ -13,16 +13,17 @@
 }
 -->
 <style>
-.px-site-index{padding:56px clamp(20px,5vw,72px) 28px;background:var(--text);color:var(--bg);font-family:var(--body)}
+.px-site-index{padding:56px clamp(20px,5vw,72px) 28px;background:var(--text);color:var(--bg);font:17px var(--body);overflow:hidden}
 .px-site-index .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:36px}
-.px-site-index h2{margin:0 0 12px;font:800 19px var(--display)}
+.px-site-index h2{margin:0 0 12px;font:850 30px/1 var(--display)}
 .px-site-index ul{margin:0;padding:0;list-style:none}
 .px-site-index a{display:inline-block;padding:7px 0;color:inherit;text-decoration-color:transparent;text-underline-offset:4px}
 .px-site-index a:hover{text-decoration-color:currentColor}
-.px-site-index .end{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:48px;padding-top:20px;border-top:1px solid color-mix(in srgb,var(--bg) 30%,transparent)}
+.px-site-index svg{display:block;width:100%;min-width:700px;margin:44px 0 0}
+.px-site-index .end{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:22px}
 .px-site-index .end p{margin:7px auto 0 0}
 </style>
-<footer class="px-site-index"><div class="groups"><section><h2>Museum</h2><ul><li><a href="#1">Opening times</a></li><li><a href="#2">Tickets</a></li><li><a href="#3">Getting here</a></li></ul></section><section><h2>Collection</h2><ul><li><a href="#4">Ships</a></li><li><a href="#5">Instruments</a></li><li><a href="#6">Letters</a></li></ul></section><section><h2>Schools</h2><ul><li><a href="#7">Book a class visit</a></li><li><a href="#8">Lesson plans</a></li></ul></section><section><h2>About</h2><ul><li><a href="#9">Our work</a></li><li><a href="#10">Jobs</a></li><li><a href="#11">Press</a></li></ul></section></div><div class="end"><p>&copy; <span></span> Harbour Museum</p><a href="#12">Privacy</a><a href="#13">Accessibility</a></div></footer>
+<footer class="px-site-index"><div class="groups"><section><h2>Museum</h2><ul><li><a href="#1">Opening times</a></li><li><a href="#2">Tickets</a></li><li><a href="#3">Getting here</a></li></ul></section><section><h2>Collection</h2><ul><li><a href="#4">Ships</a></li><li><a href="#5">Instruments</a></li><li><a href="#6">Letters</a></li></ul></section><section><h2>Schools</h2><ul><li><a href="#7">Book a class visit</a></li><li><a href="#8">Lesson plans</a></li></ul></section><section><h2>About</h2><ul><li><a href="#9">Our work</a></li><li><a href="#10">Jobs</a></li><li><a href="#11">Press</a></li></ul></section></div><svg viewBox="0 0 1200 150" aria-hidden="true"><path d="M420 96h330l-34 40H452zM480 66h190v30H480zM520 40h110v26H520zM556 14h22v26h-22z" fill="currentColor"/><path d="M496 74h14v12h-14zM528 74h14v12h-14zM560 74h14v12h-14zM592 74h14v12h-14zM624 74h14v12h-14z" fill="var(--text)"/><path d="M0 128q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0M0 144q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0q25-12 50 0t50 0" fill="none" stroke="currentColor" stroke-width="4"/></svg><div class="end"><p>&copy; <span></span> Harbour Museum</p><a href="#12">Privacy</a><a href="#13">Accessibility</a></div></footer>
 <script>
 document.querySelectorAll('.px-site-index .end span').forEach((s) => { s.textContent = new Date().getFullYear(); });
 </script>
