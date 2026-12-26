@@ -297,6 +297,20 @@ ${colours(!look.dark).map((l) => `  ${l}`).join('\n')}
 `;
 }
 
+/** For Tailwind CSS 4: the same variables, and utilities such as bg-page, text-ink and rounded-look that read them. */
+export function tailwindFile(look: Look): string {
+  const names: [string, string][] = [['page', '--bg'], ['surface', '--surface'], ['ink', '--text'], ['muted', '--muted'], ['line', '--line'], ['accent', '--accent'], ['on-accent', '--on-accent']];
+  return `@import 'tailwindcss';\n\n@theme inline {\n${names.map(([n, v]) => `  --color-${n}: var(${v});`).join('\n')}\n  --radius-look: var(--radius);\n  --font-display: var(--display);\n  --font-body: var(--body);\n}\n\n${cssFile(look)}`;
+}
+
+/** Design tokens in the format of the Design Tokens Community Group, for Figma plugins and token tools. */
+export function tokenFile(look: Look): string {
+  const p = PALETTES[look.palette]!, family = (s: string) => s.split(',').map((f) => f.trim().replaceAll("'", ''));
+  const colour = (hex: string) => ({ $type: 'color', $value: { colorSpace: 'srgb', components: [1, 3, 5].map((i) => +(parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(4)), hex } });
+  const half = (m: 'light' | 'dark') => Object.fromEntries(ROLES.map(([name], i) => [name, colour(p[m][i]!)]));
+  return `${JSON.stringify({ color: { light: half('light'), dark: half('dark') }, radius: { $type: 'dimension', $value: { value: parseFloat(CORNERS[look.corners]!), unit: 'px' } }, font: { display: { $type: 'fontFamily', $value: family(TYPES[look.type]!.display) }, body: { $type: 'fontFamily', $value: family(TYPES[look.type]!.body) } }, duration: { press: { $type: 'duration', $value: { value: 160 * +MOTION[look.motion]!, unit: 'ms' } }, move: { $type: 'duration', $value: { value: 600 * +MOTION[look.motion]!, unit: 'ms' } } } }, null, 2)}\n`;
+}
+
 /** The same look for coding agents, in the open DESIGN.md format: https://github.com/google-labs-code/design.md */
 export function designFile(look: Look, site: string): string {
   const p = PALETTES[look.palette]!, mode = look.dark ? 'dark' : 'light', other = look.dark ? 'light' : 'dark', now = p[mode], type = TYPES[look.type]!, corner = CORNERS[look.corners]!, speed = +MOTION[look.motion]!, ms = (n: number) => `${Math.round(n * speed)}ms`;

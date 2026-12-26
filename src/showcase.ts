@@ -2,9 +2,31 @@
 import { page, tokens, type Component, type Look } from './core.ts';
 
 const PIECES = [['responsive-bar', 12], ['closing-call', 12], ['event-ticket', 7], ['number-stepper', 5], ['swatch-product', 4], ['ranked-bars', 8], ['person-card', 5], ['arc-gauge', 3], ['donation-picker', 4], ['stacked-cubes', 5], ['faq-search', 7], ['newsletter-close', 12]] as const;
-export const SHOWN = PIECES.map(([id]) => id);
+/** The other pages. They are plain grids, so a look can be judged on tables, prices and fields too. */
+const PAGES: Record<string, { title: string; pieces: readonly (readonly [string, number])[] }> = {
+  Website: { title: '', pieces: PIECES },
+  Dashboard: { title: 'Harbour office', pieces: [['metric-with-context', 4], ['arc-gauge', 4], ['person-card', 4], ['line-chart', 7], ['ranked-bars', 5], ['data-table', 7], ['activity-feed', 5], ['year-heatmap', 12]] },
+  Shop: { title: 'Things for the crossing', pieces: [['swatch-product', 4], ['price-range', 4], ['itemised-receipt', 4], ['event-ticket', 7], ['number-stepper', 5], ['plan-columns', 12], ['half-star-rating', 6], ['donation-picker', 6]] },
+  Forms: { title: 'Join the crew', pieces: [['sign-in', 4], ['password-coach', 4], ['one-time-code', 4], ['stay-dates', 5], ['file-drop', 7], ['tag-field', 6], ['segmented-choice', 6]] },
+};
+export const SCENES = Object.keys(PAGES);
+export const shown = (scene: string) => PAGES[scene]!.pieces.map(([id]) => id);
 
-export function showcase(get: (id: string) => Component, look: Look): string {
+const grid = (title: string) => `
+.show{max-width:1500px;margin:auto;padding:40px 36px 60px}.show>h1{grid-column:1/-1;margin:0 0 8px;font:800 clamp(34px,5vw,68px)/1 var(--display);letter-spacing:-.03em;color:var(--text)}
+.show>div{grid-column:span var(--c);display:grid;align-content:start;justify-items:stretch;min-width:0}
+.show>div>*{width:100%;max-width:none;margin:0}.show .px-number-stepper,.show .px-segmented-choice,.show .px-half-star-rating{width:auto;justify-self:start;align-self:center}
+@media (max-width:900px){.show{gap:22px;padding:24px 16px}.show>div{grid-column:1/-1}}
+*,::before,::after{transition:background-color .5s,color .35s,border-color .5s,fill .5s,stroke .5s,border-radius .4s}
+@media (prefers-reduced-motion:reduce){*,::before,::after{transition:none!important}}
+/* ${title} */`;
+function plainPage(get: (id: string) => Component, look: Look, scene: string): string {
+  const { title, pieces } = PAGES[scene]!, all = pieces.map(([id, cols]) => ({ c: get(id), cols }));
+  return page({ ...all[0]!.c, id: 'show', name: title, layout: 'fill', css: `${all.map(({ c }) => c.css).join('\n')}\n.show{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:28px}${grid(title)}`, html: `<main class="show"><h1>${title}</h1>${all.map(({ c, cols }) => `<div style="--c:${cols}">${c.html}</div>`).join('')}</main>`, js: all.map(({ c }) => c.js).filter(Boolean).join('\n') }, look);
+}
+
+export function showcase(get: (id: string) => Component, look: Look, scene = 'Website'): string {
+  if (scene !== 'Website') return plainPage(get, look, scene);
   const all = PIECES.map(([id, cols]) => ({ c: get(id), cols }));
   const css = `${all.map(({ c }) => c.css).join('\n')}
 .show{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:28px;padding-bottom:0}
