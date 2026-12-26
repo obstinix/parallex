@@ -1,12 +1,13 @@
 /** Runs a library component inside the page itself, for scenes an iframe cannot join, such as a shared 3D space. */
 import type { Component } from './core.ts';
 
-export function mount(c: Component, host: HTMLElement) {
+/** `still` runs it as for someone who asked for less motion: it draws once and stops. */
+export function mount(c: Component, host: HTMLElement, still = false) {
   if (!document.getElementById(`css-${c.id}`)) { const s = document.createElement('style'); s.id = `css-${c.id}`; s.textContent = c.css; document.head.prepend(s); }
   host.innerHTML = c.html;
   // The script looks for its class in the whole page. Here it may only find the copy inside this host.
   const scope = new Proxy(document, { get: (d, k) => { if (k === 'querySelectorAll') return host.querySelectorAll.bind(host); const v = Reflect.get(d, k, d) as unknown; return typeof v === 'function' ? (v as () => void).bind(d) : v; } });
-  if (c.js) new Function('document', c.js)(scope);
+  if (c.js) new Function('document', 'matchMedia', c.js)(scope, still ? (q: string) => ({ matches: q.includes('reduce') }) : window.matchMedia.bind(window));
 }
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));

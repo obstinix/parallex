@@ -34,7 +34,7 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
   // The phone gets its own portrait page. It is not the desktop one made small.
   const upright = matchMedia('(max-width: 759px), (max-width: 1100px) and (orientation: portrait)');
   let tall = upright.matches, size: readonly [number, number] = tall ? NARROW : WIDE;
-  const back = $('.ground'); mount(withValues(get('paper-relief'), { 'data-sheets': '6', 'data-relief': '40', 'data-scale': '2' }), back);
+  const back = $('.ground'); mount(withValues(get('paper-relief'), { 'data-sheets': '6', 'data-relief': '40', 'data-scale': '2' }), back, true); // drawn once: a second moving shader would be too much for a weak computer
   const slats = () => {
     const rows = tall ? ['PARA', 'LLEX'] : ['PARALLEX'];
     $('.word.back').innerHTML = wordmark(rows);
@@ -57,7 +57,7 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
     for (const { el, body, n, k } of pieces) { const p = LAYERS[n]!.pieces[k]!; if (p.sheet) continue; const [x, y, zoom = 1] = (tall ? p.tall : p.wide)[night ? 1 : 0]; el.style.left = `${x}px`; el.style.top = `${y}px`; body.style.zoom = String(zoom); }
   };
   arrange();
-  const turnTo = (dark: boolean) => { night = dark; arrange(); const p = pieces[0]!; mount(withValues(get('paper-relief'), values['paper-relief'] ?? {}), p.body); };
+  const turnTo = (dark: boolean) => { night = dark; arrange(); mount(withValues(get('paper-relief'), values['paper-relief'] ?? {}), pieces[0]!.body); };
 
   // --- Pointer. A layer is chosen after a short rest on it, so crossing the scene on the way to a button changes nothing.
   let hot = 1, rest = 0, chosen: number | null = null, named = false;
@@ -108,8 +108,8 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
 
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
-    const dt = Math.min(.032, (now - last) / 1000 || .016); last = now;
-    const goal = clamp((scrollY - track.offsetTop) / (track.offsetHeight - h)); p = p < 0 || still ? goal : p + (goal - p) * (1 - Math.exp(-dt * 8)); if (Math.abs(goal - p) < 1e-5) p = goal;
+    const real = Math.min(.25, (now - last) / 1000 || .016), dt = Math.min(.032, real); last = now;
+    const goal = clamp((scrollY - track.offsetTop) / (track.offsetHeight - h)); p = p < 0 || still ? goal : p + (goal - p) * (1 - Math.exp(-real * 8)); if (Math.abs(goal - p) < 1e-5) p = goal;
     for (const a of ['x', 'y'] as const) { const v = a === 'x' ? 'vx' : 'vy'; eye[v] += ((aim[a] - eye[a]) * 46 - eye[v] * 12) * dt; eye[a] += eye[v] * dt; }
     const x = eye.x, y = eye.y, intro = still ? 1 : settle((now - born - 700) / 1700);
 
@@ -133,6 +133,7 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
     tilt = mix(o.t, still ? 0 : g.t) * amount - y * mix(8, 5) * (1 - flat * .6); scale = lerp(rest.s, mix(o.s, g.s), amount);
     const turn = mix(o.r, lean * 9) * amount - x * mix(10, 2) * amount, yaw = x * lerp(mix(5, 9), 5, flat), gap = mix(o.g, g.g) * amount;
     const px = lerp(rest.x, mix(o.x, g.x - ax * g.s), amount), py = lerp(rest.y, mix(o.y, g.y - ay * g.s), amount);
+    if (mode === 'open') back.style.transform = `translate3d(${(-x * 16).toFixed(1)}px,${(-y * 10).toFixed(1)}px,0)`;
     stack.style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) scale(${scale.toFixed(4)}) rotateX(${tilt.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg) rotateZ(${turn.toFixed(3)}deg)`;
     const opened = clamp(gap / 70); stack.style.setProperty('--open', opened.toFixed(3)); stack.style.setProperty('--drop', `${(-gap + 2).toFixed(1)}px`); stack.style.setProperty('--shade', (opened * (1 - fly)).toFixed(3));
     layers.forEach((el, n) => {
