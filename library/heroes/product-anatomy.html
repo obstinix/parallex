@@ -15,14 +15,15 @@
 -->
 <style>
 .px-product-anatomy{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:40px;align-items:center;max-width:1160px;min-height:88vh;margin:auto;padding:48px 24px;color:var(--text);font-family:var(--body)}
-.px-product-anatomy h1{margin:0 0 26px;font:700 clamp(38px,5.6vw,72px)/1 var(--display);letter-spacing:-.025em}
+.px-product-anatomy h1{margin:0 0 26px;font:800 clamp(38px,5.6vw,72px)/1 var(--display);letter-spacing:-.025em}
 .px-product-anatomy .parts{display:flex;flex-wrap:wrap;gap:8px}
-.px-product-anatomy button{min-height:44px;padding:0 16px;border:1px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:600 16px var(--body);cursor:pointer}
+.px-product-anatomy button{min-height:44px;padding:0 16px;border:2px solid var(--text);border-radius:var(--radius);background:none;color:inherit;font:650 16px var(--body);cursor:pointer}
 .px-product-anatomy [aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
 .px-product-anatomy p{min-height:84px;max-width:44ch;margin:20px 0 0;font-size:18px;color:var(--muted)}
 .px-product-anatomy svg{width:100%;max-height:70vh}
 .px-product-anatomy path,.px-product-anatomy circle,.px-product-anatomy rect{fill:var(--surface);stroke:var(--text);stroke-width:5;stroke-linejoin:round;transition:fill calc(.2s*var(--t))}
 .px-product-anatomy .lit>*{fill:var(--accent)}
+.px-product-anatomy button:active:not(:disabled){transform:scale(.97)}
 </style>
 <section class="px-product-anatomy">
   <div><h1>A kettle you can take apart</h1><div class="parts" role="group" aria-label="Parts"></div><p role="status"></p></div>
