@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEFAULT_LOOK, defaults, facts, page, PALETTES, parts, prompt, TOOLS, withValues } from '../src/core.ts';
 import { library } from './library.ts';
+import { STAGES } from '../src/stages.ts';
+import { MOVED } from '../src/moved.ts';
 
 const luminance = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }) as [number, number, number]; return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p) as [number, number]; return (x + 0.05) / (y + 0.05); };
@@ -51,3 +53,16 @@ test('prompts differ by tool and stay true to the component', () => {
   const [claude, codex, gemini, antigravity, cursor] = TOOLS.map((t) => prompt(t, library[0]!)) as [string, string, string, string, string];
   assert.match(claude, /@parallex\//); assert.match(codex, /^Goal:[\s\S]+Context:[\s\S]+Constraints:[\s\S]+Done when:/); assert.match(gemini, /^@parallex\//); assert.match(antigravity, /\n\/browser /); assert.match(cursor, /globs: /);
 });
+
+test('every component has a poster of its own, and full bands leave no hole in the wall', () => {
+  assert.deepEqual(Object.keys(STAGES).sort(), library.map((c) => c.id).sort());
+  let width = 0, rows = 0; for (const [id, s] of Object.entries(STAGES)) { if (width) assert.equal(s.rows, rows, `${id} is not as high as its neighbour`); rows = s.rows; width += s.cols; assert.ok(width <= 12, `${id} does not fit its band`); if (width === 12) width = 0; }
+  assert.equal(width, 0);
+});
+
+test('there are 24 signature pieces, and replaced components lead somewhere', () => {
+  assert.equal(library.filter((c) => c.signature).length, 24);
+  for (const [old, now] of Object.entries(MOVED)) { assert.ok(library.some((c) => c.id === now), now); assert.ok(!library.some((c) => c.id === old), old); }
+});
+
+test('no component uses a native dropdown', () => { for (const c of library) assert.doesNotMatch(c.html + c.js, /<select|createElement\('select'\)/, c.id); });

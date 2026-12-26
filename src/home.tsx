@@ -21,7 +21,7 @@ export function Home() {
     // Over the scene the menu floats. Past it, on black and white, it needs its own ground.
     const over = new IntersectionObserver(([e]) => { document.documentElement.toggleAttribute('data-over', e!.isIntersecting); }, { rootMargin: '0px 0px -99% 0px' }); over.observe(root.current!);
     return () => { s.stop(); over.disconnect(); }; }, []);
-  const now = get(MAIN[hot]!), signature = ENTRIES.filter((e) => e.signature);
+  const now = get(MAIN[hot]!), best = ['record-crate', 'halftone', 'poster-wall'].map((id) => ENTRIES.find((e) => e.id === id)!);
   return <main id="main" tabIndex={-1} class="home">
     <section class="track" ref={root} aria-label="A page, taken apart">
       <div class="stage" data-at="open">
@@ -40,7 +40,7 @@ export function Home() {
         <div class={`end${landed ? ' on' : ''}`} inert={!landed}><p>Same five layers. A different page.</p><Copy text={() => play.current!.page()} what="this page" /><small>One file, no dependencies. The typefaces are named, not included.</small></div>
       </div>
     </section>
-    <section class="best"><h2>Start with<br />these three</h2><ul class="trio">{signature.map((e, n) => <Tile key={e.id} entry={e} n={n} fixed />)}</ul></section>
+    <section class="best"><h2>Start with<br />these three</h2><ul class="trio">{best.map((e, n) => <Tile key={e.id} entry={e} n={n} fixed />)}</ul></section>
     <section class="way"><h2>Take it,<br />change it,<br />own it</h2>
       <dl><div><dt>Take it</dt><dd>Every piece is one file of HTML, CSS and JavaScript. Copy it and it runs. There is nothing to install.</dd></div>
         <div><dt>Change it</dt><dd>Move a control and watch the line of code it changes. What you copy is exactly what you see.</dd></div>
