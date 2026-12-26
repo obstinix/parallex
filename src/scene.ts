@@ -23,7 +23,7 @@ export const optionOf = (id: string, line: string) => get(id).options.find((o) =
 export interface Scene { stop(): void; lift(layer: number | null): void; set(id: string, values: Values): void; page(): string }
 const START = .1, END = .84;
 /** Where the camera looks in each chapter: the middle of its component, measured from the middle of the page. */
-const AIM = { wide: [[0, 290], [55, -48], [-70, -230], [40, 110], [0, 0]], tall: [[0, 278], [-90, -90], [0, -262], [0, -26], [0, -30]] } as const;
+const AIM = { wide: [[0, 290], [-30, 70], [-70, -230], [40, 110], [0, 0]], tall: [[0, 278], [-90, -90], [0, -262], [0, -26], [0, -30]] } as const;
 
 export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n: number): void; landed(is: boolean): void }): Scene {
   const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T & HTMLElement>(s)!, off = new AbortController(), listen = { signal: off.signal };
@@ -34,15 +34,16 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
   // The phone gets its own portrait page. It is not the desktop one made small.
   const upright = matchMedia('(max-width: 759px), (max-width: 1100px) and (orientation: portrait)');
   let tall = upright.matches, size: readonly [number, number] = tall ? NARROW : WIDE;
+  const back = $('.ground'); mount(withValues(get('paper-relief'), { 'data-sheets': '6', 'data-relief': '40', 'data-scale': '2' }), back);
   const slats = () => {
-    const rows = tall ? ['PARA', 'LLEX'] : ['PARALLEX'], front = rows.length - 1;
-    $('.word.back').innerHTML = wordmark(rows, (r, s) => !(r === front && s === 2)); $('.word.front').innerHTML = wordmark(rows, (r, s) => r === front && s === 2);
+    const rows = tall ? ['PARA', 'LLEX'] : ['PARALLEX'];
+    $('.word.back').innerHTML = wordmark(rows);
   };
   slats();
 
   const pull = LAYERS.map(() => ({ at: 0, v: 0, goal: 0, held: false })), pieces: { el: HTMLElement; body: HTMLElement; n: number; k: number }[] = [];
   const layers = LAYERS.map((l, n) => {
-    const el = document.createElement('div'); el.className = 'layer'; el.innerHTML = '<i class="crop"></i>';
+    const el = document.createElement('div'); el.className = 'layer'; el.innerHTML = `${n ? '<i class="film"></i>' : '<i class="slab"></i>'}<i class="crop"></i><i class="pin"></i>`;
     l.pieces.forEach((p, k) => {
       const box = document.createElement('div'), body = document.createElement('div');
       box.className = `piece at-${p.id}${p.solid ? ' solid' : ''}${p.white ? ' white' : ''}${p.sheet ? ' sheet' : ''}`; body.className = 'body'; box.append(body); el.append(box); pieces.push({ el: box, body, n, k });
@@ -59,14 +60,16 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
   const turnTo = (dark: boolean) => { night = dark; arrange(); const p = pieces[0]!; mount(withValues(get('paper-relief'), values['paper-relief'] ?? {}), p.body); };
 
   // --- Pointer. A layer is chosen after a short rest on it, so crossing the scene on the way to a button changes nothing.
-  let hot = 1, rest = 0, chosen: number | null = null;
+  let hot = 1, rest = 0, chosen: number | null = null, named = false;
   const choose = (n: number) => { if (n !== hot) { hot = n; click(.8 + n * .1); on.layer(n); } };
   const aim = { x: 0, y: 0 }, eye = { x: 0, y: 0, vx: 0, vy: 0 };
-  addEventListener('pointermove', (e) => { if (!still && e.pointerType === 'mouse') { aim.x = e.clientX / innerWidth * 2 - 1; aim.y = e.clientY / innerHeight * 2 - 1; } }, { ...listen, passive: true });
+  let shear = 0, shearGoal = 0, shearV = 0; const word = $('.word.back');
+  addEventListener('pointermove', (e) => { const b = word.querySelector('svg')!.getBoundingClientRect(); shearGoal = !still && mode === 'open' && e.pointerType === 'mouse' && e.clientY > b.top && e.clientY < b.bottom + 24 ? (e.clientX / innerWidth - .5) * 2 : 0; if (!still && e.pointerType === 'mouse') { aim.x = e.clientX / innerWidth * 2 - 1; aim.y = e.clientY / innerHeight * 2 - 1; } }, { ...listen, passive: true });
   let mode: 'open' | 'fly' | 'done' = 'open';
   pieces.forEach(({ el, n }) => {
-    el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse' || mode === 'fly' || pull.some((q) => q.held)) return; clearTimeout(rest); rest = window.setTimeout(() => choose(n), 130); }, listen);
-    el.addEventListener('pointerleave', () => clearTimeout(rest), listen);
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse' || mode === 'fly' || pull.some((q) => q.held)) return; clearTimeout(rest); rest = window.setTimeout(() => { choose(n); chosen = n; named = false; }, 110); }, listen);
+    // It stays up for a moment, so a sheet that rises from under the pointer does not fall and rise again.
+    el.addEventListener('pointerleave', () => { clearTimeout(rest); rest = window.setTimeout(() => { chosen = null; }, 700); }, listen);
     el.addEventListener('pointerdown', (e) => {
       const q = pull[n]!; if (mode !== 'open' || q.held || e.button) return;
       const y = e.clientY, from = q.goal, k = 1 / (scale * Math.sin(tilt * Math.PI / 180) || 1); q.held = true; clearTimeout(rest); choose(n); stage.classList.add('holding');
@@ -77,11 +80,31 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
   });
 
   // --- Camera.
-  let edge = 16, mark = 206, panel = 0;
+  let resized = () => {}; let edge = 16, mark = 206, panel = 0, wordH = 140;
   let p = -1, w = innerWidth, h = innerHeight, last = 0, frame = 0, scale = 1, tilt = 0, chapter = -2, landed = false;
   const born = performance.now(), rows = [...root.querySelectorAll<SVGGElement>('.word [data-slat]')];
-  const resize = () => { w = innerWidth; h = stage.clientHeight; edge = w < 760 ? 16 : 24; mark = Math.min(w - edge * 2, h * .56) * .575; panel = 0; const t = upright.matches; if (t !== tall) { tall = t; slats(); rows.splice(0, rows.length, ...root.querySelectorAll<SVGGElement>('.word [data-slat]')); arrange(); } };
-  addEventListener('resize', resize, listen); resize();
+  const resize = () => { w = innerWidth; h = stage.clientHeight; edge = w < 760 ? 16 : 24; mark = Math.min(w - edge * 2, h * .56) * .575; wordH = Math.min(260, Math.max(88, h * .165)); panel = 0; const t = upright.matches; if (t !== tall) { tall = t; slats(); rows.splice(0, rows.length, ...root.querySelectorAll<SVGGElement>('.word [data-slat]')); arrange(); } resized(); };
+  const room = () => tall ? { l: 12, r: w - 12, t: 122, b: h - mark - edge - 118 } : { l: Math.max(w * .3, 400), r: w - Math.max(210, w * .15), t: 84, b: h - wordH - edge - 22 };
+  /** The largest size at which every corner of every sheet, seen in perspective, stays inside the room. */
+  let pose = { t: 0, r: 0, g: 0, s: 1, x: 0, y: 0 };
+  const fit = () => {
+    const z = room(), t = tall ? 57 : 59, r = tall ? -24 : -25, g = tall ? 92 : 92, A = t * Math.PI / 180, B = r * Math.PI / 180, W = size[0] / 2 + (tall ? 4 : 14), H = size[1] / 2 + 6;
+    let s = .4, x = (z.l + z.r) / 2 - w / 2, y = (z.t + z.b) / 2 - h / 2;
+    for (let k = 0; k < 14; k++) {
+      let l = 1e9, rr = -1e9, tt = 1e9, bb = -1e9;
+      for (const q of [-2 * g - 24, 2 * g + 30]) for (const u of [-W, W]) for (const v of [-H, H]) {
+        const X = u * Math.cos(B) - v * Math.sin(B), Y0 = u * Math.sin(B) + v * Math.cos(B), Y = Y0 * Math.cos(A) - q * Math.sin(A), Z = Y0 * Math.sin(A) + q * Math.cos(A), d = 1700 / (1700 - Z * s), sx = (X * s + x) * d, sy = (Y * s + y) * d;
+        l = Math.min(l, sx); rr = Math.max(rr, sx); tt = Math.min(tt, sy); bb = Math.max(bb, sy);
+      }
+      s *= Math.min((z.r - z.l) / (rr - l), (z.b - z.t) / (bb - tt)); x += (z.l + z.r) / 2 - w / 2 - (l + rr) / 2; y += (z.t + z.b) / 2 - h / 2 - (tt + bb) / 2;
+    }
+    pose = { t, r, g, s: s * .97, x, y };
+  };
+  resized = fit; addEventListener('resize', resize, listen); resize();
+
+  // Thin lines from each sheet to its name, as in an assembly drawing.
+  const lines = [...root.querySelectorAll<SVGPathElement>('.leaders path')], names = [...root.querySelectorAll<HTMLElement>('.pick li')], pins = layers.map((l) => l.querySelector<HTMLElement>('.pin')!);
+  const leaders = () => { if (mode !== 'open') return; pins.forEach((pin, n) => { const a = pin.getBoundingClientRect(), b = names[names.length - 1 - n]!.getBoundingClientRect(), y = b.top + b.height / 2, x1 = b.left - 12; lines[n]!.setAttribute('d', `M${a.left.toFixed(1)} ${a.top.toFixed(1)}L${(x1 - 26).toFixed(1)} ${y.toFixed(1)}H${x1.toFixed(1)}`); lines[n]!.classList.toggle('on', n === hot); }); };
 
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
@@ -97,33 +120,38 @@ export function scene(root: HTMLElement, on: { layer(n: number): void; chapter(n
     const done = p > END + .045; if (done !== landed) { landed = done; on.landed(done); }
     if (night !== p > END + .015) turnTo(p > END + .015);
 
-    // Open: seen from above at an angle. Fly: almost face on, far apart. Done: flat.
-    const fit = tall ? Math.min(w / 390, (h - 174 - mark) / 464) : Math.min(w / 1440, h / 900), focus = 4 - f, lean = still ? 0 : Math.sin(f * 1.7 + .6);
+    // Three places for the page: open in its own part of the window, in flight beside the text, and laid down flat.
+    const focus = 4 - f, lean = still ? 0 : Math.sin(f * 1.7 + .6);
     if (tall && !panel) panel = root.querySelector<HTMLElement>('.chapter.on')?.offsetHeight ?? 390;
-    const o = tall ? { t: 54, r: -20, g: 112, s: .63, x: 4, y: -(edge + mark + 22) / 2 } : { t: 57, r: -38, g: 126, s: .8, x: 0, y: -96 };
-    const g = tall ? { t: 14, r: 0, g: 560, s: .8, x: 0, y: -(panel - 20) / 2 } : { t: 18, r: 0, g: 720, s: .8, x: 284, y: 4 };
-    const e = tall ? { s: .66, x: 0, y: -(edge + mark - 170) / 2 } : { s: .78, x: 86, y: -88 };
+    const zone = room();
+    const zw = zone.r - zone.l, zh = zone.b - zone.t, zx = (zone.l + zone.r) / 2 - w / 2, zy = (zone.t + zone.b) / 2 - h / 2;
     const spots = tall ? AIM.tall : AIM.wide, j = Math.min(CHAPTERS.length - 1, i + 1), near = tall ? .9 : .82, ax = lerp(spots[i]![0], spots[j]![0], f - i) * fly * near, ay = lerp(spots[i]![1], spots[j]![1], f - i) * fly * near;
-    const amount = intro * (1 - flat), mix = (a: number, b: number) => lerp(a, b, fly);
-    tilt = mix(o.t, still ? 0 : g.t) * amount - y * mix(6, 5) * (1 - flat * .6); scale = lerp(e.s, mix(o.s, g.s), amount) * fit;
-    const turn = mix(o.r, lean * 9) * amount - x * mix(8, 2) * amount, yaw = x * lerp(mix(4, 9), 5, flat), gap = mix(o.g, g.g) * amount;
-    stack.style.transform = `translate3d(${((lerp(e.x * flat, mix(o.x, g.x), amount) - ax * g.s * amount) * fit).toFixed(1)}px,${(tall ? lerp(e.y, mix(o.y, g.y), amount) - ay * g.s * amount * fit : (lerp(e.y, mix(o.y, g.y), amount) - ay * g.s * amount) * fit).toFixed(1)}px,0) scale(${scale.toFixed(4)}) rotateX(${tilt.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg) rotateZ(${turn.toFixed(3)}deg)`;
+    const o = pose;
+    const g = tall ? { t: 14, r: 0, g: 560, s: Math.min(w / 490, (h - panel - 60) / 560), x: 0, y: -(panel - 20) / 2 } : { t: 18, r: 0, g: 720, s: .84 * Math.min(w / 1440, h / 860), x: w * .19, y: 8 };
+    const endBottom = tall ? zone.b + 96 : zone.b - 6, endTop = tall ? 126 : 84, es = Math.min((tall ? w - 48 : w - 340) / size[0], (endBottom - endTop) / size[1]), e = { s: es, x: tall ? 0 : 130, y: (endTop + endBottom) / 2 - h / 2 };
+    const amount = intro * (1 - flat), mix = (p: number, q: number) => lerp(p, q, fly), rest = flat > .01 ? e : { s: Math.min(zw / size[0], zh / size[1]) * .96, x: zx, y: zy };
+    tilt = mix(o.t, still ? 0 : g.t) * amount - y * mix(8, 5) * (1 - flat * .6); scale = lerp(rest.s, mix(o.s, g.s), amount);
+    const turn = mix(o.r, lean * 9) * amount - x * mix(10, 2) * amount, yaw = x * lerp(mix(5, 9), 5, flat), gap = mix(o.g, g.g) * amount;
+    const px = lerp(rest.x, mix(o.x, g.x - ax * g.s), amount), py = lerp(rest.y, mix(o.y, g.y - ay * g.s), amount);
+    stack.style.transform = `translate3d(${px.toFixed(1)}px,${py.toFixed(1)}px,0) scale(${scale.toFixed(4)}) rotateX(${tilt.toFixed(3)}deg) rotateY(${yaw.toFixed(3)}deg) rotateZ(${turn.toFixed(3)}deg)`;
     const opened = clamp(gap / 70); stack.style.setProperty('--open', opened.toFixed(3)); stack.style.setProperty('--drop', `${(-gap + 2).toFixed(1)}px`); stack.style.setProperty('--shade', (opened * (1 - fly)).toFixed(3));
     layers.forEach((el, n) => {
-      const q = pull[n]!; if (mode !== 'open') q.goal = 0; const want = q.goal + (chosen === n && mode === 'open' ? 64 : 0);
+      const q = pull[n]!; if (mode !== 'open') q.goal = 0; const want = q.goal + (chosen === n && n && mode === 'open' ? 64 : 0);
       if (still) q.at = want; else { q.v += ((want - q.at) * 210 - q.v * 21) * dt; q.at += q.v * dt; }
       // In flight the camera sinks from the top layer to the ground. What it has passed comes towards you and leaves.
       const z = lerp((n - 2) * gap, (n - focus) * gap, fly) + q.at, passed = clamp((n - focus - .12) / .5) * fly, ahead = clamp((focus - n) / 1.4) * fly * (n ? 1 : .35);
       el.style.transform = `translate3d(0,0,${z.toFixed(1)}px)`; el.style.opacity = ((1 - passed) * (1 - ahead * .86)).toFixed(3); el.style.visibility = passed > .98 ? 'hidden' : 'visible';
-      el.classList.toggle('hot', n === hot && mode === 'open');
+      el.classList.toggle('hot', n === hot && mode === 'open'); el.classList.toggle('cool', n !== hot && named && chosen !== null && mode === 'open');
     });
     const enter = still ? 0 : (1 - settle((now - born) / 1500)) * 300, leave = between(p, .02, START * 1.25) * (1 - between(p, END - .02, END + .1));
-    rows.forEach((s) => { const n = +s.dataset.slat!, v = [1, -.6, .35][n]!; s.style.transform = `translateX(${(v * (x * 7 + enter) + [1, -1, 1][n]! * leave * 1050).toFixed(2)}px)`; });
+    rows.forEach((s) => { const n = +s.dataset.slat!, v = [1, -.6, .35][n]!; s.style.transform = `translateX(${(v * (x * 5 + enter + shear * 62) + [1, -1, 1][n]! * leave * 1050).toFixed(2)}px)`; });
+    shearV += ((shearGoal - shear) * 120 - shearV * 10) * dt; shear += shearV * dt;
+    if (!tall) leaders();
   };
   const seen = new IntersectionObserver(([e]) => { cancelAnimationFrame(frame); if (e!.isIntersecting) { last = performance.now(); frame = requestAnimationFrame(tick); } }); seen.observe(root);
   return {
     stop() { off.abort(); seen.disconnect(); cancelAnimationFrame(frame); clearTimeout(rest); stack.replaceChildren(); },
-    lift(n) { chosen = n; if (n !== null) choose(n); },
+    lift(n) { chosen = n; named = n !== null; if (n !== null) choose(n); },
     set(id, v) { values[id] = { ...values[id], ...v }; const at = pieces.find(({ n, k }) => LAYERS[n]!.pieces[k]!.id === id)!; mount(withValues(get(id), values[id]!), at.body); if (Object.keys(v)[0]!.startsWith('--')) at.body.firstElementChild!.setAttribute('style', Object.entries(v).map(([k, x]) => `${k}:${x}`).join(';')); },
     page: () => composed(get, values),
   };

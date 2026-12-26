@@ -9,11 +9,11 @@ export const LAYERS: { name: string; pieces: Piece[] }[] = [
   { name: 'Background', pieces: [{ id: 'paper-relief', wide: [[0, 0], [0, 0]], tall: [[0, 0], [0, 0]], sheet: true }] },
   { name: 'Cards', pieces: [
     { id: 'tilt-card', wide: [[752, 220], [48, 48]], tall: [[222, 128, .7], [24, 24, .7]], solid: true },
-    { id: 'event-ticket', wide: [[48, 400], [576, 392]], tall: [[22, 416, .8], [22, 412, .8]], solid: true, white: true }] },
+    { id: 'event-ticket', wide: [[48, 418], [576, 392]], tall: [[22, 416, .8], [22, 412, .8]], solid: true, white: true }] },
   { name: 'Type', pieces: [{ id: 'weight-wave', wide: [[44, 48], [404, 70]], tall: [[20, 30], [22, 332]] }] },
   { name: 'Buttons', pieces: [
-    { id: 'magnetic-button', wide: [[520, 206], [382, 190]], tall: [[42, 128, .78], [272, 44, .78]] },
-    { id: 'number-stepper', wide: [[48, 262], [840, 268]], tall: [[30, 316, .8], [272, 236, .8]] }] },
+    { id: 'magnetic-button', wide: [[582, 404], [382, 190]], tall: [[42, 128, .78], [272, 44, .78]] },
+    { id: 'number-stepper', wide: [[48, 336], [840, 268]], tall: [[30, 316, .8], [272, 236, .8]] }] },
   { name: 'Motion', pieces: [{ id: 'endless-band', wide: [[0, 610], [0, 610]], tall: [[0, 572], [0, 572]] }] },
 ];
 export const NIGHT: Look = { palette: 'Key', dark: true, type: 'Anybody and Schibsted', corners: 'Square', motion: 'Normal' };

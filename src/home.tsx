@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ENTRIES } from './site';
 import { Copy, Link, Tile } from './ui';
+import { Looks, Shelf, Way } from './floors';
 import { symbol } from './mark';
 import { LAYERS } from './page';
 import { CHAPTERS, first, get, optionOf, scene, type Scene } from './scene';
@@ -25,12 +26,12 @@ export function Home() {
   return <main id="main" tabIndex={-1} class="home">
     <section class="track" ref={root} aria-label="A page, taken apart">
       <div class="stage" data-at="open">
-        <div class="word back" /><div class="view"><div class="stack" /></div><div class="word front" />
+        <div class="ground" aria-hidden="true" /><div class="word back" /><svg class="leaders open" aria-hidden="true">{LAYERS.map((l) => <path key={l.name} />)}</svg><div class="view"><div class="stack" /></div>
         <h1 class="sr">Parallex</h1>
-        <div class="say open"><p>Every interface is a stack.<br />Take this one apart.</p></div>
+        <div class="say open"><p>Every interface is a stack.<br />Take this one apart.</p><span>{ENTRIES.length} components in plain HTML, CSS and JavaScript. Copy one file and it runs.</span><Link to="/library/" class="button">Open the library</Link></div>
         <div class="pick open">
           <ul aria-label="Layers of this page">{LAYERS.map((l, n) => <li key={l.name}><button aria-pressed={hot === n} onPointerEnter={(e) => e.pointerType === 'mouse' && play.current?.lift(n)} onPointerLeave={() => play.current?.lift(null)} onFocus={() => { setHot(n); play.current?.lift(n); }} onBlur={() => play.current?.lift(null)} onClick={() => play.current?.lift(n)}>{l.name}</button></li>).reverse()}</ul>
-          <div class="take"><p><b>{now.name}</b><code>{now.category}/{now.id}.html</code></p><Copy text={() => page(now, DEFAULT_LOOK)} what="code" /></div>
+          <div class="take"><p><b>{now.name}</b><code>{now.id}.html</code></p><Copy text={() => page(now, DEFAULT_LOOK)} what="code" /></div>
         </div>
         {CHAPTERS.map((c, n) => { const o = optionOf(c.id, c.code[0]!), v = values[c.id]!; return <article key={c.id} class={`chapter${chapter === n ? ' on' : ''}`} inert={chapter !== n}>
           <h2 style={{ '--n': c.title.length }}>{c.title}</h2><p>{c.text}</p>
@@ -40,11 +41,10 @@ export function Home() {
         <div class={`end${landed ? ' on' : ''}`} inert={!landed}><p>Same five layers. A different page.</p><Copy text={() => play.current!.page()} what="this page" /><small>One file, no dependencies. The typefaces are named, not included.</small></div>
       </div>
     </section>
-    <section class="best"><h2>Start with<br />these three</h2><ul class="trio">{best.map((e, n) => <Tile key={e.id} entry={e} n={n} fixed />)}</ul></section>
-    <section class="way"><h2>Take it,<br />change it,<br />own it</h2>
-      <dl><div><dt>Take it</dt><dd>Every piece is one file of HTML, CSS and JavaScript. Copy it and it runs. There is nothing to install.</dd></div>
-        <div><dt>Change it</dt><dd>Move a control and watch the line of code it changes. What you copy is exactly what you see.</dd></div>
-        <div><dt>Hand it over</dt><dd>Each piece comes with a prompt for Claude Code, Codex, Gemini CLI, Antigravity and Cursor, so your tool can rebuild it in your project.</dd></div></dl></section>
+    <section class="best"><div class="head"><h2>Start with<br />these three</h2><p>Try them. They are the real components, not pictures, and each one is a single file.</p></div><ul class="trio">{best.map((e, n) => <Tile key={e.id} entry={e} n={n} fixed />)}</ul></section>
+    <Shelf />
+    <Way />
+    <Looks />
     <section class="door"><Link to="/library/"><span dangerouslySetInnerHTML={{ __html: symbol }} /><b>Open the library</b><i>{ENTRIES.length} components</i></Link></section>
   </main>;
 }

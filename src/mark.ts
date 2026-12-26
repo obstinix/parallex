@@ -28,7 +28,7 @@ function line(text: string, y: number, width?: number) {
 export function wordmark(rows: string[], only: (row: number, slat: number) => boolean = () => true) {
   const width = Math.max(...rows.map((r) => line(r, 0).w)), step = TALL + 13;
   const parts = rows.flatMap((r, n) => line(r, n * step, width).svg.filter((_, s) => only(n, s)));
-  return `<svg viewBox="0 0 ${width.toFixed(1)} ${rows.length * step - 13}" aria-hidden="true">${parts.join('')}</svg>`;
+  return `<svg viewBox="0 0 ${width.toFixed(1)} ${rows.length * step - 13}" ${rows.length < 2 ? 'preserveAspectRatio="none" ' : ''}aria-hidden="true">${parts.join('')}</svg>`;
 }
 /** The symbol: the X, its slats caught mid-move. Drawn on 32 units so every horizontal edge falls on a pixel at 16 and 32. */
 export const SYMBOL = [[[0, 10, 14, 4], [14, 24, 20, 10]], [[8, 24, 24, 8]], [[12, 22, 18, 8], [18, 28, 32, 22]]]

@@ -1,18 +1,19 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Entry } from 'virtual:index';
-import { BASE, ENTRIES, go, label, matches, useSaved } from './site';
+import { BASE, ENTRIES, go, label, matches, savedLook, useSaved } from './site';
 import { STAGES } from './stages';
-import { Poster } from './preview';
+import { load, Poster } from './preview';
+import { page } from './core';
 
 export function Link({ to, children, turn, ...rest }: { to: string; children: ComponentChildren; turn?: 'on' | 'back'; class?: string; 'aria-current'?: 'page' | undefined; 'aria-label'?: string }) {
   return <a href={BASE + to} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); go(to, turn); }} {...rest}>{children}</a>;
 }
 
-export function Copy({ text, what, plain }: { text: string | (() => string); what: string; plain?: boolean }) {
+export function Copy({ text, what, plain, name = '' }: { text: string | (() => string | Promise<string>); what: string; plain?: boolean; name?: string }) {
   const [state, setState] = useState(''), timer = useRef(0);
-  const copy = async () => { try { await navigator.clipboard.writeText(typeof text === 'string' ? text : text()); setState('Copied'); } catch { setState('Copying is blocked here. Select the text instead'); } clearTimeout(timer.current); timer.current = window.setTimeout(() => setState(''), 2200); };
-  return <button class={`button${plain ? ' plain' : ''}`} onClick={() => void copy()} aria-live="polite">{state || `Copy ${what}`}</button>;
+  const copy = async () => { try { await navigator.clipboard.writeText(typeof text === 'string' ? text : await text()); setState('Copied'); } catch { setState('Copying is blocked here. Select the text instead'); } clearTimeout(timer.current); timer.current = window.setTimeout(() => setState(''), 2200); };
+  return <button class={`button${plain ? ' plain' : ''} ${name}`.trim()} onClick={() => void copy()} aria-live="polite">{state || `Copy ${what}`}</button>;
 }
 
 export function Tabs({ names, at, set, name }: { names: readonly string[]; at: string; set: (n: string) => void; name: string }) {
@@ -29,7 +30,7 @@ export function Tile({ entry, n, fixed }: { entry: Entry; n: number; fixed?: boo
   const Name = fixed ? 'h3' : 'h2';
   const s = STAGES[entry.id];
   return <li class="tile" style={fixed ? undefined : { '--cols': s?.cols ?? 4, '--rows': s?.rows ?? 4 }}>
-    <Poster entry={entry} n={n} /><div class="caption"><Name><Link to={`/c/${entry.id}/`}>{entry.name}</Link></Name><span>{label(entry.category)}</span><Save entry={entry} /></div></li>;
+    <Poster entry={entry} n={n} /><Copy name="quick" text={async () => page(await load(entry), savedLook())} what="code" /><div class="caption"><Name><Link to={`/c/${entry.id}/`}>{entry.name}</Link></Name><span>{label(entry.category)}</span><Save entry={entry} /></div></li>;
 }
 
 /** Ctrl or Cmd and K, from anywhere. It appears at once: people who use it, use it often. */

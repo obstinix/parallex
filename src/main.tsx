@@ -3,7 +3,7 @@ import { render, type ComponentType } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import index, { faces, type Entry } from 'virtual:index';
 import { MOVED } from './moved';
-import { symbol } from './mark';
+import { symbol, wordmark } from './mark';
 import { BASE, here } from './site';
 import { setSound, sounding } from './sound';
 import { Finder, Link } from './ui';
@@ -28,6 +28,7 @@ function Lost({ path }: { path: string }) {
   return <main id="main" tabIndex={-1} class="nothing lost"><h1>There is no such page</h1><p>{near.length ? 'These come close:' : 'The address may be old or mistyped.'}</p>{near.length > 0 && <ul>{near.map(({ e }) => <li key={e.id}><Link to={`/c/${e.id}/`}>{e.name}</Link></li>)}</ul>}<p><Link to="/library/">See all components</Link></p></main>;
 }
 
+const sign = wordmark(['PARALLEX']).replace('preserveAspectRatio="none" ', '');
 function App() {
   const [path, setPath] = useState(here), [visit, setVisit] = useState(0), [, ready] = useState(0), [failed, setFailed] = useState(false), [sound, hear] = useState(sounding), first = useRef(true);
   useEffect(() => { const on = () => { setPath(here()); setVisit((v) => v + 1); }; addEventListener('popstate', on); return () => removeEventListener('popstate', on); }, []);
@@ -37,11 +38,16 @@ function App() {
   const Page = loaded[name];
   return <>
     <a class="skip" href="#main">Skip to content</a>
-    <header class={name}><Link to="/" class="brand" aria-label="Parallex, home"><span dangerouslySetInnerHTML={{ __html: symbol }} /></Link>
+    <header class={name ? `on-${name}` : ''}><Link to="/" class="brand" aria-label="Parallex, home"><span dangerouslySetInnerHTML={{ __html: symbol }} /></Link>
       <nav aria-label="Main"><Link to="/library/" aria-current={name === 'library' ? 'page' : undefined}>Library</Link><Link to="/studio/" aria-current={name === 'studio' ? 'page' : undefined}>Studio</Link><Link to="/docs/" aria-current={name === 'docs' ? 'page' : undefined}>Docs</Link><button class="find" onClick={() => dispatchEvent(new Event('find'))}><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" /><path d="m13 13 5.5 5.5" /></svg><span>Find</span><kbd>{/Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K'}</kbd></button><a class="source" href="https://github.com/obstinix/parallex">Source</a></nav></header>
     {!name ? <Lost path={path} />
       : Page ? <Page key={entry ? entry.id : `${name}${visit}`} entry={entry!} /> : <main id="main" tabIndex={-1} class="nothing" aria-busy={!failed}>{!failed && <p class="waiting" role="status"><span dangerouslySetInnerHTML={{ __html: symbol }} />Loading</p>}{failed && <p>This page did not load. <button class="link" onClick={() => location.reload()}>Try again</button></p>}</main>}
-    <footer><p>MIT licence. Use the components in anything, with or without credit.</p><p><button class="link" aria-pressed={sound} onClick={() => { setSound(!sound); hear(!sound); }}>Sound {sound ? 'on' : 'off'}</button> <a href="https://github.com/obstinix/parallex">Source</a> <span>Made by <a href="https://github.com/obstinix">obstinix</a></span></p></footer>
+    <footer><div class="cols"><p>Components with depth, in plain HTML, CSS and JavaScript.</p>
+      <div><h2>Pages</h2><ul><li><Link to="/library/">Library</Link></li><li><Link to="/studio/">Studio</Link></li><li><Link to="/docs/">Docs</Link></li></ul></div>
+      <div><h2>Look for</h2><ul><li><Link to="/library/?show=Signature">Signature pieces</Link></li><li><Link to="/library/?does=3D+or+shader">3D and shaders</Link></li><li><Link to="/library/?does=Can+be+dragged">Things to drag</Link></li><li><Link to="/library/?does=No+script">No script at all</Link></li></ul></div>
+      <div><h2>Project</h2><ul><li><a href="https://github.com/obstinix/parallex">Source</a></li><li><a href="https://github.com/obstinix/parallex/issues">Report a problem</a></li><li><a href="https://github.com/obstinix">Made by obstinix</a></li><li><button aria-pressed={sound} onClick={() => { setSound(!sound); hear(!sound); }}>Sound {sound ? 'on' : 'off'}</button></li></ul></div></div>
+      <p class="legal"><span>MIT licence. Use the components in anything, with or without credit.</span><span>No accounts, no tracking.</span></p>
+      <Link to="/" class="sign" aria-label="Parallex, back to the start"><span dangerouslySetInnerHTML={{ __html: sign }} /></Link></footer>
     <Finder />
   </>;
 }
