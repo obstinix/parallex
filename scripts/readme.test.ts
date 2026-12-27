@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { page, PALETTES, react, DEFAULT_LOOK, TOOL_NOTES, TYPES } from '../src/core.ts';
 import { addresses, HOME, leaf } from './forward.ts';
-import { gallery, groups } from './gallery.ts';
+import { gallery, groups, summary } from './gallery.ts';
 import { library } from './library.ts';
+import { measured } from './measure.ts';
 
-const text = readFileSync('README.md', 'utf8').replaceAll('\r\n', '\n'), says = (s: string) => assert.ok(text.includes(s), `README no longer true, expected: ${s}`);
+const read = (file: string) => readFileSync(file, 'utf8').replaceAll('\r\n', '\n'), text = read('README.md'), says = (s: string) => assert.ok(text.includes(s), `README no longer true, expected: ${s}`);
 
 test('the numbers in the README are the real ones', () => {
   const options = library.reduce((n, c) => n + c.options.length, 0), kb = library.map((c) => Buffer.byteLength(c.css + c.html + c.js) / 1000).sort((a, b) => a - b);
@@ -18,12 +20,26 @@ test('the numbers in the README are the real ones', () => {
   says(`| Size of one component | ${kb[0]!.toFixed(1)} to ${kb.at(-1)!.toFixed(1)} KB, half of them under ${(Math.ceil(kb[kb.length / 2]! * 10) / 10).toFixed(1)} KB`);
 });
 
-test('the gallery in the README is up to date', () => { assert.ok(text.includes(gallery()), 'run: node scripts/gallery.ts'); });
+test('the gallery and the measurements are up to date', () => {
+  assert.ok(text.includes(summary()) && read('docs/gallery.md') === gallery(), 'run: node scripts/gallery.ts');
+  assert.ok(text.includes(measured()), 'run: node scripts/measure.ts write');
+});
 
-test('every link and picture in the README exists', () => {
-  const targets = [...text.matchAll(/\]\(([^)\s]+)\)|(?:src|href)="([^"]+)"/g)].map((m) => m[1] ?? m[2]!), anchors = new Set([...text.matchAll(/^#{1,6} (.+)$/gm)].map((m) => `#${m[1]!.toLowerCase().replace(/[^\w\s-]/g, '').replaceAll(' ', '-')}`));
-  for (const t of targets) { if (t.startsWith('http')) continue; if (t.startsWith('#')) assert.ok(anchors.has(t), t); else assert.ok(existsSync(t), t); }
-  for (const f of readdirSync('assets/readme')) assert.ok(text.includes(`assets/readme/${f}`), `${f} is not used`);
+test('every link and picture in the documents exists, and no picture moves', () => {
+  const files = ['README.md', 'CONTRIBUTING.md', 'docs/gallery.md'];
+  const anchors = (body: string) => new Set([...[...body.matchAll(/^#{1,6} (.+)$/gm)].map((m) => m[1]!.toLowerCase().replace(/[^\w\s-]/g, '').replaceAll(' ', '-')), ...[...body.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]!)]);
+  for (const file of files) for (const m of read(file).matchAll(/\]\(([^)\s]+)\)|(?:src|href)="([^"]+)"/g)) {
+    const target = m[1] ?? m[2]!; if (target.startsWith('http')) continue;
+    const [path, anchor] = target.split('#') as [string, string?], to = path ? join(dirname(file), path) : file;
+    assert.ok(existsSync(to), `${file}: ${target}`); if (anchor) assert.ok(anchors(read(to)).has(anchor), `${file}: ${target}`);
+  }
+  for (const f of readdirSync('assets/readme')) { assert.ok(files.some((file) => read(file).includes(`assets/readme/${f}`)), `${f} is not used`); assert.ok(!readFileSync(`assets/readme/${f}`).includes('ANMF'), `${f} is a recording`); }
+});
+
+test('the tech stack names the versions in use', () => {
+  const { dependencies, devDependencies } = JSON.parse(read('package.json')), all = { ...dependencies, ...devDependencies };
+  for (const [name, id] of [['TypeScript', 'typescript'], ['Preact', 'preact'], ['Vite', 'vite'], ['Fontsource', '@fontsource-variable/anybody'], ['Playwright', '@playwright/test'], ['axe-core', 'axe-core'], ['React', 'react']] as const) assert.match(text, new RegExp(`\\| \\[${name}\\]\\([^)]+\\) \\| ${all[id].match(/\d+/)![0]} \\|`), name);
+  assert.equal(JSON.parse(read('package.json')).version, read('CITATION.cff').match(/^version: (.+)$/m)![1]);
 });
 
 test('the look, the files and the tools in the README are the real ones', () => {

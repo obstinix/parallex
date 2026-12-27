@@ -1,6 +1,6 @@
 /**
- * The gallery in the README. Text and pictures both come from the library.
- *   node scripts/gallery.ts            writes the text between the markers in README.md
+ * The list of groups in the README and the full gallery in docs/gallery.md. Text and pictures both come from the library.
+ *   node scripts/gallery.ts            writes both texts
  *   node scripts/gallery.ts pictures   also draws every contact sheet again
  */
 import { execFile } from 'node:child_process';
@@ -15,28 +15,41 @@ const order = Object.keys(STAGES), wall = [...library].sort((a, b) => order.inde
 const label = (g: string) => g === 'three-d' ? '3D' : (g[0]!.toUpperCase() + g.slice(1)).replaceAll('-', ' ');
 export const groups = [...new Set(library.map((c) => c.category))].sort((a, b) => label(a).localeCompare(label(b)));
 export const signature = wall.filter((c) => c.signature);
-const link = (c: (typeof library)[number]) => `[${c.name}](library/${c.category}/${c.id}.html)`;
+const link = (c: (typeof library)[number], up = '') => `[${c.name}](${up}library/${c.category}/${c.id}.html)`;
+const anchor = (g: string) => label(g).toLowerCase().replaceAll(' ', '-'), inGroup = (g: string) => wall.filter((c) => c.category === g);
 
-export const gallery = () => `${START}
-### The signature collection
+/** The short version, between the markers in the README. */
+export const summary = () => `${START}
+| Group | Pieces | For example |
+|---|---|---|
+${groups.map((g) => `| [${label(g)}](docs/gallery.md#${anchor(g)}) | ${inGroup(g).length} | ${inGroup(g).slice(0, 3).map((c) => link(c)).join(', ')} |`).join('\n')}
+${END}`;
 
-![The ${signature.length} signature pieces on one contact sheet](assets/readme/signature.webp)
+/** The whole of docs/gallery.md. */
+export const gallery = () => `# Gallery
+
+<!-- written by scripts/gallery.ts -->
+
+All ${library.length} components, by group. Every name leads to its source file. To see them move, open the [library](https://parallex-v3.vercel.app/library/). Back to the [README](../README.md).
+
+${[`[Signature collection](#signature-collection)`, ...groups.map((g) => `[${label(g)}](#${anchor(g)})`)].map((x) => `- ${x}`).join('\n')}
+
+## Signature collection
+
+![The ${signature.length} signature pieces on one contact sheet](../assets/readme/signature.webp)
 
 | Piece | What it does |
 |---|---|
-${signature.map((c) => `| ${link(c)} | ${c.purpose} |`).join('\n')}
+${signature.map((c) => `| ${link(c, '../')} | ${c.purpose} |`).join('\n')}
 
-### Every group
+${groups.map((g) => `## ${label(g)}
 
-${groups.map((g) => { const all = wall.filter((c) => c.category === g); return `<details>
-<summary><b>${label(g)}</b>, ${all.length}</summary>
+![${label(g)}](../assets/readme/${g}.webp)
 
-![${label(g)}](assets/readme/${g}.webp)
-
-${all.map(link).join(' | ')}
-
-</details>`; }).join('\n')}
-${END}`;
+| Piece | What it does |
+|---|---|
+${inGroup(g).map((c) => `| ${link(c, '../')} | ${c.purpose} |`).join('\n')}
+`).join('\n')}`;
 
 if (import.meta.url === pathToFileURL(process.argv[1]!).href) {
   if (process.argv[2] === 'pictures') {
@@ -44,5 +57,6 @@ if (import.meta.url === pathToFileURL(process.argv[1]!).href) {
     await Promise.all(Array.from({ length: 5 }, async () => { for (let j; (j = jobs.shift());) await promisify(execFile)(process.execPath, ['scripts/sheet.ts', `assets/readme/${j[0]}.webp`, ...j[1]]); }));
   }
   const text = readFileSync('README.md', 'utf8').replaceAll('\r\n', '\n'), a = text.indexOf(START), b = text.indexOf(END);
-  if (a >= 0 && b > a) writeFileSync('README.md', text.slice(0, a) + gallery() + text.slice(b + END.length));
+  if (a >= 0 && b > a) writeFileSync('README.md', text.slice(0, a) + summary() + text.slice(b + END.length));
+  writeFileSync('docs/gallery.md', gallery());
 }
