@@ -308,6 +308,7 @@ function createStage() {
         for (const event of gesture) {
           if (event.type === 'pointermove' && !few.has(event)) continue;
           send(event);
+          await null;
           clock.skip(32);
         }
         clock.skip(900);
@@ -322,6 +323,7 @@ function createStage() {
       for (const event of last) {
         while (clock.now() - began < event.at - start) await new Promise((resolve) => clock.real.frame(resolve));
         send(event);
+        await null;
       }
       replaying = false;
     },

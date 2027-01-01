@@ -1,0 +1,25 @@
+import type { Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+export const root = join(import.meta.dirname, '../..');
+
+type Registry = { items: { name: string }[] };
+
+export const ids = (JSON.parse(readFileSync(join(root, 'public/r/registry.json'), 'utf8')) as Registry).items.map((item) => item.name);
+
+export const forms = ['react', 'html'] as const;
+
+export function listen(page: Page) {
+  const faults: string[] = [];
+  page.on('pageerror', (error) => faults.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') faults.push(`${message.text()} ${message.location().url}`);
+  });
+  return faults;
+}
+
+export const overflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+export const settled = (page: Page) => page.waitForFunction(() => document.documentElement.dataset.ready !== undefined);

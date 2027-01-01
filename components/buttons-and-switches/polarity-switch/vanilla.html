@@ -14,6 +14,7 @@ body {
 }
 .polarity {
   --size: 96px;
+  --reach: 0;
   --filing: var(--foreground, #14171c);
   position: relative;
   display: inline-block;
@@ -101,6 +102,7 @@ function polaritySwitch(root) {
   let goal = on ? 1 : 0;
   let travel = goal;
   let speed = 0;
+  let extent = 0;
   let slivers = [];
   let palette = [];
   let held = null;
@@ -123,14 +125,17 @@ function polaritySwitch(root) {
   function lay() {
     if (!track.offsetWidth) return;
     const ratio = Math.min(devicePixelRatio, 2);
-    const width = track.offsetWidth + reach * 2;
-    const height = track.offsetHeight + reach * 2;
-    root.style.setProperty('--reach', String(reach));
-    canvas.width = reach ? width * ratio : 0;
-    canvas.height = reach ? height * ratio : 0;
+    const box = track.getBoundingClientRect();
+    const spare = Math.min(box.left, document.documentElement.clientWidth - box.right);
+    extent = Math.max(0, Math.min(reach, Math.floor(spare)));
+    const width = track.offsetWidth + extent * 2;
+    const height = track.offsetHeight + extent * 2;
+    root.style.setProperty('--reach', String(extent));
+    canvas.width = extent ? width * ratio : 0;
+    canvas.height = extent ? height * ratio : 0;
     pen.scale(ratio, ratio);
     slivers = [];
-    for (let y = spacing / 2; reach && y < height; y += spacing) {
+    for (let y = spacing / 2; extent && y < height; y += spacing) {
       for (let x = spacing / 2; x < width; x += spacing) {
         const sliver = {
           x: x + (Math.random() - 0.5) * spacing,
@@ -150,8 +155,8 @@ function polaritySwitch(root) {
   function distanceToTrack({ x, y }) {
     const half = track.offsetHeight / 2;
     const flat = track.offsetWidth / 2 - half;
-    const dx = Math.abs(x - reach - track.offsetWidth / 2);
-    const dy = y - reach - half;
+    const dx = Math.abs(x - extent - track.offsetWidth / 2);
+    const dy = y - extent - half;
     return Math.hypot(Math.max(dx - flat, 0), dy) - half;
   }
 
@@ -176,9 +181,9 @@ function polaritySwitch(root) {
 
   function drawFilings(seconds) {
     const half = track.offsetHeight / 2;
-    const north = reach + half + travel * (track.offsetWidth - half * 2);
-    const south = reach + half + (1 - travel) * (track.offsetWidth - half * 2);
-    const middle = reach + half;
+    const north = extent + half + travel * (track.offsetWidth - half * 2);
+    const south = extent + half + (1 - travel) * (track.offsetWidth - half * 2);
+    const middle = extent + half;
     let busy = false;
     pen.clearRect(0, 0, canvas.width, canvas.height);
     pen.lineCap = 'round';
@@ -204,7 +209,7 @@ function polaritySwitch(root) {
         sliver.heat = Math.max(sliver.heat * 0.21 ** seconds, Math.min(1, Math.abs(sliver.turn) * 0.05 * pull));
         busy ||= Math.abs(sliver.turn) > 0.02 || sliver.heat > 0.02;
       }
-      const edge = Math.min(1, Math.max(0, 1 - distanceToTrack(sliver) / reach));
+      const edge = Math.min(1, Math.max(0, 1 - distanceToTrack(sliver) / extent));
       const length = (1 + half * 0.15 * pull) * Math.sqrt(edge);
       const x = sliver.x - (fy / force) * sliver.aside;
       const y = sliver.y + (fx / force) * sliver.aside;
@@ -279,6 +284,7 @@ function polaritySwitch(root) {
     else if (event.key === 'ArrowLeft') flip(false);
   });
   root.addEventListener('transitionrun', repaint);
+  window.addEventListener('resize', lay);
   new ResizeObserver(lay).observe(track);
 }
 

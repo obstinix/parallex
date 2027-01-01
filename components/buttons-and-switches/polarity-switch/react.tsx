@@ -64,7 +64,7 @@ export function PolaritySwitch({
     <span
       ref={root}
       className="polarity"
-      style={{ '--size': typeof size === 'number' ? `${size}px` : size, '--reach': reach } as CSSProperties}
+      style={{ '--size': typeof size === 'number' ? `${size}px` : size } as CSSProperties}
     >
       <style href="polarity-switch" precedence="component">{css}</style>
       <canvas className="polarity-filings" aria-hidden="true" />
@@ -114,6 +114,7 @@ function createMotor(root: HTMLElement) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   let settings: Settings = { reach: 0, spacing: 7, stiffness: 320, damping: 25 };
+  let extent = 0;
   let slivers: Sliver[] = [];
   let palette: string[] = [];
   let goal = 0;
@@ -128,14 +129,18 @@ function createMotor(root: HTMLElement) {
   function lay() {
     if (!track.offsetWidth) return;
     const ratio = Math.min(devicePixelRatio, 2);
-    const { reach, spacing } = settings;
-    const width = track.offsetWidth + reach * 2;
-    const height = track.offsetHeight + reach * 2;
-    canvas.width = reach ? width * ratio : 0;
-    canvas.height = reach ? height * ratio : 0;
+    const { spacing } = settings;
+    const box = track.getBoundingClientRect();
+    const spare = Math.min(box.left, document.documentElement.clientWidth - box.right);
+    extent = Math.max(0, Math.min(settings.reach, Math.floor(spare)));
+    root.style.setProperty('--reach', String(extent));
+    const width = track.offsetWidth + extent * 2;
+    const height = track.offsetHeight + extent * 2;
+    canvas.width = extent ? width * ratio : 0;
+    canvas.height = extent ? height * ratio : 0;
     pen.scale(ratio, ratio);
     slivers = [];
-    for (let y = spacing / 2; reach && y < height; y += spacing) {
+    for (let y = spacing / 2; extent && y < height; y += spacing) {
       for (let x = spacing / 2; x < width; x += spacing) {
         const sliver = {
           x: x + (Math.random() - 0.5) * spacing,
@@ -156,8 +161,8 @@ function createMotor(root: HTMLElement) {
   function distanceToTrack({ x, y }: { x: number; y: number }) {
     const half = track.offsetHeight / 2;
     const flat = track.offsetWidth / 2 - half;
-    const dx = Math.abs(x - settings.reach - track.offsetWidth / 2);
-    const dy = y - settings.reach - half;
+    const dx = Math.abs(x - extent - track.offsetWidth / 2);
+    const dy = y - extent - half;
     return Math.hypot(Math.max(dx - flat, 0), dy) - half;
   }
 
@@ -182,9 +187,9 @@ function createMotor(root: HTMLElement) {
 
   function drawFilings(seconds: number) {
     const half = track.offsetHeight / 2;
-    const north = settings.reach + half + travel * (track.offsetWidth - half * 2);
-    const south = settings.reach + half + (1 - travel) * (track.offsetWidth - half * 2);
-    const middle = settings.reach + half;
+    const north = extent + half + travel * (track.offsetWidth - half * 2);
+    const south = extent + half + (1 - travel) * (track.offsetWidth - half * 2);
+    const middle = extent + half;
     let busy = false;
     pen.clearRect(0, 0, canvas.width, canvas.height);
     pen.lineCap = 'round';
@@ -210,7 +215,7 @@ function createMotor(root: HTMLElement) {
         sliver.heat = Math.max(sliver.heat * 0.21 ** seconds, Math.min(1, Math.abs(sliver.turn) * 0.05 * pull));
         busy ||= Math.abs(sliver.turn) > 0.02 || sliver.heat > 0.02;
       }
-      const edge = Math.min(1, Math.max(0, 1 - distanceToTrack(sliver) / settings.reach));
+      const edge = Math.min(1, Math.max(0, 1 - distanceToTrack(sliver) / extent));
       const length = (1 + half * 0.15 * pull) * Math.sqrt(edge);
       const x = sliver.x - (fy / force) * sliver.aside;
       const y = sliver.y + (fx / force) * sliver.aside;
@@ -247,6 +252,7 @@ function createMotor(root: HTMLElement) {
   };
   const resized = new ResizeObserver(lay);
   resized.observe(track);
+  window.addEventListener('resize', lay);
   root.addEventListener('transitionrun', repaint);
 
   return {
@@ -287,6 +293,7 @@ function createMotor(root: HTMLElement) {
     stop() {
       cancelAnimationFrame(frame);
       resized.disconnect();
+      window.removeEventListener('resize', lay);
       root.removeEventListener('transitionrun', repaint);
     },
   };
@@ -313,6 +320,7 @@ function readPalette(root: HTMLElement) {
 
 const css = `
 .polarity {
+  --reach: 0;
   --filing: var(--foreground, #14171c);
   position: relative;
   display: inline-block;

@@ -14,7 +14,8 @@ import { inTriangle, type Point } from './triangle.ts';
 
 const Menu = lazy(() => import('./menu.tsx').then((module) => ({ default: module.Menu })));
 const Search = lazy(() => import('./search.tsx').then((module) => ({ default: module.Search })));
-const Shelf = lazy(() => import('./shelf.tsx').then((module) => ({ default: module.Shelf })));
+const fetchShelf = () => import('./shelf.tsx').then((module) => ({ default: module.Shelf }));
+const Shelf = lazy(fetchShelf);
 
 const MARKER_SLIVERS = 96;
 const HOVER_WAIT = 120;
@@ -33,6 +34,7 @@ export function Bar() {
   const [moved, setMoved] = useState(false);
   const [section, setSection] = useState('');
   const [open, setOpen] = useState(false);
+  const [byKey, setByKey] = useState(false);
   const [searches, setSearches] = useState(0);
   const [menus, setMenus] = useState(0);
   const home = path === '/';
@@ -110,7 +112,8 @@ export function Bar() {
         return;
       }
       const box = shelf.current!.getBoundingClientRect();
-      if (inTriangle(point, left.current, { x: box.left, y: box.top }, { x: box.right, y: box.top })) {
+      const above = point.y >= box.top && point.y <= box.bottom;
+      if (above || inTriangle(point, left.current, { x: box.left, y: box.top }, { x: box.right, y: box.top })) {
         clearTimeout(timer.current);
         timer.current = undefined;
         return;
@@ -143,8 +146,8 @@ export function Bar() {
   const openByKey = (event: KeyboardEvent) => {
     if (event.key !== 'ArrowDown') return;
     event.preventDefault();
+    setByKey(true);
     setOpen(true);
-    requestAnimationFrame(() => shelf.current?.querySelector('a')?.focus());
   };
 
   const nameOf = (href: string, name: string) => ({
@@ -190,9 +193,11 @@ export function Bar() {
                   onPointerEnter={(event) => {
                     if (event.pointerType !== 'mouse') return;
                     left.current = { x: event.clientX, y: event.clientY };
+                    void fetchShelf();
                     clearTimeout(timer.current);
                     timer.current = setTimeout(() => {
                       timer.current = undefined;
+                      setByKey(false);
                       setOpen(true);
                     }, HOVER_WAIT);
                   }}
@@ -220,7 +225,7 @@ export function Bar() {
         </div>
       </header>
       <div ref={shelf} id="shelf" className={styles.shelf} data-open={open || undefined} inert={!open}>
-        <Suspense>{open ? <Shelf onLeave={() => setOpen(false)} /> : null}</Suspense>
+        <Suspense>{open ? <Shelf onLeave={() => setOpen(false)} takeFocus={byKey} /> : null}</Suspense>
       </div>
       <div ref={line} className={styles.line} data-shown={(away && section !== '') || undefined} aria-hidden="true">
         <span data-current>

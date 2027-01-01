@@ -151,6 +151,8 @@ export function Bench({ piece, usage }: { piece: Piece; usage: string }) {
   const resize = (next: number) => setWidth(next >= room() ? null : Math.max(NARROWEST, next));
   const chosen = (Object.keys(pixels) as Width[]).find((each) => pixels[each] === width) ?? null;
 
+  const share = width && slot.current ? Math.round((width / room()) * 100) : 100;
+
   const edgeKeys = (event: KeyboardEvent) => {
     const side = { ArrowRight: 16, ArrowLeft: -16 }[event.key];
     if (!side) return;
@@ -175,8 +177,8 @@ export function Bench({ piece, usage }: { piece: Piece; usage: string }) {
             role="separator"
             aria-label="Stage width"
             aria-orientation="vertical"
-            aria-valuemin={NARROWEST}
-            aria-valuenow={width ?? undefined}
+            aria-valuenow={share}
+            aria-valuetext={width ? `${Math.round(width)} pixels` : 'Full width'}
             tabIndex={docked ? -1 : 0}
             className={styles.edge}
             onKeyDown={edgeKeys}

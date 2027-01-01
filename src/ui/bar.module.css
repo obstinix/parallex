@@ -78,6 +78,7 @@
   position: fixed;
   inset: var(--bar) 0 auto;
   z-index: var(--layer-sheet);
+  min-height: calc(var(--shelf) + var(--s6) * 2);
   background: var(--plate);
   border-bottom: var(--hairline) solid var(--rule);
   clip-path: inset(0 0 100% 0);

@@ -71,6 +71,7 @@
   --target: 44px;
   --action: 48px;
   --bar: 76px;
+  --shelf: min(60svh, 28rem);
   --hairline: 1px;
   --focus-width: 2px;
   --focus-gap: 3px;

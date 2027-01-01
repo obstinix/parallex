@@ -7,7 +7,7 @@ type Pair<T> = { react: T; html: T };
 
 const RUNTIME = '<script src="/stage/runtime.js"></script>';
 const LOOK = '<link rel="stylesheet" href="/stage/stage.css">';
-const QUIET = '<meta name="robots" content="noindex">';
+const QUIET = '<meta name="robots" content="noindex">\n<link rel="icon" href="data:,">';
 
 const inScript = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
 

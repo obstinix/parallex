@@ -12,7 +12,7 @@
   display: grid;
   align-content: start;
   gap: var(--s4);
-  max-height: min(60svh, 28rem);
+  max-height: var(--shelf);
   overflow-y: auto;
 }
 
@@ -50,7 +50,7 @@
 }
 
 .stage {
-  height: min(60svh, 28rem);
+  height: var(--shelf);
   border-radius: var(--r-panel);
 }
 
