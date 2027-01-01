@@ -1,6 +1,12 @@
 node_modules/
-dist/
-public/fonts/
+.next/
+.generated/
+next-env.d.ts
+public/r/
+public/stage/
+public/components/
+public/llms.txt
 test-results/
 playwright-report/
 .vercel/
+*.tsbuildinfo

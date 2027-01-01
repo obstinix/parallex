@@ -1,37 +1,37 @@
 {
   "name": "parallex",
   "private": true,
-  "version": "2.0.0",
+  "version": "3.0.0-alpha.0",
   "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/pages.ts",
-    "preview": "vite preview",
-    "check": "node scripts/check.ts",
-    "test": "node --test scripts/*.test.ts && playwright test"
+    "compose": "node scripts/compose.ts",
+    "dev": "node scripts/compose.ts && next dev",
+    "build": "node scripts/compose.ts && next build",
+    "start": "next start",
+    "types": "tsc --noEmit",
+    "test:unit": "node --test \"tests/unit/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "test": "npm run test:unit && npm run test:e2e"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^6.0.0",
-    "@fontsource-variable/bricolage-grotesque": "^6.0.0",
-    "@fontsource-variable/figtree": "^6.0.0",
-    "@fontsource-variable/fraunces": "^6.0.0",
-    "@fontsource-variable/recursive": "^6.0.0",
-    "preact": "^11.3.0"
+    "@fontsource-variable/mona-sans": "^6.0.2",
+    "@fontsource-variable/sometype-mono": "^6.0.1",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@fontsource-variable/anybody": "^6.0.0",
-    "@fontsource-variable/martian-mono": "^6.0.0",
-    "@fontsource-variable/schibsted-grotesk": "^6.0.0",
-    "@google/design.md": "^0.5.0",
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "axe-core": "^4.14.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "typescript": "^7.1.2",
-    "vite": "^8.4.6"
+    "esbuild": "^0.28.2",
+    "shiki": "^4.8.3",
+    "typescript": "^7.1.2"
   }
 }
