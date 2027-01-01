@@ -126,7 +126,12 @@ function createStage() {
       const given = Number.parseFloat(style.borderTopLeftRadius) || 0;
       const radius = style.borderTopLeftRadius.endsWith('%') ? (given / 100) * box.width : given;
       pen.beginPath();
-      pen.roundRect(box.left - 3, box.top - 3, box.width + 6, box.height + 6, Math.min(radius + 3, box.width / 2 + 3, box.height / 2 + 3));
+      const left = Math.max(4, box.left - 3);
+      const top = Math.max(4, box.top - 3);
+      const width = Math.min(innerWidth - 4, box.right + 3) - left;
+      const height = Math.min(innerHeight - 4, box.bottom + 3) - top;
+      const cut = width < box.width || height < box.height;
+      pen.roundRect(left, top, width, height, cut ? 16 : Math.min(radius + 3, width / 2, height / 2));
       pen.stroke();
     }
   }

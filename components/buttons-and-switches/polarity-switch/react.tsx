@@ -141,6 +141,7 @@ function createMotor(root: HTMLElement) {
     canvas.width = extent ? width * ratio : 0;
     canvas.height = extent ? height * ratio : 0;
     pen.scale(ratio, ratio);
+    const arriving = slivers.length === 0;
     slivers = [];
     for (let y = spacing / 2; extent && y < height; y += spacing) {
       for (let x = spacing / 2; x < width; x += spacing) {
@@ -159,6 +160,7 @@ function createMotor(root: HTMLElement) {
       }
     }
     palette = readPalette(root);
+    drawFilings(0, !arriving || calm.matches);
     wake();
   }
 
@@ -189,7 +191,7 @@ function createMotor(root: HTMLElement) {
     root.style.setProperty('--travel', String(stop));
   }
 
-  function drawFilings(seconds: number) {
+  function drawFilings(seconds: number, settled = calm.matches) {
     const half = track.offsetHeight / 2;
     const north = extent + half + travel * (track.offsetWidth - half * 2);
     const south = extent + half + (1 - travel) * (track.offsetWidth - half * 2);
@@ -210,7 +212,7 @@ function createMotor(root: HTMLElement) {
       const aside = ((Math.round(stream / strand) - stream / strand) * strand * 0.84) / force;
       const away = Math.atan2(fy, fx) - sliver.angle;
       const off = Math.atan2(Math.sin(away), Math.cos(away));
-      if (calm.matches) {
+      if (settled) {
         sliver.angle += off;
         sliver.aside = aside;
       } else {

@@ -75,6 +75,20 @@ for (const form of forms) {
       await expect.poll(() => travel(page)).toBe(0);
     });
 
+    test('keeps its filings on screen while an option is dragged', async ({ page }) => {
+      await page.waitForTimeout(300);
+      const inked = await page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>('.polarity-filings')!;
+        const index = window.stage.values.indexOf(7);
+        return [8, 9, 10].map((spacing) => {
+          window.stage.change({ [index]: String(spacing) });
+          const { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+          return data.some((value, at) => at % 4 === 3 && value > 120);
+        });
+      });
+      expect(inked).toEqual([true, true, true]);
+    });
+
     test('stops asking for frames once it is at rest', async ({ page }) => {
       await page.getByRole('switch').click();
       await page.waitForTimeout(6500);
