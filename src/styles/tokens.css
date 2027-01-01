@@ -1,0 +1,127 @@
+:root {
+  color-scheme: light;
+
+  --plate: #dde1e5;
+  --sheet: #eef0f2;
+  --ink: #14171c;
+  --slate: #4c545e;
+  --rule: #b4bbc3;
+  --straw: #c9973a;
+  --bronze: #9a4f2b;
+  --plum: #6a2c63;
+  --peacock: #1d4e9e;
+  --pale: #5c8cc7;
+  --sheen: #7d8792;
+  --shade: rgb(20 23 28 / 0.16);
+
+  --foreground: var(--ink);
+  --card: var(--sheet);
+  --border: var(--rule);
+  --ring: var(--peacock);
+
+  --sans: var(--font-sans), system-ui, sans-serif;
+  --mono: var(--font-mono), ui-monospace, monospace;
+
+  --display-size: clamp(2.75rem, 6.1vw, 6rem);
+  --display-line: 0.94;
+  --display-track: -0.045em;
+  --display-weight: 620;
+  --display-width: 84%;
+  --title-size: clamp(2rem, 3.6vw, 3.5rem);
+  --title-line: 1;
+  --title-track: -0.035em;
+  --title-weight: 600;
+  --title-width: 86%;
+  --heading-size: 1.5rem;
+  --heading-line: 1.2;
+  --heading-track: -0.02em;
+  --heading-weight: 600;
+  --heading-width: 92%;
+  --lead-size: 1.25rem;
+  --lead-line: 1.45;
+  --lead-track: -0.01em;
+  --body-size: 1.0625rem;
+  --body-line: 1.55;
+  --body-weight: 450;
+  --small-size: 0.9375rem;
+  --small-line: 1.45;
+  --small-weight: 500;
+  --code-size: 0.875rem;
+  --code-line: 1.65;
+  --code-weight: 450;
+  --strong-weight: 620;
+  --measure: 66ch;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+  --s9: 96px;
+  --s10: 144px;
+  --s11: 208px;
+
+  --columns: 12;
+  --gutter: 24px;
+  --edge: 32px;
+  --content: 1520px;
+  --target: 44px;
+  --action: 48px;
+  --bar: 76px;
+  --hairline: 1px;
+  --focus-width: 2px;
+  --focus-gap: 3px;
+
+  --r-small: 6px;
+  --r-panel: 12px;
+  --r-stage: 20px;
+  --r-full: 999px;
+
+  --press: 90ms;
+  --quick: 140ms;
+  --small-change: 200ms;
+  --panel: 320ms;
+  --page: 640ms;
+  --heat-in: 90ms;
+  --heat-out: 1800ms;
+  --enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --leave: cubic-bezier(0.5, 0, 0.9, 0.4);
+
+  --popover-shadow: 0 16px 48px var(--shade);
+
+  --layer-field: -1;
+  --layer-bar: 20;
+  --layer-sheet: 30;
+  --layer-dialog: 40;
+}
+
+:root[data-ground='night'] {
+  color-scheme: dark;
+
+  --plate: #0f1216;
+  --sheet: #181c22;
+  --ink: #e6e9ec;
+  --slate: #98a1ac;
+  --rule: #343b44;
+  --straw: #e3b65c;
+  --bronze: #d07a4b;
+  --plum: #b36ba8;
+  --peacock: #7fa6ea;
+  --pale: #b8dbfa;
+  --sheen: #f6fbff;
+  --shade: rgb(0 0 0 / 0.5);
+}
+
+@media (width < 760px) {
+  :root {
+    --columns: 4;
+    --gutter: 16px;
+    --edge: 20px;
+    --bar: 64px;
+    --s10: 96px;
+    --s11: 144px;
+  }
+}
