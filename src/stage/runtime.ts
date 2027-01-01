@@ -1,0 +1,357 @@
+import { createClock } from './clock.ts';
+import type { StyleText } from './instrument.ts';
+
+export type Mount = { start: () => void | Promise<void>; refresh: () => void; stop: () => void };
+export type PartBox = { name: string; selector: string };
+export type Mark = { x: number; y: number; time: number };
+export type Given = {
+  values: string[];
+  names: Record<string, number>;
+  style: StyleText;
+  styleSelector: string;
+  parts: PartBox[];
+  traced: string;
+};
+type Recorded = { type: string; at: number; path: number[]; x: number; y: number; init: Record<string, unknown> };
+
+const GESTURE_GAP = 500;
+const KEPT_GESTURES = 9;
+const MARK_EVERY = 15;
+const POINTER = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click'] as const;
+const KEYS = ['keydown', 'keyup'] as const;
+
+function createStage() {
+  const values: (number | string)[] = [];
+  let given: Given | null = null;
+  let mount: Mount | null = null;
+  let parts: PartBox[] = [];
+  let traced = '';
+  let tracing = false;
+  let replaying = false;
+  let shownPart: string | null = null;
+  let marks: Mark[] = [];
+  let runs: Mark[][] = [];
+  let lastMove = -1e9;
+  let frames: number[] = [];
+  let gestures: Recorded[][] = [];
+  let lastInput = -1e9;
+  let down = false;
+  const ears = {
+    part: (_: string | null) => {},
+    marks: (_: Mark[]) => {},
+    state: () => {},
+  };
+
+  const clock = createClock((cost, now) => {
+    frames.push(cost);
+    if (frames.length > 180) frames.shift();
+    sample(now);
+  });
+
+  const watchers = new Set<{ run: () => void; stop: () => void }>();
+  const RealResizeObserver = window.ResizeObserver;
+  window.ResizeObserver = class extends RealResizeObserver {
+    constructor(run: ResizeObserverCallback) {
+      super(run);
+      watchers.add({ run: () => run([], this), stop: () => this.disconnect() });
+    }
+  };
+  const given$ = EventTarget.prototype.addEventListener;
+  const outside: [EventTarget, Parameters<EventTarget['addEventListener']>][] = [];
+  const settingUp = { on: false };
+  EventTarget.prototype.addEventListener = function (this: EventTarget, ...rest: Parameters<EventTarget['addEventListener']>) {
+    if (settingUp.on && (this === window || this === document)) outside.push([this, rest]);
+    return given$.apply(this ?? window, rest);
+  };
+  const capture = Element.prototype.setPointerCapture;
+  Element.prototype.setPointerCapture = function (id) {
+    if (!replaying) capture.call(this, id);
+  };
+
+  const layer = document.createElement('canvas');
+  const pen = layer.getContext('2d')!;
+  Object.assign(layer.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '2147483647' });
+  layer.setAttribute('aria-hidden', 'true');
+  layer.dataset.stageLayer = '';
+
+  const colour = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const inked = () => ['--straw', '--bronze', '--plum', '--peacock', '--pale'].map(colour);
+
+  function paint() {
+    const ratio = Math.min(devicePixelRatio, 2);
+    if (layer.width !== innerWidth * ratio || layer.height !== innerHeight * ratio) {
+      layer.width = innerWidth * ratio;
+      layer.height = innerHeight * ratio;
+    }
+    pen.setTransform(ratio, 0, 0, ratio, 0, 0);
+    pen.clearRect(0, 0, innerWidth, innerHeight);
+    if (tracing) for (const run of [...runs, marks]) paintRun(run);
+    if (shownPart) paintPart(shownPart);
+  }
+
+  function paintRun(run: Mark[]) {
+    if (run.length < 2) return;
+    const shades = inked();
+    let fastest = 1;
+    for (let i = 1; i < run.length; i++) fastest = Math.max(fastest, distance(run[i]!, run[i - 1]!));
+    pen.lineWidth = 1;
+    pen.strokeStyle = colour('--slate');
+    pen.beginPath();
+    for (const mark of run) pen.lineTo(mark.x, mark.y);
+    pen.stroke();
+    pen.lineWidth = 1.5;
+    pen.lineCap = 'round';
+    run.forEach((mark, index) => {
+      const before = run[Math.max(0, index - 1)]!;
+      const after = run[Math.min(run.length - 1, index + 1)]!;
+      const angle = Math.atan2(after.y - before.y, after.x - before.x) + Math.PI / 2;
+      const speed = distance(after, before) / 2 / fastest;
+      const reach = 9 + 15 * speed;
+      pen.strokeStyle = shades[Math.min(shades.length - 1, Math.floor(speed * shades.length))]!;
+      pen.beginPath();
+      pen.moveTo(mark.x - Math.cos(angle) * reach, mark.y - Math.sin(angle) * reach);
+      pen.lineTo(mark.x + Math.cos(angle) * reach, mark.y + Math.sin(angle) * reach);
+      pen.stroke();
+    });
+  }
+
+  function paintPart(name: string) {
+    const part = parts.find((each) => each.name === name);
+    if (!part) return;
+    pen.strokeStyle = colour('--peacock');
+    pen.lineWidth = 2;
+    for (const element of document.querySelectorAll(part.selector)) {
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      const given = Number.parseFloat(style.borderTopLeftRadius) || 0;
+      const radius = style.borderTopLeftRadius.endsWith('%') ? (given / 100) * box.width : given;
+      pen.beginPath();
+      pen.roundRect(box.left - 3, box.top - 3, box.width + 6, box.height + 6, Math.min(radius + 3, box.width / 2 + 3, box.height / 2 + 3));
+      pen.stroke();
+    }
+  }
+
+  const distance = (a: Mark, b: Mark) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  function sample(now: number) {
+    const element = traced ? document.querySelector(traced) : null;
+    if (element) {
+      const box = element.getBoundingClientRect();
+      const mark = { x: box.left + box.width / 2, y: box.top + box.height / 2, time: now };
+      const last = marks.at(-1);
+      if (last && now - last.time < MARK_EVERY) {
+        if (tracing || shownPart) paint();
+        return;
+      }
+      const moved = !last || distance(mark, last) > 0.12;
+      if (moved && now - lastMove > 260) {
+        if (marks.length > 2) runs = [];
+        marks = last ? [{ ...last, time: now - 16 }, mark] : [mark];
+      } else if (moved) marks.push(mark);
+      if (moved) {
+        lastMove = now;
+        ears.marks(marks);
+      }
+    }
+    if (tracing || shownPart) paint();
+  }
+
+  const pathOf = (element: Element) => {
+    const path: number[] = [];
+    for (let at = element; at.parentElement && at !== document.body; at = at.parentElement) {
+      path.unshift([...at.parentElement.children].indexOf(at));
+    }
+    return path;
+  };
+  const elementAt = (path: number[]) =>
+    path.reduce<Element>((element, index) => element.children[index] ?? element, document.body);
+  const origin = () => ({ x: innerWidth / 2, y: innerHeight / 2 });
+
+  function record(event: Event) {
+    if (!event.isTrusted || replaying || !(event.target instanceof Element)) return;
+    const now = clock.now();
+    if (event.type === 'pointermove' && !down) return;
+    if (event.type === 'pointerdown') down = true;
+    const fresh = event.type === 'pointerdown' || (event.type === 'keydown' && now - lastInput > GESTURE_GAP);
+    if (fresh || !gestures.length) gestures.push([]);
+    while (gestures.length > KEPT_GESTURES) gestures.shift();
+    if (event.type === 'pointerup' || event.type === 'pointercancel') down = false;
+    lastInput = now;
+    const middle = origin();
+    const mouse = event instanceof MouseEvent ? event : null;
+    const key = event instanceof KeyboardEvent ? event : null;
+    const pointer = event instanceof PointerEvent ? event : null;
+    gestures.at(-1)!.push({
+      type: event.type,
+      at: now,
+      path: pathOf(event.target),
+      x: mouse ? mouse.clientX - middle.x : 0,
+      y: mouse ? mouse.clientY - middle.y : 0,
+      init: {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        ...(mouse && { button: mouse.button, buttons: mouse.buttons, detail: mouse.detail }),
+        ...(pointer && { pointerId: pointer.pointerId, pointerType: pointer.pointerType, isPrimary: true }),
+        ...(key && { key: key.key, code: key.code }),
+      },
+    });
+    ears.state();
+  }
+
+  function send(event: Recorded) {
+    const middle = origin();
+    const init = { ...event.init, clientX: event.x + middle.x, clientY: event.y + middle.y };
+    const Kind = event.type.startsWith('key') ? KeyboardEvent : PointerEvent;
+    elementAt(event.path).dispatchEvent(new Kind(event.type, init));
+  }
+
+  for (const type of [...POINTER, ...KEYS]) given$.call(document, type, record as EventListener, true);
+
+  given$.call(document, 'pointermove', ((event: PointerEvent) => {
+    let best: { name: string; area: number } | null = null;
+    for (const part of parts) {
+      for (const element of document.querySelectorAll(part.selector)) {
+        const box = element.getBoundingClientRect();
+        const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+        const area = box.width * box.height;
+        if (inside && (!best || area < best.area)) best = { name: part.name, area };
+      }
+    }
+    ears.part(best?.name ?? null);
+  }) as EventListener);
+  given$.call(document.documentElement, 'pointerleave', () => ears.part(null));
+
+  function restyle() {
+    if (!given?.style.length) return;
+    const text = given.style.map((part) => (typeof part === 'number' ? String(values[part]) : part)).join('');
+    const sheet = document.querySelector(given.styleSelector);
+    if (sheet && sheet.textContent !== text) sheet.textContent = text;
+  }
+
+  async function begin() {
+    settingUp.on = true;
+    await mount?.start();
+    settingUp.on = false;
+    restyle();
+  }
+
+  async function reset() {
+    mount?.stop();
+    clock.clear();
+    for (const watcher of watchers) watcher.stop();
+    watchers.clear();
+    for (const [target, rest] of outside) target.removeEventListener(rest[0], rest[1], rest[2] as EventListenerOptions);
+    outside.length = 0;
+    marks = [];
+    runs = [];
+    lastMove = -1e9;
+    await begin();
+  }
+
+  return {
+    values,
+    ears,
+    clock,
+    prepare(next: Given) {
+      given = next;
+      parts = next.parts;
+      traced = next.traced;
+      next.values.forEach((value, index) => {
+        values[index] = value.startsWith('#') ? value : Number(value);
+      });
+      for (const [name, index] of Object.entries(next.names)) {
+        Object.defineProperty(window, name, { configurable: true, get: () => values[index] });
+      }
+    },
+    async run(next: Mount) {
+      mount = next;
+      document.documentElement.append(layer);
+      await begin();
+      document.documentElement.dataset.ready = '';
+      ears.state();
+    },
+    change(changed: Record<number, string>) {
+      for (const [index, value] of Object.entries(changed)) {
+        values[Number(index)] = value.startsWith('#') ? value : Number(value);
+      }
+      restyle();
+      marks = [];
+      runs = [];
+      mount?.refresh();
+      for (const watcher of [...watchers]) watcher.run();
+      window.dispatchEvent(new Event('resize'));
+      paint();
+    },
+    show(part: string | null) {
+      shownPart = part;
+      paint();
+    },
+    trace(on: boolean) {
+      tracing = on;
+      paint();
+    },
+    get canReplay() {
+      return gestures.length > 0;
+    },
+    async replay() {
+      const last = gestures.at(-1);
+      if (!last || replaying) return;
+      replaying = true;
+      const rate = clock.rate || 1;
+      clock.setRate(0);
+      await reset();
+      await new Promise((resolve) => clock.real.setTimeout(resolve, 0));
+      for (const gesture of gestures.slice(0, -1)) {
+        const moves = gesture.filter((event) => event.type === 'pointermove');
+        const few = new Set(moves.filter((_, index) => index % Math.ceil(moves.length / 6) === 0 || index === moves.length - 1));
+        for (const event of gesture) {
+          if (event.type === 'pointermove' && !few.has(event)) continue;
+          send(event);
+          clock.skip(32);
+        }
+        clock.skip(900);
+      }
+      frames = [];
+      marks = [];
+      runs = [];
+      lastMove = -1e9;
+      clock.setRate(rate);
+      const start = last[0]!.at;
+      const began = clock.now();
+      for (const event of last) {
+        while (clock.now() - began < event.at - start) await new Promise((resolve) => clock.real.frame(resolve));
+        send(event);
+      }
+      replaying = false;
+    },
+    reset,
+    get cost() {
+      if (frames.length < 8) return null;
+      const sorted = [...frames].sort((a, b) => a - b);
+      return {
+        mean: frames.reduce((sum, each) => sum + each, 0) / frames.length,
+        worst: sorted[Math.floor(sorted.length * 0.95)]!,
+        frames: frames.length,
+      };
+    },
+    ground(ground: string) {
+      document.documentElement.dataset.ground = ground;
+      paint();
+    },
+  };
+}
+
+export type Stage = ReturnType<typeof createStage>;
+
+declare global {
+  interface Window {
+    stage: Stage;
+    __v: (number | string)[];
+    live: (index: number) => void;
+  }
+}
+
+window.stage = createStage();
+window.__v = window.stage.values;
+window.live = () => {};

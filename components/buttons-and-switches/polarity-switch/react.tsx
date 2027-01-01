@@ -16,66 +16,7 @@ export type PolaritySwitchProps = {
 };
 
 type Settings = { reach: number; spacing: number; stiffness: number; damping: number };
-type Sliver = { x: number; y: number; angle: number; turn: number; heat: number; lag: number };
-
-const css = `
-.polarity {
-  --filing: var(--foreground, #14171c);
-  position: relative;
-  display: inline-block;
-  color: var(--filing);
-  transition: color 10ms;
-}
-.polarity-filings {
-  position: absolute;
-  inset: calc(var(--reach) * -1px);
-  width: calc(100% + var(--reach) * 2px);
-  height: calc(100% + var(--reach) * 2px);
-  pointer-events: none;
-}
-.polarity-track {
-  position: relative;
-  display: block;
-  height: var(--size);
-  aspect-ratio: 2.1;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: var(--card, #eef0f2);
-  box-shadow: inset 0 0 0 1px var(--border, #b4bbc3);
-  cursor: pointer;
-  touch-action: pan-y;
-}
-.polarity-track:focus-visible {
-  outline: 2px solid var(--ring, #1d4e9e);
-  outline-offset: 3px;
-}
-.polarity-track:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-.polarity-knob {
-  position: absolute;
-  inset-block: 5%;
-  left: 2.4%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--filing);
-}
-.polarity-sign,
-.polarity-sign::after {
-  position: absolute;
-  inset: 46.5% 30%;
-  border-radius: 99px;
-  background: var(--card, #eef0f2);
-}
-.polarity-sign::after {
-  content: '';
-  inset: 0;
-  rotate: 90deg;
-  scale: var(--travel, 0) 1;
-}
-`;
+type Sliver = { x: number; y: number; angle: number; turn: number; aside: number; heat: number; lag: number };
 
 export function PolaritySwitch({
   label,
@@ -85,7 +26,7 @@ export function PolaritySwitch({
   disabled = false,
   size = 96,
   reach = 120,
-  spacing = 9,
+  spacing = 7,
   stiffness = 320,
   damping = 25,
 }: PolaritySwitchProps) {
@@ -171,7 +112,7 @@ function createMotor(root: HTMLElement) {
   const pen = canvas.getContext('2d')!;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  let settings: Settings = { reach: 0, spacing: 9, stiffness: 320, damping: 25 };
+  let settings: Settings = { reach: 0, spacing: 7, stiffness: 320, damping: 25 };
   let slivers: Sliver[] = [];
   let palette: string[] = [];
   let goal = 0;
@@ -200,6 +141,7 @@ function createMotor(root: HTMLElement) {
           y: y + (Math.random() - 0.5) * spacing,
           angle: Math.random() * 6.28,
           turn: 0,
+          aside: 0,
           heat: 0,
           lag: 0.6 + Math.random() * 0.8,
         };
@@ -250,25 +192,33 @@ function createMotor(root: HTMLElement) {
       const b = (sliver.x - south) ** 2 + (sliver.y - middle) ** 2 + 30;
       const fx = ((sliver.x - north) / a - (sliver.x - south) / b) * half + 0.05;
       const fy = ((sliver.y - middle) / a - (sliver.y - middle) / b) * half;
-      const pull = 1 - Math.exp(-Math.hypot(fx, fy) * 1.9);
+      const force = Math.hypot(fx, fy);
+      const pull = 1 - Math.exp(-force * 1.9);
+      const stream = (Math.atan2(sliver.y - middle, sliver.x - north) - Math.atan2(sliver.y - middle, sliver.x - south)) * half;
+      const strand = (half * Math.PI) / 18 / 2 ** Math.max(0, Math.floor(Math.log2((half * 0.12) / (force * settings.spacing))));
+      const aside = ((Math.round(stream / strand) - stream / strand) * strand * 0.84) / force;
       const away = Math.atan2(fy, fx) - sliver.angle;
       const off = Math.atan2(Math.sin(away), Math.cos(away));
       if (calm.matches) {
         sliver.angle += off;
+        sliver.aside = aside;
       } else {
         sliver.turn += (off * (30 + 250 * pull) * sliver.lag - sliver.turn * 13) * seconds;
         sliver.angle += sliver.turn * seconds;
+        sliver.aside += (aside - sliver.aside) * Math.min(1, seconds * 11);
         sliver.heat = Math.max(sliver.heat * 0.21 ** seconds, Math.min(1, Math.abs(sliver.turn) * 0.05 * pull));
         busy ||= Math.abs(sliver.turn) > 0.02 || sliver.heat > 0.02;
       }
       const edge = Math.min(1, Math.max(0, 1 - distanceToTrack(sliver) / settings.reach));
-      const length = (1.2 + half * 0.15 * pull) * Math.sqrt(edge);
+      const length = (1 + half * 0.15 * pull) * Math.sqrt(edge);
+      const x = sliver.x - (fy / force) * sliver.aside;
+      const y = sliver.y + (fx / force) * sliver.aside;
       pen.globalAlpha = (0.2 + 0.78 * pull) * Math.min(1, edge * 2);
-      pen.lineWidth = 0.7 + 1.1 * pull;
+      pen.lineWidth = 0.6 + 1.3 * pull;
       pen.strokeStyle = palette[Math.round(sliver.heat * (palette.length - 1))]!;
       pen.beginPath();
-      pen.moveTo(sliver.x - Math.cos(sliver.angle) * length, sliver.y - Math.sin(sliver.angle) * length);
-      pen.lineTo(sliver.x + Math.cos(sliver.angle) * length, sliver.y + Math.sin(sliver.angle) * length);
+      pen.moveTo(x - Math.cos(sliver.angle) * length, y - Math.sin(sliver.angle) * length);
+      pen.lineTo(x + Math.cos(sliver.angle) * length, y + Math.sin(sliver.angle) * length);
       pen.stroke();
     }
     return busy;
@@ -359,3 +309,62 @@ function readPalette(root: HTMLElement) {
   const { data } = pen.getImageData(0, 0, 32, 1);
   return Array.from({ length: 32 }, (_, i) => `rgb(${data[i * 4]} ${data[i * 4 + 1]} ${data[i * 4 + 2]})`);
 }
+
+const css = `
+.polarity {
+  --filing: var(--foreground, #14171c);
+  position: relative;
+  display: inline-block;
+  color: var(--filing);
+  transition: color 10ms;
+}
+.polarity-filings {
+  position: absolute;
+  inset: calc(var(--reach) * -1px);
+  width: calc(100% + var(--reach) * 2px);
+  height: calc(100% + var(--reach) * 2px);
+  pointer-events: none;
+}
+.polarity-track {
+  position: relative;
+  display: block;
+  height: var(--size);
+  aspect-ratio: 2.1;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--card, #eef0f2);
+  box-shadow: inset 0 0 0 1px var(--border, #b4bbc3);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.polarity-track:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+.polarity-track:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.polarity-knob {
+  position: absolute;
+  inset-block: 5%;
+  left: 2.4%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--filing);
+}
+.polarity-sign,
+.polarity-sign::after {
+  position: absolute;
+  inset: 46.5% 30%;
+  border-radius: 99px;
+  background: var(--card, #eef0f2);
+}
+.polarity-sign::after {
+  content: '';
+  inset: 0;
+  rotate: 90deg;
+  scale: var(--travel, 0) 1;
+}
+`;

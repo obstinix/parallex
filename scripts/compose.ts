@@ -1,1 +1,100 @@
-process.stdout.write('');
+import { build, transform } from 'esbuild';
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import type { Meta } from '../components/meta.ts';
+import { readSource } from '../src/code/read.ts';
+import { site } from '../src/site.ts';
+import { registry, registryItem } from '../src/publish/registry.ts';
+import { componentPage, directory } from '../src/publish/plain.ts';
+import { stagePages } from '../src/stage/pages.ts';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const inRoot = (...path: string[]) => join(root, ...path);
+
+async function write(path: string, text: string) {
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, text);
+}
+
+async function find() {
+  const groups = (await readdir(inRoot('components'), { withFileTypes: true })).filter((entry) => entry.isDirectory());
+  const found: { folder: string; meta: Meta; react: string; html: string }[] = [];
+  for (const group of groups) {
+    for (const id of await readdir(inRoot('components', group.name))) {
+      const folder = `components/${group.name}/${id}`;
+      const files = await readdir(inRoot(folder));
+      if (!['meta.ts', 'react.tsx', 'vanilla.html'].every((file) => files.includes(file))) continue;
+      const { meta } = (await import(pathToFileURL(inRoot(folder, 'meta.ts')).href)) as { meta: Meta };
+      found.push({
+        folder,
+        meta,
+        react: await readFile(inRoot(folder, 'react.tsx'), 'utf8'),
+        html: await readFile(inRoot(folder, 'vanilla.html'), 'utf8'),
+      });
+    }
+  }
+  return found;
+}
+
+const zipped = (text: string) => gzipSync(text, { level: 9 }).length;
+
+async function sizes(react: string, html: string) {
+  const { code } = await transform(react, { loader: 'tsx', minify: true, jsx: 'automatic', target: 'es2022' });
+  return { react: zipped(code), html: zipped(html) };
+}
+
+const started = performance.now();
+const pieces = await find();
+for (const folder of ['.generated', 'public/stage', 'public/r', 'public/components']) {
+  await rm(inRoot(folder), { recursive: true, force: true });
+}
+
+const entries: string[] = [];
+const library: string[] = [];
+for (const { folder, meta, react, html } of pieces) {
+  const reading = { react: await readSource(react, 'tsx'), html: await readSource(html, 'html') };
+  const pages = stagePages(meta, { react, html }, { react: reading.react.values, html: reading.html.values });
+  await write(inRoot('.generated/stage', `${meta.id}.piece.tsx`), pages.piece);
+  await write(inRoot('.generated/stage', `${meta.id}.tsx`), pages.entry);
+  await write(inRoot('public/stage', meta.id, 'react.html'), pages.react);
+  await write(inRoot('public/stage', meta.id, 'html.html'), pages.html);
+  entries.push(inRoot('.generated/stage', `${meta.id}.tsx`));
+  await write(inRoot('public/r', `${meta.id}.json`), `${JSON.stringify(registryItem(meta, react), null, 2)}\n`);
+  await write(inRoot('public/components', `${meta.id}.md`), componentPage(meta, react, html));
+  await write(inRoot('public/components', `${meta.id}.html`), html);
+  library.push(
+    `  { meta: ${meta.id.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())}, folder: '${folder}', size: ${JSON.stringify(await sizes(react, html))} },`,
+  );
+}
+
+const metas = pieces.map((piece) => piece.meta);
+await write(inRoot('public/r/registry.json'), `${JSON.stringify(registry(metas), null, 2)}\n`);
+await write(inRoot('public/llms.txt'), directory(metas));
+await write(
+  inRoot('.generated/library.ts'),
+  `${pieces
+    .map(({ folder, meta }) => `import { meta as ${meta.id.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())} } from '../${folder}/meta.ts';`)
+    .join('\n')}\n\nexport const library = [\n${library.join('\n')}\n];\n`,
+);
+
+await copyFile(inRoot('src/stage/stage.css'), inRoot('public/stage/stage.css'));
+await copyFile(
+  inRoot('node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-standard-normal.woff2'),
+  inRoot('public/stage/sans.woff2'),
+);
+const shared = { bundle: true, minify: true, target: 'es2022', legalComments: 'none', logLevel: 'error' } as const;
+await Promise.all([
+  build({ ...shared, entryPoints: [inRoot('src/stage/runtime.ts')], outfile: inRoot('public/stage/runtime.js'), format: 'iife' }),
+  build({
+    ...shared,
+    entryPoints: entries,
+    outdir: inRoot('public/stage/pieces'),
+    format: 'esm',
+    splitting: true,
+    jsx: 'automatic',
+    define: { 'process.env.NODE_ENV': '"production"' },
+  }),
+]);
+process.stdout.write(`${pieces.length} composed for ${site.url} in ${Math.round(performance.now() - started)} ms\n`);
