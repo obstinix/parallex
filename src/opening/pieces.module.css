@@ -1,0 +1,16 @@
+.reading {
+  display: grid;
+  gap: var(--s1);
+}
+
+.reading strong {
+  font-size: var(--title-size);
+  font-weight: var(--title-weight);
+  font-stretch: var(--title-width);
+  line-height: var(--title-line);
+  letter-spacing: var(--title-track);
+}
+
+.reading span {
+  font-size: var(--lead-size);
+}

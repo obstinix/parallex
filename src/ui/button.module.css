@@ -1,0 +1,74 @@
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  min-height: var(--action);
+  padding-inline: var(--s5);
+  border-radius: var(--r-full);
+  font-size: var(--small-size);
+  font-weight: var(--strong-weight);
+  white-space: nowrap;
+  transition: scale var(--press);
+}
+
+.button::before,
+.button::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--focus-width) * -1);
+  padding: var(--focus-width);
+  border-radius: inherit;
+  mask:
+    linear-gradient(var(--ink) 0 0) content-box exclude,
+    linear-gradient(var(--ink) 0 0);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--heat-out) var(--enter);
+}
+
+.button::before {
+  background: radial-gradient(circle var(--s9) at var(--edge-x, 50%) var(--edge-y, 50%), var(--straw) 40%, transparent);
+}
+
+.button::after {
+  background: radial-gradient(circle var(--s8) at var(--edge-x, 50%) var(--edge-y, 50%), var(--bronze) 30%, transparent);
+  transition-duration: var(--page);
+}
+
+.button:hover::before {
+  opacity: 1;
+  transition-duration: var(--heat-in);
+}
+
+.button:hover::after {
+  opacity: 1;
+  transition: opacity var(--page) var(--quick);
+}
+
+.button:active {
+  scale: 0.98;
+}
+
+.button:disabled {
+  color: var(--slate);
+  cursor: not-allowed;
+}
+
+.button[aria-busy='true'] {
+  cursor: progress;
+}
+
+.primary {
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+.primary:disabled {
+  background: var(--rule);
+}
+
+.secondary {
+  background: var(--sheet);
+}

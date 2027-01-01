@@ -1,0 +1,66 @@
+.small,
+.wide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  flex: none;
+  min-width: var(--target);
+  min-height: var(--target);
+  border-radius: var(--r-small);
+  transition: color var(--quick), background-color var(--quick);
+}
+
+.small {
+  color: var(--slate);
+}
+
+.small:hover {
+  color: var(--ink);
+}
+
+.small:active .icons,
+.wide:active .icons {
+  scale: 0.9;
+}
+
+.wide {
+  padding-inline: var(--s4);
+  background: var(--sheet);
+  font-size: var(--small-size);
+  font-weight: var(--small-weight);
+}
+
+.icons {
+  display: grid;
+  transition: scale var(--press);
+}
+
+.icons svg {
+  grid-area: 1 / 1;
+  transition: clip-path var(--small-change) var(--enter);
+}
+
+.icons svg:first-child {
+  clip-path: inset(0 0 0 0);
+}
+
+.icons svg:last-child {
+  clip-path: inset(0 100% 0 0);
+}
+
+.small[data-state='done'] .icons svg:first-child,
+.wide[data-state='done'] .icons svg:first-child {
+  clip-path: inset(0 0 0 100%);
+}
+
+.small[data-state='done'] .icons svg:last-child,
+.wide[data-state='done'] .icons svg:last-child {
+  clip-path: inset(0 0 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icons svg {
+    transition: none;
+  }
+}

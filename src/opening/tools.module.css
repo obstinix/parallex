@@ -1,0 +1,33 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: var(--s4);
+  border-radius: var(--r-stage);
+  background: var(--sheet);
+}
+
+.card svg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: var(--s2) 0 var(--s4);
+}
+
+.cut {
+  color: var(--sheet);
+}
+
+.card figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s2);
+  font-size: var(--small-size);
+  font-weight: var(--small-weight);
+}
+
+.card figcaption span:last-child {
+  color: var(--slate);
+  white-space: nowrap;
+}
