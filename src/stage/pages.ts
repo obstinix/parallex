@@ -1,5 +1,5 @@
 import type { Meta } from '../../components/meta.ts';
-import type { Value } from '../code/read.ts';
+import type { Value } from '../code/values.ts';
 import { instrument, styleText } from './instrument.ts';
 import type { Given } from './runtime.ts';
 

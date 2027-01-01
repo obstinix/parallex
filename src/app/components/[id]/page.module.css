@@ -1,0 +1,139 @@
+.page {
+  max-width: calc(var(--content) + var(--edge) * 2);
+  margin-inline: auto;
+  padding: calc(var(--bar) + var(--s6)) var(--edge) var(--s10);
+}
+
+.head {
+  margin-bottom: var(--s6);
+}
+
+.head h1 {
+  font-size: var(--title-size);
+  font-weight: var(--title-weight);
+  font-stretch: var(--title-width);
+  line-height: var(--title-line);
+  letter-spacing: var(--title-track);
+}
+
+.head p {
+  max-width: 44ch;
+  margin-top: var(--s3);
+  color: var(--slate);
+  font-size: var(--lead-size);
+  line-height: var(--lead-line);
+  letter-spacing: var(--lead-track);
+  text-wrap: pretty;
+}
+
+.section {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: var(--s5) var(--gutter);
+  margin-top: var(--s10);
+  scroll-margin-top: var(--s8);
+}
+
+.section h2 {
+  grid-column: span 4;
+  font-size: var(--heading-size);
+  font-weight: var(--heading-weight);
+  font-stretch: var(--heading-width);
+  line-height: var(--heading-line);
+  letter-spacing: var(--heading-track);
+}
+
+.section > :not(h2) {
+  grid-column: span 8;
+  min-width: 0;
+}
+
+.prose {
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--small-size);
+  line-height: var(--small-line);
+  text-align: left;
+}
+
+.scroll th,
+.scroll td {
+  padding: var(--s3) var(--s5) var(--s3) 0;
+  border-bottom: var(--hairline) solid var(--rule);
+  vertical-align: baseline;
+}
+
+.scroll thead th {
+  padding-top: 0;
+  color: var(--slate);
+  font-weight: var(--small-weight);
+}
+
+.scroll tbody th code {
+  font-weight: 650;
+}
+
+.scroll td:nth-child(2) code,
+.scroll td:nth-child(3) code {
+  color: var(--slate);
+}
+
+.scroll td:last-child {
+  min-width: 18rem;
+}
+
+.keys {
+  margin-bottom: var(--s5);
+}
+
+.keys div,
+.costs div {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 5fr);
+  gap: var(--gutter);
+  padding-block: var(--s3);
+  border-bottom: var(--hairline) solid var(--rule);
+}
+
+.keys div:first-child,
+.costs div:first-child {
+  padding-top: 0;
+}
+
+.keys dt,
+.costs dt {
+  font-weight: var(--small-weight);
+}
+
+.keys dd,
+.costs dd {
+  margin: 0;
+  color: var(--slate);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (width < 1080px) {
+  .section h2,
+  .section > :not(h2) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width < 760px) {
+  .page {
+    padding-top: calc(var(--bar) + var(--s4));
+  }
+
+  .head {
+    margin-bottom: var(--s5);
+  }
+}

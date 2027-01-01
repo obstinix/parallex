@@ -1,22 +1,7 @@
 'use client';
 
-import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
-
-export type PolaritySwitchProps = {
-  label: string;
-  checked?: boolean;
-  defaultChecked?: boolean;
-  onCheckedChange?: (checked: boolean) => void;
-  disabled?: boolean;
-  size?: number | string;
-  reach?: number;
-  spacing?: number;
-  stiffness?: number;
-  damping?: number;
-};
-
-type Settings = { reach: number; spacing: number; stiffness: number; damping: number };
-type Sliver = { x: number; y: number; angle: number; turn: number; aside: number; heat: number; lag: number };
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 
 export function PolaritySwitch({
   label,
@@ -25,7 +10,7 @@ export function PolaritySwitch({
   onCheckedChange,
   disabled = false,
   size = 96,
-  reach = 120,
+  reach = 150,
   spacing = 7,
   stiffness = 320,
   damping = 25,
@@ -104,6 +89,22 @@ export function PolaritySwitch({
     </span>
   );
 }
+
+export type PolaritySwitchProps = {
+  label: string;
+  checked?: boolean;
+  defaultChecked?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+  disabled?: boolean;
+  size?: number | string;
+  reach?: number;
+  spacing?: number;
+  stiffness?: number;
+  damping?: number;
+};
+
+type Settings = { reach: number; spacing: number; stiffness: number; damping: number };
+type Sliver = { x: number; y: number; angle: number; turn: number; aside: number; heat: number; lag: number };
 
 function createMotor(root: HTMLElement) {
   const track = root.querySelector<HTMLElement>('.polarity-track')!;

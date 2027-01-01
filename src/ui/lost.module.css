@@ -1,0 +1,24 @@
+.lost {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--s7);
+  min-height: 100svh;
+  max-width: calc(var(--content) + var(--edge) * 2);
+  margin-inline: auto;
+  padding: var(--bar) var(--edge) var(--s6);
+}
+
+.lost h1 {
+  font-size: var(--display-size);
+  line-height: var(--display-line);
+  letter-spacing: var(--display-track);
+  font-weight: var(--display-weight);
+  font-stretch: var(--display-width);
+}
+
+.lost p {
+  margin-top: var(--s4);
+  color: var(--slate);
+}

@@ -1,0 +1,46 @@
+.install {
+  display: grid;
+  gap: var(--s7);
+  padding: var(--s5);
+}
+
+.install > * {
+  min-width: 0;
+}
+
+.install h3 {
+  font-size: var(--heading-size);
+  font-weight: var(--heading-weight);
+  font-stretch: var(--heading-width);
+  letter-spacing: var(--heading-track);
+  line-height: var(--heading-line);
+}
+
+.install p {
+  max-width: var(--measure);
+  margin-block: var(--s2) var(--s4);
+  color: var(--slate);
+}
+
+.command {
+  display: flex;
+  align-items: start;
+  gap: var(--s2);
+  margin-top: var(--s4);
+  padding: var(--s2) var(--s2) var(--s2) var(--s4);
+  border-radius: var(--r-panel);
+  background: var(--plate);
+}
+
+.command pre {
+  flex: 1;
+  min-width: 0;
+  padding-block: var(--s2);
+  overflow-x: auto;
+}
+
+@media (width < 760px) {
+  .install {
+    padding: var(--s4);
+  }
+}

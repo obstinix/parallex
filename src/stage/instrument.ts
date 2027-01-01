@@ -1,5 +1,4 @@
-import type { Language, Value } from '../code/read.ts';
-import { styleRange } from '../code/read.ts';
+import { type Language, styleRange, type Value } from '../code/values.ts';
 
 export type StyleText = (string | number)[];
 

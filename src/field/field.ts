@@ -22,6 +22,8 @@ const FRAME = 1000 / 60;
 const TEMPER = ['--ink', '--straw', '--bronze', '--plum', '--peacock', '--pale', '--sheen'];
 const MEASURED_FRAMES = 40;
 const SETTLING_FRAMES = 12;
+const FRESH = 900;
+const RESERVE = 96;
 
 export type Pole = { element: Element; x?: number; y?: number; strength: number };
 export type Magnet = { level: number; release(): void };
@@ -32,7 +34,7 @@ type MagnetState = {
   released: boolean;
   last: { x: number; y: number; strength: number }[];
 };
-type Form = { slivers: Int32Array; points: Float32Array };
+type Form = { slivers: Int32Array; points: Float32Array; reserved: boolean };
 
 export type Field = ReturnType<typeof createField>;
 
@@ -59,7 +61,7 @@ export function createField(canvas: HTMLCanvasElement) {
   let request = 0;
   let last = 0;
   let awakeUntil = 0;
-  let sheetSince = 0;
+  let sheetSince = -FRESH;
   let clearDirty = true;
   let cleared: HTMLElement[] = [];
   let trace = '';
@@ -127,13 +129,16 @@ export function createField(canvas: HTMLCanvasElement) {
 
   function place() {
     places = new Float32Array((seeds.home.length / 4) * 2);
+    const spread = scene.sheet || fresh();
     for (let i = 0; i < places.length / 2; i++) {
       places[i * 2] = seeds.home[i * 4]! * (width + 2 * MARGIN) - MARGIN;
-      places[i * 2 + 1] = scene.sheet
+      places[i * 2 + 1] = spread
         ? seeds.home[i * 4 + 1]! * (height + 2 * MARGIN) - MARGIN
         : height + 36 + seeds.home[i * 4 + 3]! * 180;
     }
   }
+
+  const fresh = () => mover !== null && performance.now() - sheetSince < FRESH;
 
   function fit() {
     width = root.clientWidth;
@@ -174,11 +179,12 @@ export function createField(canvas: HTMLCanvasElement) {
       mover = cpuMover(gl, seeds, width, height);
     }
     if (quit.signal.aborted || gl.isContextLost()) return;
+    sheetSince = -FRESH;
     readColours();
     shown.set(colours);
     for (const [key, form] of [...forms]) {
       forms.delete(key);
-      shape(key, form.points);
+      shape(key, form.points, form.reserved);
     }
     started = performance.now();
     intervals.length = 0;
@@ -347,13 +353,17 @@ export function createField(canvas: HTMLCanvasElement) {
     request = requestAnimationFrame(calm.matches ? settle : frame);
   }
 
-  function shape(key: string, points: Float32Array) {
+  function shape(key: string, points: Float32Array, reserved = false) {
     const size = points.length / 4;
     let form = forms.get(key);
     if (!form || form.slivers.length !== size) {
       dissolve(key);
-      const slivers = mover ? assignNearest(points, 4, places.subarray(0, count * 2), 2, (i) => !holder[i]) : new Int32Array(size).fill(-1);
-      form = { slivers, points };
+      const slivers = !mover
+        ? new Int32Array(size).fill(-1)
+        : reserved
+          ? Int32Array.from({ length: size }, (_, index) => index)
+          : assignNearest(points, 4, places.subarray(0, count * 2), 2, (sliver) => sliver >= RESERVE && !holder[sliver]);
+      form = { slivers, points, reserved };
       forms.set(key, form);
     }
     form.points = points;
@@ -394,6 +404,7 @@ export function createField(canvas: HTMLCanvasElement) {
     scene.sheet = on;
     sheetSince = performance.now();
     place();
+    if (!on) setTimeout(place, FRESH + 20);
     wake();
   }
 
@@ -492,12 +503,16 @@ export function createField(canvas: HTMLCanvasElement) {
     magnet,
     ring,
     setSheet,
+    raise: (on: boolean) => canvas.toggleAttribute('data-raised', on),
     open: (element: Element, value: number) => {
       setOpening(element, value);
       wake(900);
     },
     get calm() {
       return calm.matches;
+    },
+    get fresh() {
+      return fresh();
     },
     get working() {
       return mover !== null;

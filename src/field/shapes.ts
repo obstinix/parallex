@@ -47,6 +47,35 @@ export function drawnPoints(root: Element, drawing: Drawing, spacing: number, ho
   return pointsIn(mask, width, height, { left: box.left - ROOM, top: box.top - ROOM, cell: CELL, spacing, hold });
 }
 
+export function wordPoints(element: HTMLElement, spacing: number, hold: number, scroll = 0) {
+  const box = element.getBoundingClientRect();
+  const style = getComputedStyle(element);
+  const size = Number.parseFloat(style.fontSize);
+  const width = Math.ceil((box.width + ROOM * 2) / CELL);
+  const height = Math.ceil((box.height + ROOM * 2) / CELL);
+  const pen = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })!;
+  pen.scale(1 / CELL, 1 / CELL);
+  pen.font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
+  pen.letterSpacing = style.letterSpacing;
+  pen.fontStretch = 'semi-condensed';
+  pen.textBaseline = 'alphabetic';
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  const line = range.getBoundingClientRect();
+  const text = element.textContent ?? '';
+  const metrics = pen.measureText(text);
+  const ascent = metrics.fontBoundingBoxAscent;
+  const baseline = line.top - box.top + (line.height - ascent - metrics.fontBoundingBoxDescent) / 2 + ascent;
+  pen.translate(ROOM, ROOM + baseline);
+  pen.scale(line.width / metrics.width, 1);
+  pen.fillText(text, 0, 0);
+  const { data } = pen.getImageData(0, 0, width, height);
+  const mask = new Uint8Array(width * height);
+  for (let i = 0; i < mask.length; i++) mask[i] = data[i * 4 + 3]! > 110 ? 1 : 0;
+  const points = pointsIn(mask, width, height, { left: box.left - ROOM, top: box.top - ROOM + scroll, cell: CELL, spacing, hold });
+  return points;
+}
+
 function outlineOf(element: Element) {
   const box = element.getBoundingClientRect();
   const given = getComputedStyle(element).borderTopLeftRadius;

@@ -4,6 +4,7 @@ import { coverVertex, MAX_GROUNDS, MAX_POLES, MAX_RINGS, moveFragment } from './
 export const TEXTURE_WIDTH = 256;
 const MARGIN = 28;
 const SPACING = 11;
+const RISE = 0.62;
 
 export type Scene = {
   width: number;
@@ -217,7 +218,7 @@ function moveOne(body: Float32Array, spin: Float32Array, seeds: Seeds, scene: Sc
   let y = body[i + 1]!;
   let vx = body[i + 2]!;
   let vy = body[i + 3]!;
-  if (!held || aimPaged) y -= scene.scrollStep;
+  if (held ? aimPaged : scene.sheet) y -= scene.scrollStep;
 
   let ax = 0;
   let ay = 0;
@@ -284,18 +285,20 @@ function moveOne(body: Float32Array, spin: Float32Array, seeds: Seeds, scene: Sc
     ay += wy * scale;
   };
   if (held) {
+    ax = 0;
+    ay = 0;
     reach(aim[i]!, aim[i + 1]! - (aimPaged ? scene.scroll : 0), 0.026 + 0.024 * seed, 5);
   } else if (!scene.sheet) {
-    if (scene.since > seed * 0.26) {
+    if (scene.since > (1 - y / scene.height) * 0.1 + seed * 0.16) {
       ax *= 0.2;
-      ay = 1.5;
+      ay = 2.2 + 3 * other;
     }
   } else {
     reach(
       home[i]! * (scene.width + 2 * MARGIN) - MARGIN,
       home[i + 1]! * (scene.height + 2 * MARGIN) - MARGIN,
       0.016,
-      4.4,
+      3.2 + 5.2 * other * other,
     );
     const level = clamp(Math.floor(Math.log2(scene.strand / (magnitude * SPACING))), 0, 8);
     const gap = scene.strand * 2 ** -level;
@@ -306,7 +309,7 @@ function moveOne(body: Float32Array, spin: Float32Array, seeds: Seeds, scene: Sc
   }
 
   let pressed = 0;
-  if (!held) {
+  if (!held && (!scene.sheet || scene.since > RISE)) {
     let deepest = 0;
     let pushX = 0;
     let pushY = 0;

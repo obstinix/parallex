@@ -1,0 +1,23 @@
+.ground {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s3);
+  min-width: var(--target);
+  height: var(--target);
+  border-radius: var(--r-small);
+}
+
+.ground svg {
+  transition: rotate var(--panel) var(--enter);
+}
+
+.ground[aria-checked='true'] svg {
+  rotate: 180deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ground svg {
+    transition: none;
+  }
+}

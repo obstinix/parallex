@@ -1,0 +1,68 @@
+.frame {
+  position: relative;
+}
+
+.code {
+  padding: var(--s5) 0;
+  overflow-x: auto;
+  tab-size: 2;
+  color: var(--ink);
+}
+
+.code :global([data-line]) {
+  display: block;
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+  padding-inline: var(--s5);
+}
+
+.code :global([data-lit]) {
+  background: var(--plate);
+}
+
+.code :global([data-lit])::before {
+  content: '';
+  position: absolute;
+  inset: var(--s1) auto var(--s1) var(--s2);
+  width: var(--focus-width);
+  border-radius: var(--r-full);
+  background: var(--peacock);
+}
+
+.code :global([data-tone='keyword']),
+.code :global([data-tone='tag']) {
+  font-weight: 650;
+}
+
+.code :global([data-tone='string']),
+.code :global([data-tone='type']),
+.code :global([data-tone='quiet']),
+.code :global([data-tone='colour']) {
+  color: var(--slate);
+}
+
+.code :global([data-value]) {
+  position: relative;
+  border-radius: var(--s1);
+  color: var(--bronze);
+  cursor: ew-resize;
+  touch-action: none;
+  text-decoration: underline dotted var(--hairline);
+  text-underline-offset: var(--s1);
+}
+
+.code :global([data-value]):hover,
+.code :global([data-value]):focus-visible {
+  text-decoration-style: solid;
+}
+
+.code :global([data-changed]) {
+  font-weight: 700;
+}
+
+.code :global([data-colour]),
+.code :global([data-curve]) {
+  text-decoration: underline dotted var(--hairline);
+  text-underline-offset: var(--s1);
+}

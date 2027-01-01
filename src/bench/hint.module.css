@@ -1,0 +1,37 @@
+.hint {
+  position: absolute;
+  left: calc(var(--x) + var(--s7));
+  top: calc(var(--y) + var(--s3));
+  z-index: 1;
+  padding: var(--s3);
+  border-radius: var(--r-panel);
+  background: var(--plate);
+  box-shadow: var(--popover-shadow);
+  font-size: var(--small-size);
+  line-height: var(--small-line);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.hint p {
+  margin-top: var(--s2);
+  color: var(--slate);
+}
+
+.swatch {
+  display: block;
+  width: var(--s8);
+  height: var(--s7);
+  border-radius: var(--r-small);
+}
+
+.path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.goal {
+  stroke: var(--rule);
+  stroke-dasharray: 2 4;
+}

@@ -1,0 +1,73 @@
+.dials {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--s2) var(--gutter);
+}
+
+.dial {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  font-size: var(--small-size);
+  font-weight: var(--small-weight);
+}
+
+.dial output {
+  color: var(--slate);
+  font-variant-numeric: tabular-nums;
+}
+
+.dial input {
+  --track: 2px;
+  --thumb: 16px;
+  grid-column: 1 / -1;
+  width: 100%;
+  height: var(--target);
+  margin: calc(var(--s2) * -1) 0 0;
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+
+.dial input::-webkit-slider-runnable-track {
+  height: var(--track);
+  border-radius: var(--r-full);
+  background: linear-gradient(
+    to right,
+    var(--ink) calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--along)),
+    var(--rule) 0
+  );
+}
+
+.dial input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((var(--track) - var(--thumb)) / 2);
+  border-radius: 50%;
+  appearance: none;
+  background: var(--ink);
+  transition: scale var(--quick) var(--enter);
+}
+
+.dial input:active::-webkit-slider-thumb {
+  scale: 1.25;
+}
+
+.dial input::-moz-range-track {
+  height: var(--track);
+  border-radius: var(--r-full);
+  background: var(--rule);
+}
+
+.dial input::-moz-range-progress {
+  height: var(--track);
+  border-radius: var(--r-full);
+  background: var(--ink);
+}
+
+.dial input::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+}

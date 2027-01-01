@@ -1,0 +1,135 @@
+.prompts {
+  display: grid;
+  gap: var(--s6);
+  padding: var(--s5);
+}
+
+.prompts > * {
+  min-width: 0;
+}
+
+.choices {
+  display: grid;
+  gap: var(--s5);
+}
+
+.change {
+  display: grid;
+  gap: var(--s2);
+  max-width: 32rem;
+  font-size: var(--small-size);
+}
+
+.change label {
+  font-weight: var(--strong-weight);
+}
+
+.change input {
+  min-height: var(--action);
+  padding-inline: var(--s4);
+  border: var(--hairline) solid var(--slate);
+  border-radius: var(--r-small);
+  background: var(--plate);
+}
+
+.change input::placeholder {
+  color: var(--slate);
+  opacity: 1;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  min-height: var(--target);
+}
+
+.head h3 {
+  font-size: var(--small-size);
+  font-weight: var(--strong-weight);
+  overflow-wrap: anywhere;
+}
+
+.head + pre,
+.message {
+  margin-top: calc(var(--s5) * -1);
+}
+
+.taken pre {
+  margin: 0;
+  padding: var(--s4);
+  border-radius: var(--r-panel);
+  background: var(--plate);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.taken pre[data-long] {
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.message {
+  padding-block: var(--s4);
+  border-radius: var(--r-panel);
+  background: var(--plate);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.message span {
+  position: relative;
+  display: block;
+  padding-inline: var(--s4);
+}
+
+.message span[data-new]::before {
+  content: '';
+  position: absolute;
+  inset: var(--s1) auto var(--s1) var(--s1);
+  width: var(--focus-gap);
+  border-radius: var(--r-full);
+  background: var(--slate);
+  animation: cool var(--heat-out) var(--enter);
+}
+
+@keyframes cool {
+  from {
+    background: var(--peacock);
+    scale: 2 1;
+  }
+  35% {
+    background: var(--plum);
+  }
+  60% {
+    background: var(--bronze);
+  }
+  85% {
+    background: var(--straw);
+  }
+}
+
+.source {
+  margin-top: calc(var(--s4) * -1);
+  color: var(--slate);
+  font-size: var(--small-size);
+}
+
+.source a {
+  color: var(--peacock);
+  text-decoration: underline;
+  text-underline-offset: var(--s1);
+}
+
+@media (width < 760px) {
+  .prompts {
+    padding: var(--s4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message span[data-new]::before {
+    animation: none;
+  }
+}

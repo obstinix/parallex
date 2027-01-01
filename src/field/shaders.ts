@@ -38,6 +38,7 @@ uniform vec4 uRings[${MAX_RINGS}];
 
 const float MARGIN = 28.0;
 const float SPACING = 11.0;
+const float RISE = 0.62;
 
 vec2 turned(vec2 v) {
   return vec2(-v.y, v.x);
@@ -75,7 +76,7 @@ void main() {
   float seed = home.z;
   float other = home.w;
   bool held = aim.w > 0.5;
-  bool paged = !held || aim.w > 1.5;
+  bool paged = held ? aim.w > 1.5 : uSheet > 0.5;
   if (paged) p.y -= uScrollStep;
 
   vec2 pull = vec2(0.0);
@@ -128,14 +129,15 @@ void main() {
     vec2 goal = vec2(aim.x, aim.y - (aim.w > 1.5 ? uScroll : 0.0));
     vec2 way = (goal - p) * mix(0.026, 0.05, seed);
     float size = length(way);
-    pull += way * min(1.0, 5.0 / max(size, 0.001));
+    pull = way * min(1.0, 5.0 / max(size, 0.001));
   } else if (uSheet < 0.5) {
-    pull = uSince > seed * 0.26 ? vec2(pull.x * 0.2, 1.5) : pull;
+    float wait = (1.0 - p.y / uSize.y) * 0.1 + seed * 0.16;
+    pull = uSince > wait ? vec2(pull.x * 0.2, mix(2.2, 5.2, other)) : pull;
   } else {
     vec2 rest = home.xy * (uSize + 2.0 * MARGIN) - MARGIN;
     vec2 way = (rest - p) * 0.016;
     float size = length(way);
-    pull += way * min(1.0, 4.4 / max(size, 0.001));
+    pull += way * min(1.0, mix(3.2, 8.4, other * other) / max(size, 0.001));
 
     float level = clamp(floor(log2(uStrand / (max(magnitude, 0.0001) * SPACING))), 0.0, 8.0);
     float gap = uStrand * exp2(-level);
@@ -146,7 +148,7 @@ void main() {
   }
 
   float pressed = 0.0;
-  if (!held) {
+  if (!held && (uSheet < 0.5 || uSince > RISE)) {
     float deepest = 0.0;
     vec2 push = vec2(0.0);
     for (int i = 0; i < uGroundCount; i++) {

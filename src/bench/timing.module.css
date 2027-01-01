@@ -1,0 +1,18 @@
+.timing svg {
+  width: 100%;
+  height: calc(var(--s9) - var(--s2));
+  border-bottom: var(--hairline) solid var(--rule);
+}
+
+.timing line {
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.timing figcaption,
+.empty {
+  padding-block: var(--s2);
+  color: var(--slate);
+  font-size: var(--small-size);
+  line-height: var(--small-line);
+}

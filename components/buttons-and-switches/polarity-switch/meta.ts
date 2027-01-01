@@ -18,7 +18,7 @@ export const meta: Meta = {
     { name: 'onCheckedChange', type: '(checked: boolean) => void', does: 'Runs when the state changes, not while the knob is being dragged.' },
     { name: 'disabled', type: 'boolean', standard: 'false', does: 'Stops it and dims it.' },
     { name: 'size', type: 'number | string', standard: '96', does: 'Height of the track, in pixels or as any CSS length.' },
-    { name: 'reach', type: 'number', standard: '120', does: 'How far the filings extend past the track, in pixels. 0 leaves them out.' },
+    { name: 'reach', type: 'number', standard: '150', does: 'How far the filings extend past the track, in pixels. 0 leaves them out.' },
     { name: 'spacing', type: 'number', standard: '7', does: 'Distance between filings, in pixels. Smaller means more of them.' },
     { name: 'stiffness', type: 'number', standard: '320', does: 'How hard the spring pulls the knob to its end.' },
     { name: 'damping', type: 'number', standard: '25', does: 'How quickly the spring loses its energy.' },

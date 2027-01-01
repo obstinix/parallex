@@ -1,0 +1,25 @@
+.page {
+  padding-top: calc(var(--bar) + var(--s6));
+  padding-bottom: var(--s10);
+}
+
+.head {
+  max-width: calc(var(--content) + var(--edge) * 2);
+  margin-inline: auto;
+  padding-inline: var(--edge);
+}
+
+.head h1 {
+  font-size: var(--title-size);
+  font-weight: var(--title-weight);
+  font-stretch: var(--title-width);
+  line-height: var(--title-line);
+  letter-spacing: var(--title-track);
+}
+
+.head p {
+  margin-top: var(--s3);
+  color: var(--slate);
+  font-size: var(--lead-size);
+  line-height: var(--lead-line);
+}

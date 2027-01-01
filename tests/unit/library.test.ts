@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import type { Meta } from '../../components/meta.ts';
-import { type Language, readSource, valueAfter, writeValues } from '../../src/code/read.ts';
+import { readSource } from '../../src/code/read.ts';
+import { type Language, valueAfter, writeValues } from '../../src/code/values.ts';
 import { instrument, restore, styleText } from '../../src/stage/instrument.ts';
 
 const root = join(import.meta.dirname, '../..');

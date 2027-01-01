@@ -65,7 +65,7 @@ for (const { folder, meta, react, html } of pieces) {
   await write(inRoot('public/components', `${meta.id}.md`), componentPage(meta, react, html));
   await write(inRoot('public/components', `${meta.id}.html`), html);
   library.push(
-    `  { meta: ${meta.id.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())}, folder: '${folder}', size: ${JSON.stringify(await sizes(react, html))} },`,
+    `  { meta: ${meta.id.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())}, folder: '${folder.replace('components/', '')}', size: ${JSON.stringify(await sizes(react, html))} },`,
   );
 }
 
@@ -77,6 +77,18 @@ await write(
   `${pieces
     .map(({ folder, meta }) => `import { meta as ${meta.id.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())} } from '../${folder}/meta.ts';`)
     .join('\n')}\n\nexport const library = [\n${library.join('\n')}\n];\n`,
+);
+
+const entriesInIndex = pieces.map(({ meta }) => ({
+  id: meta.id,
+  name: meta.name,
+  group: meta.group,
+  sentence: meta.sentence,
+  words: [...meta.behaviours, ...meta.inputs, ...meta.parts.map((part) => part.name)],
+}));
+await write(
+  inRoot('.generated/index.ts'),
+  `import type { Entry } from '../src/library/search.ts';\n\nexport const index: Entry[] = ${JSON.stringify(entriesInIndex, null, 2)};\n`,
 );
 
 await copyFile(inRoot('src/stage/stage.css'), inRoot('public/stage/stage.css'));
