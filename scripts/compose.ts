@@ -92,6 +92,7 @@ await write(
 );
 
 await copyFile(inRoot('src/stage/stage.css'), inRoot('public/stage/stage.css'));
+await copyFile(inRoot('src/styles/tokens.css'), inRoot('public/stage/tokens.css'));
 await copyFile(
   inRoot('node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-standard-normal.woff2'),
   inRoot('public/stage/sans.woff2'),

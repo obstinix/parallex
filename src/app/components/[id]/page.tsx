@@ -86,26 +86,26 @@ export default async function ComponentPage({ params }: Given) {
       <section className={styles.section} data-section="Props">
         <h2>Props</h2>
         <div className={styles.scroll} tabIndex={0} role="region" aria-label="Props">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Prop</th>
-                <th scope="col">Type</th>
-                <th scope="col">Default</th>
-                <th scope="col">What it does</th>
+          <table role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Prop</th>
+                <th scope="col" role="columnheader">Type</th>
+                <th scope="col" role="columnheader">Default</th>
+                <th scope="col" role="columnheader">What it does</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {meta.props.map((prop) => (
-                <tr key={prop.name}>
-                  <th scope="row">
+                <tr key={prop.name} role="row">
+                  <th scope="row" role="rowheader">
                     <code>{prop.name}</code>
                   </th>
-                  <td>
+                  <td role="cell">
                     <code>{prop.type}</code>
                   </td>
-                  <td>{prop.standard ? <code>{prop.standard}</code> : null}</td>
-                  <td>{prop.does}</td>
+                  <td role="cell">{prop.standard ? <code>{prop.standard}</code> : null}</td>
+                  <td role="cell">{prop.does}</td>
                 </tr>
               ))}
             </tbody>

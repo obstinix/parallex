@@ -16,7 +16,7 @@
 .change {
   display: grid;
   gap: var(--s2);
-  max-width: 32rem;
+  max-width: var(--entry);
   font-size: var(--small-size);
 }
 
@@ -66,7 +66,7 @@
 }
 
 .taken pre[data-long] {
-  max-height: 14rem;
+  max-height: var(--peek);
   overflow-y: auto;
 }
 

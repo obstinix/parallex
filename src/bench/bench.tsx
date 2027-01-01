@@ -238,10 +238,10 @@ export function Bench({ piece, usage }: { piece: Piece; usage: string }) {
           {anyChange && shownForm ? (
             <button type="button" className={styles.reset} onClick={() => change({ react: {}, html: {} })}>
               <Icon name="replay" />
-              Reset values
+              <span>Reset values</span>
             </button>
           ) : null}
-          {shownForm ? <CopyButton wide text={() => copied(form)} label="Copy" /> : null}
+          {shownForm ? <CopyButton wide brief text={() => copied(form)} label="Copy" /> : null}
         </div>
         <div id="taken" role="tabpanel" aria-labelledby={`tab-${tab}`} className={styles.panel}>
           {shownForm ? (

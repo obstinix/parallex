@@ -7,35 +7,9 @@
 }
 
 :root {
-  color-scheme: light;
-  --plate: #dde1e5;
-  --sheet: #eef0f2;
-  --ink: #14171c;
-  --slate: #4c545e;
-  --straw: #c9973a;
-  --bronze: #9a4f2b;
-  --plum: #6a2c63;
-  --peacock: #1d4e9e;
-  --pale: #5c8cc7;
+  --font-sans: 'Mona Sans';
   --background: var(--sheet);
-  --foreground: var(--ink);
   --card: var(--plate);
-  --border: #b4bbc3;
-  --ring: var(--peacock);
-}
-
-:root[data-ground='night'] {
-  color-scheme: dark;
-  --plate: #0f1216;
-  --sheet: #181c22;
-  --ink: #e6e9ec;
-  --slate: #98a1ac;
-  --straw: #e3b65c;
-  --bronze: #d07a4b;
-  --plum: #b36ba8;
-  --peacock: #7fa6ea;
-  --pale: #b8dbfa;
-  --border: #343b44;
 }
 
 body {
@@ -46,6 +20,6 @@ body {
   overflow: hidden;
   background: var(--background);
   color: var(--foreground);
-  font: 450 17px / 1.55 'Mona Sans', system-ui, sans-serif;
+  font: var(--body-weight) var(--body-size) / var(--body-line) var(--sans);
   -webkit-font-smoothing: antialiased;
 }

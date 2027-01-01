@@ -1,5 +1,5 @@
 .search {
-  width: min(100vw - var(--edge) * 2, 1080px);
+  width: min(100vw - var(--edge) * 2, var(--dialog));
   max-width: none;
   max-height: none;
   margin: clamp(var(--s4), 9svh, var(--s9)) auto auto;
@@ -62,11 +62,11 @@
 .results {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  min-height: 25rem;
+  min-height: var(--results);
 }
 
 .results ul {
-  max-height: min(56svh, 30rem);
+  max-height: var(--results-most);
   padding: var(--s3);
   overflow-y: auto;
 }
@@ -112,7 +112,7 @@
 
 .stage {
   flex: 1;
-  min-height: 15rem;
+  min-height: var(--peek);
 }
 
 .side p {

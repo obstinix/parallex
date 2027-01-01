@@ -35,6 +35,10 @@
   .options {
     gap: 0;
   }
+
+  .option {
+    padding-inline: var(--s2);
+  }
 }
 
 .option input {

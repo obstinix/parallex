@@ -29,7 +29,7 @@ test('the page is quiet, fits every width and passes axe by day and night', asyn
   await ready(page);
   for (const width of [320, 390, 820, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    expect(await overflow(page), `${width} wide`).toBeLessThanOrEqual(0);
+    await expect.poll(() => overflow(page), { message: `${width} wide` }).toBeLessThanOrEqual(0);
   }
   for (const ground of ['day', 'night']) {
     await page.evaluate((to) => {

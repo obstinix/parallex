@@ -18,9 +18,9 @@ export async function copyText(text: string) {
   }
 }
 
-type Props = { text: string | (() => string); label: string; done?: string; wide?: boolean };
+type Props = { text: string | (() => string); label: string; done?: string; wide?: boolean; brief?: boolean };
 
-export function CopyButton({ text, label, done = 'Copied', wide = false }: Props) {
+export function CopyButton({ text, label, done = 'Copied', wide = false, brief = false }: Props) {
   const [state, setState] = useState<'rest' | 'done' | 'failed'>('rest');
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -34,12 +34,12 @@ export function CopyButton({ text, label, done = 'Copied', wide = false }: Props
   const said = state === 'done' ? done : state === 'failed' ? 'Select and copy by hand' : label;
 
   return (
-    <button type="button" className={wide ? styles.wide : styles.small} data-state={state} aria-label={wide ? undefined : label} onClick={copy}>
+    <button type="button" className={wide ? styles.wide : styles.small} data-state={state} aria-label={wide ? undefined : label} data-brief={brief || undefined} onClick={copy}>
       <span className={styles.icons}>
         <Icon name="copy" />
         <Icon name="done" />
       </span>
-      {wide ? <span>{said}</span> : null}
+      {wide ? <span className={styles.said}>{said}</span> : null}
       <span className="visually-hidden" role="status">{state === 'rest' ? '' : said}</span>
     </button>
   );

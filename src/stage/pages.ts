@@ -6,7 +6,7 @@ import type { Given } from './runtime.ts';
 type Pair<T> = { react: T; html: T };
 
 const RUNTIME = '<script src="/stage/runtime.js"></script>';
-const LOOK = '<link rel="stylesheet" href="/stage/stage.css">';
+const LOOK = ['tokens', 'stage'].map((sheet) => `<link rel="stylesheet" href="/stage/${sheet}.css">`).join('\n');
 const QUIET = '<meta name="robots" content="noindex">\n<link rel="icon" href="data:,">';
 
 const inScript = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');

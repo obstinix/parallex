@@ -59,6 +59,19 @@
   clip-path: inset(0 0 0 0);
 }
 
+@media (width < 760px) {
+  .wide[data-brief] {
+    padding-inline: 0;
+  }
+
+  .wide[data-brief] .said {
+    position: absolute;
+    width: var(--hairline);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .icons svg {
     transition: none;

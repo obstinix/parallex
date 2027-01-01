@@ -70,4 +70,14 @@
   .rate > span {
     display: none;
   }
+
+  .rate label {
+    padding-inline: 0;
+  }
+}
+
+@media (width < 360px) {
+  .transport {
+    flex-wrap: wrap;
+  }
 }

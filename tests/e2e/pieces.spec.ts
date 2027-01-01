@@ -16,7 +16,7 @@ for (const id of ids) {
       await settled(page);
       for (const width of [320, 390, 820, 1440]) {
         await page.setViewportSize({ width, height: 700 });
-        expect(await overflow(page), `${width} wide`).toBeLessThanOrEqual(0);
+        await expect.poll(() => overflow(page), { message: `${width} wide` }).toBeLessThanOrEqual(0);
       }
       expect(faults).toEqual([]);
     });

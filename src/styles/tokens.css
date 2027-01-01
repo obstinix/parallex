@@ -51,6 +51,7 @@
   --code-weight: 450;
   --strong-weight: 620;
   --measure: 66ch;
+  --measure-lead: 44ch;
 
   --s1: 4px;
   --s2: 8px;
@@ -72,6 +73,16 @@
   --action: 48px;
   --bar: 76px;
   --shelf: min(60svh, 28rem);
+  --stage: max(62svh, 400px);
+  --dock: min(44svh, 360px);
+  --dialog: 1080px;
+  --results: 25rem;
+  --results-most: min(56svh, 30rem);
+  --peek: 14rem;
+  --entry: 32rem;
+  --column: 11rem;
+  --column-wide: 18rem;
+  --thumb: 16px;
   --hairline: 1px;
   --focus-width: 2px;
   --focus-gap: 3px;
@@ -116,12 +127,19 @@
   --shade: rgb(0 0 0 / 0.5);
 }
 
+@media (width < 1080px) {
+  :root {
+    --dock: 232px;
+  }
+}
+
 @media (width < 760px) {
   :root {
     --columns: 4;
     --gutter: 16px;
     --edge: 20px;
     --bar: 64px;
+    --stage: max(56svh, 340px);
     --s10: 96px;
     --s11: 144px;
   }

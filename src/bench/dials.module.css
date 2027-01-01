@@ -1,6 +1,6 @@
 .dials {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column)), 1fr));
   gap: var(--s2) var(--gutter);
 }
 
@@ -17,8 +17,7 @@
 }
 
 .dial input {
-  --track: 2px;
-  --thumb: 16px;
+  --track: var(--focus-width);
   grid-column: 1 / -1;
   width: 100%;
   height: var(--target);

@@ -104,7 +104,9 @@ export type PolaritySwitchProps = {
 };
 
 type Settings = { reach: number; spacing: number; stiffness: number; damping: number };
-type Sliver = { x: number; y: number; angle: number; turn: number; aside: number; heat: number; lag: number };
+type Sliver = { x: number; y: number; edge: number; angle: number; turn: number; aside: number; heat: number; lag: number };
+
+const levels = 8;
 
 function createMotor(root: HTMLElement) {
   const track = root.querySelector<HTMLElement>('.polarity-track')!;
@@ -142,16 +144,18 @@ function createMotor(root: HTMLElement) {
     slivers = [];
     for (let y = spacing / 2; extent && y < height; y += spacing) {
       for (let x = spacing / 2; x < width; x += spacing) {
-        const sliver = {
-          x: x + (Math.random() - 0.5) * spacing,
-          y: y + (Math.random() - 0.5) * spacing,
+        const place = { x: x + (Math.random() - 0.5) * spacing, y: y + (Math.random() - 0.5) * spacing };
+        const away = distanceToTrack(place);
+        if (away < 3 || away > extent) continue;
+        slivers.push({
+          ...place,
+          edge: 1 - away / extent,
           angle: Math.random() * 6.28,
           turn: 0,
           aside: 0,
           heat: 0,
           lag: 0.6 + Math.random() * 0.8,
-        };
-        if (distanceToTrack(sliver) > 3) slivers.push(sliver);
+        });
       }
     }
     palette = readPalette(root);
@@ -190,6 +194,7 @@ function createMotor(root: HTMLElement) {
     const north = extent + half + travel * (track.offsetWidth - half * 2);
     const south = extent + half + (1 - travel) * (track.offsetWidth - half * 2);
     const middle = extent + half;
+    const paths: Path2D[] = [];
     let busy = false;
     pen.clearRect(0, 0, canvas.width, canvas.height);
     pen.lineCap = 'round';
@@ -215,18 +220,23 @@ function createMotor(root: HTMLElement) {
         sliver.heat = Math.max(sliver.heat * 0.21 ** seconds, Math.min(1, Math.abs(sliver.turn) * 0.05 * pull));
         busy ||= Math.abs(sliver.turn) > 0.02 || sliver.heat > 0.02;
       }
-      const edge = Math.min(1, Math.max(0, 1 - distanceToTrack(sliver) / extent));
-      const length = (1 + half * 0.15 * pull) * Math.sqrt(edge);
+      const length = (1 + half * 0.15 * pull) * Math.sqrt(sliver.edge);
       const x = sliver.x - (fy / force) * sliver.aside;
       const y = sliver.y + (fx / force) * sliver.aside;
-      pen.globalAlpha = (0.2 + 0.78 * pull) * Math.min(1, edge * 2);
-      pen.lineWidth = 0.6 + 1.3 * pull;
-      pen.strokeStyle = palette[Math.round(sliver.heat * (palette.length - 1))]!;
-      pen.beginPath();
-      pen.moveTo(x - Math.cos(sliver.angle) * length, y - Math.sin(sliver.angle) * length);
-      pen.lineTo(x + Math.cos(sliver.angle) * length, y + Math.sin(sliver.angle) * length);
-      pen.stroke();
+      const along = Math.cos(sliver.angle) * length;
+      const down = Math.sin(sliver.angle) * length;
+      const level = Math.round(pull * Math.min(1, sliver.edge * 2) * (levels - 1));
+      const path = (paths[Math.round(sliver.heat * (palette.length - 1)) * levels + level] ??= new Path2D());
+      path.moveTo(x - along, y - down);
+      path.lineTo(x + along, y + down);
     }
+    paths.forEach((path, index) => {
+      const strength = (index % levels) / (levels - 1);
+      pen.globalAlpha = 0.14 + 0.84 * strength;
+      pen.lineWidth = 0.6 + 1.3 * strength;
+      pen.strokeStyle = palette[Math.floor(index / levels)]!;
+      pen.stroke(path);
+    });
     return busy;
   }
 

@@ -17,7 +17,7 @@
 }
 
 .head p {
-  max-width: 44ch;
+  max-width: var(--measure-lead);
   margin-top: var(--s3);
   color: var(--slate);
   font-size: var(--lead-size);
@@ -88,7 +88,7 @@
 }
 
 .scroll td:last-child {
-  min-width: 18rem;
+  min-width: var(--column-wide);
 }
 
 .keys {
@@ -129,6 +129,41 @@
 }
 
 @media (width < 760px) {
+  .scroll thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .scroll table,
+  .scroll tbody {
+    display: block;
+  }
+
+  .scroll tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--s3);
+    padding-block: var(--s3);
+    border-bottom: var(--hairline) solid var(--rule);
+  }
+
+  .scroll tbody th,
+  .scroll tbody td {
+    padding: 0;
+    border: 0;
+  }
+
+  .scroll td:nth-child(3):not(:empty)::before {
+    content: '= ';
+    color: var(--slate);
+  }
+
+  .scroll td:last-child {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+
   .page {
     padding-top: calc(var(--bar) + var(--s4));
   }

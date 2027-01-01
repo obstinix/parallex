@@ -85,9 +85,9 @@ export function Bar() {
       const scope = away ? line.current : bar.current;
       const names = [...(scope?.querySelectorAll('[data-current] [data-name]') ?? [])];
       const box = names.map((name) => name.getBoundingClientRect()).find((each) => each.width > 0);
-      if (!box) return field.dissolve('marker');
-      const top = away ? 30 : (bar.current!.offsetHeight + 24) / 2 + 4;
-      field.shape('marker', barPoints({ left: box.left, top, width: box.width, height: 5 }, MARKER_SLIVERS, FIXED), true);
+      const top = box ? (away ? 30 : (bar.current!.offsetHeight + 24) / 2 + 4) : -16;
+      const spot = { left: box?.left ?? 20, top, width: box?.width ?? 60, height: 5 };
+      field.shape('marker', barPoints(spot, MARKER_SLIVERS, FIXED), true);
     };
     const settled = setTimeout(place, away ? 120 : 0);
     window.addEventListener('resize', place);

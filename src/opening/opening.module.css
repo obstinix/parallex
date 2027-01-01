@@ -167,7 +167,9 @@
   .choose {
     margin-left: calc(var(--s2) * -1);
   }
+}
 
+@media (width < 360px) {
   .choose ul {
     flex-wrap: wrap;
   }
