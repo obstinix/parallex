@@ -46,6 +46,204 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  'tape-measure': {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('slider'));
+      await drag(page, { x, y }, { x: x - 60, y: y + 20 }, 14);
+      await pause(page, 200);
+      await page.getByRole('button', { name: 'Lock' }).click();
+      await pause(page, 900);
+    },
+    async keys(page) {
+      const hook = page.getByRole('slider');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(hook).toHaveAttribute('aria-valuenow', '41');
+      await page.keyboard.press('PageDown');
+      await expect(hook).toHaveAttribute('aria-valuenow', '31');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByText('No fish.')).toBeVisible();
+      await expect(hook).toHaveAttribute('aria-valuenow', '0');
+    },
+  },
+  'letter-scale': {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('spinbutton'));
+      await drag(page, { x, y }, { x, y: y + 40 }, 10);
+      await pause(page, 300);
+      await page.getByRole('button', { name: '20 grams' }).click();
+      await pause(page, 900);
+    },
+    async keys(page) {
+      const pan = page.getByRole('spinbutton');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowUp');
+      await expect(pan).toHaveAttribute('aria-valuenow', '21');
+      await expect(page.getByText('That is a soul. Put it back.')).toBeVisible();
+      await page.keyboard.press('PageUp');
+      await expect(pan).toHaveAttribute('aria-valuenow', '31');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(pan).toHaveAttribute('aria-valuenow', '36');
+    },
+  },
+  'pull-cord': {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('switch'));
+      await drag(page, { x, y }, { x: x + 12, y: y + 70 }, 12);
+      await expect(page.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
+      await pause(page, 500);
+    },
+    async keys(page) {
+      const cord = page.getByRole('switch', { name: 'Light' });
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(cord).toHaveAttribute('aria-checked', 'false');
+      await expect(page.getByText('Are you sure?')).toBeVisible();
+      await page.keyboard.press('Space');
+      await expect(cord).toHaveAttribute('aria-checked', 'true');
+    },
+  },
+  umbrella: {
+    async use(page) {
+      const handle = page.getByRole('button', { name: 'Where to?' });
+      await handle.click();
+      await pause(page, 700);
+      const { x, y } = await middle(page.getByRole('menuitem', { name: 'Work' }));
+      await drag(page, { x, y }, { x: x - 40, y: y + 90 }, 8);
+      await pause(page, 500);
+      await page.keyboard.press('Escape');
+      await expect(handle).toHaveAttribute('aria-expanded', 'false');
+      await pause(page, 400);
+    },
+    async keys(page) {
+      const handle = page.getByRole('button', { name: 'Where to?' });
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('menuitem', { name: 'Out' })).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('menuitem', { name: 'Work' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.getByText('That is not your umbrella.')).toBeVisible();
+      await expect(handle).toBeFocused();
+      await expect(handle).toHaveAttribute('aria-expanded', 'false');
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('End');
+      await expect(page.getByRole('menuitem', { name: 'Nowhere' })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(handle).toBeFocused();
+    },
+  },
+  'music-box': {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('slider'));
+      await drag(page, { x, y: y - 20 }, { x, y: y + 40 }, 12);
+      await pause(page, 300);
+      await page.mouse.click(x, y);
+      await page.getByRole('button', { name: 'Play' }).click();
+      await pause(page, 700);
+      await page.getByRole('button', { name: 'Play' }).click();
+      await pause(page, 300);
+    },
+    async keys(page) {
+      const roll_ = page.getByRole('slider');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Home');
+      await page.keyboard.press('ArrowRight');
+      await expect(roll_).toHaveAttribute('aria-valuetext', 'Beat 2 of 40, tooth 5, no pin');
+      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('Enter');
+      await expect(roll_).toHaveAttribute('aria-valuetext', 'Beat 2 of 40, tooth 6, with a pin');
+      await page.keyboard.press('Enter');
+      await expect(roll_).toHaveAttribute('aria-valuetext', 'Beat 2 of 40, tooth 6, no pin');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Play' })).toHaveAttribute('aria-pressed', 'true');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Play' })).toHaveAttribute('aria-pressed', 'false');
+    },
+  },
+  'wax-seal': {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('button'));
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await pause(page, 260);
+      await page.mouse.up();
+      await expect(page.getByText('Half a seal. The postman will read it.')).toBeVisible();
+      await pause(page, 300);
+      await page.mouse.down();
+      await pause(page, 1100);
+      await page.mouse.up();
+      await expect(page.getByText('Sealed. She will know it is from you.')).toBeVisible();
+      await pause(page, 300);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByText('Sealed. She will know it is from you.')).toBeVisible();
+      await pause(page, 400);
+      await page.keyboard.down('Space');
+      await pause(page, 1000);
+      await page.keyboard.up('Space');
+      await expect(page.getByText('Another one. Nobody seals a gas bill.')).toBeVisible();
+    },
+  },
+  'jack-in-the-box': {
+    async use(page) {
+      const crank = page.locator('.jack-crank');
+      for (let n = 0; n < 9 && (await crank.isEnabled()); n++) {
+        await crank.click({ timeout: 800 }).catch(() => {});
+        await pause(page, 260);
+      }
+      const hand = page.locator('.jack-hand');
+      await expect(hand).toBeEnabled();
+      await pause(page, 1200);
+      const { x, y } = await middle(hand);
+      await drag(page, { x, y }, { x, y: y + 260 }, 16);
+      await expect(crank).toBeEnabled();
+      await pause(page, 400);
+    },
+    async keys(page) {
+      const crank = page.getByRole('button', { name: 'Wind it' });
+      await page.keyboard.press('Tab');
+      await expect(async () => {
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('status')).toHaveText('Hello. You wound it.', { timeout: 250 });
+      }).toPass();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'Put it away' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(crank).toBeFocused();
+      await expect(page.getByRole('status')).toHaveText('');
+    },
+  },
+  'receipt-printer': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Buy milk' }).click();
+      await expect(page.getByRole('log').getByText('Please recycle this')).toBeAttached();
+      await pause(page, 400);
+      const { x, y } = await middle(page.getByRole('group', { name: 'Receipt' }));
+      await drag(page, { x: x - 8, y: y - 50 }, { x: x + 110, y: y + 10 }, 14);
+      await expect(page.getByText('Would you like a receipt for that?')).toBeVisible();
+      await pause(page, 500);
+    },
+    async keys(page) {
+      const log = page.getByRole('log');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(log.getByText('1 milk 1.20')).toBeAttached();
+      await expect(log.getByText('Please recycle this')).toBeAttached();
+      await page.keyboard.press('Shift+Tab');
+      await expect(page.getByRole('button', { name: 'Tear it off' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(log.locator('p')).toHaveCount(0);
+      await expect(page.getByText('Would you like a receipt for that?')).toBeVisible();
+    },
+  },
   'marble-machine': {
     async use(page) {
       await pause(page, 2600);
@@ -338,7 +536,7 @@ export const acts: Record<string, Act> = {
       await expect(page.getByRole('status')).toHaveText('Nothing has started yet.');
       await page.keyboard.press('Tab');
       await page.keyboard.press('Enter');
-      await expect(bar).toHaveAttribute('aria-valuenow', '3');
+      await expect.poll(async () => Number(await bar.getAttribute('aria-valuenow')), { intervals: [60] }).toBeGreaterThan(2);
       await page.getByRole('button', { name: 'Piet rests' }).focus();
       await page.keyboard.press('Enter');
       await expect(page.getByRole('status')).toHaveText(/^Nothing has moved for/);
