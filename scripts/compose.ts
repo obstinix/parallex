@@ -13,6 +13,7 @@ import { stagePages } from '../src/stage/pages.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const inRoot = (...path: string[]) => join(root, ...path);
+const readText = async (...path: string[]) => (await readFile(inRoot(...path), 'utf8')).replaceAll('\r\n', '\n');
 
 async function write(path: string, text: string) {
   await mkdir(dirname(path), { recursive: true });
@@ -31,9 +32,9 @@ async function find() {
       found.push({
         folder,
         meta,
-        react: await readFile(inRoot(folder, 'react.tsx'), 'utf8'),
-        html: await readFile(inRoot(folder, 'vanilla.html'), 'utf8'),
-        ...(files.includes('demo.tsx') && { demo: await readFile(inRoot(folder, 'demo.tsx'), 'utf8') }),
+        react: await readText(folder, 'react.tsx'),
+        html: await readText(folder, 'vanilla.html'),
+        ...(files.includes('demo.tsx') && { demo: await readText(folder, 'demo.tsx') }),
       });
     }
   }
