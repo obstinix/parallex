@@ -5,6 +5,7 @@ const css = `
 .bear { position: relative; width: min(520px, 92vw); }
 .bear svg { display: block; width: 100%; height: auto; }
 .bear-belly { position: absolute; left: 21.5%; top: 58%; width: 57%; mask: linear-gradient(transparent, #000 30% 72%, transparent), linear-gradient(to right, transparent, #000 9% 91%, transparent); mask-composite: intersect; }
+.bear-belly .seam { height: auto; aspect-ratio: 1.74; }
 .bear-inside { position: absolute; inset: 15% 2%; }
 .bear-inside svg { width: 100%; height: 100%; }
 .bear-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px; min-height: 52px; margin-top: 10px; font-size: 18px; }

@@ -144,3 +144,14 @@ test('old addresses lead to the same piece, or to its group', async ({ request }
     expect(answer.headers().location).toBe(to);
   }
 });
+
+test('a still has the size of the piece it stands for', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route('**/stage/**', (route) => route.abort());
+  await page.goto('/components/');
+  const still = page.locator('img[src*="/stills/sphere.wide"]:visible');
+  await still.scrollIntoViewIfNeeded();
+  await expect.poll(() => still.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  const [natural, shown] = await still.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.width]);
+  expect(Math.abs(natural! - shown!)).toBeLessThan(24);
+});

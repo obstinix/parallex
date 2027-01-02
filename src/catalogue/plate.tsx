@@ -104,7 +104,8 @@ export function Plate({ entry, live, loose, eager }: Props) {
         {(['day', 'night'] as const).map((ground) => (
           <picture key={ground} data-only={ground}>
             <source media={PHONE} srcSet={`/stills/${id}.phone.${ground}.webp 1.5x`} />
-            <img src={`/stills/${id}.wide.${ground}.webp`} srcSet={`/stills/${id}.wide.${ground}.webp 1.5x`} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+            <source srcSet={`/stills/${id}.wide.${ground}.webp 1.5x`} />
+            <img src={`/stills/${id}.wide.${ground}.webp`} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
           </picture>
         ))}
         {live ? <Running id={id} name={name} /> : null}

@@ -110,8 +110,9 @@ function createSeam(root: HTMLElement, read: () => Settings, start: number) {
     const s = x / width;
     const lens = Math.sin(Math.PI * Math.min(1, Math.max(0, s))) ** 0.62;
     const ahead = front >= 1 ? 0 : smooth((s - front * 1.02 + 0.03) / 0.24);
+    const room = Math.min(gap, height * 0.46);
     const tremble = Math.sin(s * 19 - time * 21) * shiver * ahead * 5;
-    return Math.max(0, gap * lens * ahead + tremble) / 2;
+    return Math.max(0, room * lens * ahead + tremble) / 2;
   }
 
   const sway = (x: number) => Math.sin((x / width) * 5.2 + 0.6) * height * 0.028;

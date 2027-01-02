@@ -110,6 +110,13 @@ export const arrangement: Record<string, Arrangement> = {
   'like-with-matter': { wide: [1, 5, 'high'], medium: [7, 6, 'mid'], phone: 'mid', moment: 0.42 },
   'copy-with-proof': { wide: [6, 7, 'high'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.4 },
   'tearing-cloth': { wide: [1, 12, 'full'], medium: [1, 12, 'high'], phone: 'high', moment: 0.62 },
+  zip: { wide: [1, 5, 'high'], medium: [1, 6, 'high'], phone: 'high', moment: 0.52 },
+  'iron-on-patch': { wide: [6, 7, 'high'], medium: [7, 6, 'high'], phone: 'high', moment: 0.45 },
+  'pulled-thread': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.12 },
+  pocket: { wide: [1, 7, 'full'], medium: [1, 6, 'full'], phone: 'high', moment: 0.42 },
+  'buttoned-flap': { wide: [8, 5, 'full'], medium: [7, 6, 'full'], phone: 'full', moment: 0.33 },
+  'running-stitch': { wide: [1, 6, 'high'], medium: [1, 6, 'high'], phone: 'high', moment: 0.3 },
+  'embroidered-word': { wide: [7, 6, 'high'], medium: [7, 6, 'high'], phone: 'high', moment: 0.5 },
 };
 
 export const groupOrder = [

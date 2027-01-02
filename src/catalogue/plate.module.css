@@ -34,7 +34,7 @@
 }
 
 .show img {
-  object-fit: none;
+  object-fit: scale-down;
 }
 
 .show[data-boxed] img {

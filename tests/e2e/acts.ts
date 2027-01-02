@@ -46,6 +46,134 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  'iron-on-patch': {
+    async use(page) {
+      const patch = page.getByRole('button', { name: 'Patch: do not iron' });
+      await pause(page, 400);
+      const { x, y } = await middle(patch);
+      await page.mouse.move(x - 30, y + 10);
+      await page.mouse.down();
+      await expect(patch).toHaveAttribute('aria-pressed', 'true', { timeout: 15000 });
+      await page.mouse.up();
+      await page.mouse.move(x - 150, y - 120, { steps: 10 });
+      await page.mouse.move(x + 130, y + 120, { steps: 26 });
+      await pause(page, 300);
+      const box = (await patch.boundingBox())!;
+      await page.mouse.move(box.x + box.width * 0.93, box.y + box.height * 0.84);
+      await page.mouse.down();
+      await page.mouse.move(x - 10, y - 20, { steps: 40 });
+      await pause(page, 260);
+      await page.mouse.move(x - 120, y - 110, { steps: 30 });
+      await pause(page, 200);
+      await page.mouse.up();
+      await pause(page, 1500);
+    },
+    async keys(page) {
+      const patch = page.getByRole('button', { name: 'Patch: do not iron' });
+      await page.keyboard.press('Tab');
+      const before = (await patch.boundingBox())!;
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(async () => (await patch.boundingBox())!.x).toBeGreaterThan(before.x + 8);
+      await page.keyboard.press('Enter');
+      await expect(patch).toHaveAttribute('aria-pressed', 'true', { timeout: 15000 });
+      await page.keyboard.press('Enter');
+      await expect(patch).toHaveAttribute('aria-pressed', 'false');
+    },
+  },
+  pocket: {
+    async use(page) {
+      const box = (await page.locator('.pocket').boundingBox())!;
+      const at = (u: number, v: number) => ({ x: box.x + box.width * u, y: box.y + box.height * v });
+      const [a, b] = [at(0.3, 0.3), at(0.72, 0.3)];
+      await page.mouse.move(a.x, a.y);
+      await page.mouse.move(b.x, b.y, { steps: 40 });
+      const ticket = (await page.getByRole('button', { name: 'Bus ticket' }).boundingBox())!;
+      const grab = { x: ticket.x + ticket.width * 0.4, y: ticket.y + 16 };
+      const away = at(0.2, 0.06);
+      await drag(page, grab, away, 30);
+      await pause(page, 500);
+      await page.getByRole('button', { name: 'Photo of the cat' }).click({ position: { x: 60, y: 12 } });
+      await pause(page, 1100);
+      const out = (await page.getByRole('button', { name: 'Bus ticket' }).boundingBox())!;
+      await drag(page, { x: out.x + 40, y: out.y + 40 }, at(0.46, 0.6), 24);
+      await pause(page, 1300);
+    },
+    async keys(page) {
+      const ticket = page.getByRole('button', { name: 'Bus ticket' });
+      await page.keyboard.press('Tab');
+      await expect(ticket).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(ticket).toHaveAttribute('aria-pressed', 'true');
+      await page.keyboard.press('Enter');
+      await expect(ticket).toHaveAttribute('aria-pressed', 'false');
+    },
+  },
+  'buttoned-flap': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Washing instructions' }).click();
+      await pause(page, 2400);
+      await page.getByRole('button', { name: 'Washing instructions' }).click();
+      await pause(page, 1900);
+    },
+    async keys(page) {
+      const button = page.getByRole('button', { name: 'Washing instructions' });
+      await expect(page.locator('.flap-behind')).toHaveJSProperty('inert', true);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(button).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByRole('heading', { name: 'You found the small print' })).toBeVisible();
+      await page.keyboard.press('Space');
+      await expect(button).toHaveAttribute('aria-expanded', 'false');
+    },
+  },
+  'embroidered-word': {
+    async use(page) {
+      await pause(page, 2600);
+      const { x, y } = await middle(page.locator('.sewing'));
+      await page.mouse.move(x - 160, y - 60);
+      await page.mouse.move(x + 150, y + 40, { steps: 24 });
+      await page.getByRole('textbox').fill('Home, sort of');
+      await pause(page, 2400);
+    },
+    async keys(page) {
+      const field = page.getByRole('textbox', { name: 'Sew something else' });
+      await page.keyboard.press('Tab');
+      await expect(field).toBeFocused();
+      await page.keyboard.press('End');
+      await page.keyboard.type('!');
+      await expect(page.getByRole('img', { name: 'Home, mostly!' })).toBeVisible();
+    },
+  },
+  'pulled-thread': {
+    async use(page) {
+      const end = page.getByRole('slider');
+      const { x, y } = await middle(end);
+      const box = (await page.locator('.wool').boundingBox())!;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (const [u, v] of [[0.62, 0.94], [0.14, 0.9], [0.1, 0.6], [0.5, 0.96]] as const) {
+        const from = await middle(end);
+        const to = { x: box.x + box.width * u, y: box.y + box.height * v };
+        for (let n = 1; n <= 16; n++) {
+          await page.mouse.move(from.x + ((to.x - from.x) * n) / 16, from.y + ((to.y - from.y) * n) / 16);
+          await pause(page, 16);
+        }
+      }
+      await pause(page, 200);
+      await page.mouse.up();
+      await pause(page, 2600);
+    },
+    async keys(page) {
+      const end = page.getByRole('slider', { name: 'Loose thread' });
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowDown');
+      await expect(end).toHaveAttribute('aria-valuenow', '5', { timeout: 10000 });
+      await page.keyboard.press('End');
+      await expect(page.getByRole('status')).toHaveText('Now it is wool again.', { timeout: 15000 });
+      await page.keyboard.press('Home');
+      await expect(end).toHaveAttribute('aria-valuetext', 'Whole', { timeout: 15000 });
+    },
+  },
   'running-stitch': {
     async use(page) {
       await page.getByRole('button', { name: 'Mend him' }).click();
