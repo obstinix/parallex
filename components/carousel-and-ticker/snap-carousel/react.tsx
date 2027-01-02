@@ -1,15 +1,81 @@
 'use client';
 
-import {
-  Children,
-  type CSSProperties,
-  type KeyboardEvent,
-  type PointerEvent,
-  type ReactNode,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { Children, type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+
+export function SnapCarousel({
+  label,
+  children,
+  defaultIndex = 0,
+  onIndexChange,
+  width = 560,
+  height = 320,
+  item = 250,
+  gap = 12,
+  stiffness = 210,
+  damping = 26,
+  throwing = 0.18,
+}: SnapCarouselProps) {
+  const items = Children.toArray(children);
+  const [index, setIndex] = useState(defaultIndex);
+  const root = useRef<HTMLDivElement>(null);
+  const live = useRef({ stiffness, damping, throwing });
+  const row = useRef<ReturnType<typeof createRow>>(null);
+  const change = useRef(onIndexChange);
+
+  useEffect(() => {
+    live.current = { stiffness, damping, throwing };
+    change.current = onIndexChange;
+  });
+
+  useEffect(() => {
+    const made = createRow(root.current!, defaultIndex, () => live.current, (next) => {
+      setIndex(next);
+      change.current?.(next);
+    });
+    row.current = made;
+    return () => made.stop();
+  }, []);
+
+  useEffect(() => row.current?.settle(), [gap, item]);
+
+  const length = (given: number | string) => (typeof given === 'number' ? `${given}px` : given);
+
+  return (
+    <div
+      ref={root}
+      className="snap"
+      role="group"
+      aria-roledescription="carousel"
+      aria-label={label}
+      tabIndex={0}
+      style={
+        {
+          '--width': length(width),
+          '--height': length(height),
+          '--item': length(item),
+          '--gap': `${gap}px`,
+        } as CSSProperties
+      }
+    >
+      <style href="snap-carousel" precedence="component">{css}</style>
+      <div className="snap-row">
+        {items.map((child, at) => (
+          <div
+            key={at}
+            className="snap-item"
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${at + 1} of ${items.length}`}
+            aria-hidden={at !== index}
+            data-current={at === index || undefined}
+          >
+            {child}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export type SnapCarouselProps = {
   label: string;
@@ -24,6 +90,110 @@ export type SnapCarouselProps = {
   damping?: number;
   throwing?: number;
 };
+
+type Settings = { stiffness: number; damping: number; throwing: number };
+
+function createRow(root: HTMLElement, start: number, read: () => Settings, arrived: (index: number) => void) {
+  const row = root.querySelector<HTMLElement>('.snap-row')!;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let index = start;
+  let x = 0;
+  let speed = 0;
+  let grip: { from: number; start: number; at: number } | null = null;
+  let frame = 0;
+  let last = 0;
+
+  const final = () => row.children.length - 1;
+  const stride = () => {
+    const [first, second] = row.children as unknown as HTMLElement[];
+    return second ? second.offsetLeft - first!.offsetLeft : first!.offsetWidth;
+  };
+  const show = () => {
+    row.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
+  };
+
+  function settle() {
+    if (grip) return;
+    x = -index * stride();
+    show();
+  }
+
+  function tick(now: number) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    const { stiffness, damping } = read();
+    const goal = -index * stride();
+    speed += ((goal - x) * stiffness - speed * damping) * seconds;
+    x += speed * seconds;
+    const resting = calm.matches || (Math.abs(goal - x) < 0.1 && Math.abs(speed) < 2);
+    if (resting) {
+      x = goal;
+      speed = 0;
+    }
+    show();
+    frame = resting ? 0 : requestAnimationFrame(tick);
+  }
+
+  function goTo(next: number) {
+    const landed = Math.min(final(), Math.max(0, next));
+    if (landed !== index) {
+      index = landed;
+      arrived(index);
+    }
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  const on = <K extends keyof HTMLElementEventMap>(type: K, run: (event: HTMLElementEventMap[K]) => void) =>
+    root.addEventListener(type, run, { signal: quit.signal });
+  on('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    root.setPointerCapture(event.pointerId);
+    cancelAnimationFrame(frame);
+    frame = 0;
+    speed = 0;
+    grip = { from: event.clientX, start: x, at: performance.now() };
+  });
+  on('pointermove', (event) => {
+    if (!grip) return;
+    const far = -final() * stride();
+    const raw = grip.start + event.clientX - grip.from;
+    const next = raw > 0 ? raw * 0.35 : raw < far ? far + (raw - far) * 0.35 : raw;
+    const now = performance.now();
+    speed += ((next - x) / (Math.max(now - grip.at, 8) / 1000) - speed) * 0.4;
+    x = next;
+    grip.at = now;
+    show();
+  });
+  for (const type of ['pointerup', 'pointercancel'] as const) {
+    on(type, () => {
+      if (!grip) return;
+      if (performance.now() - grip.at > 90) speed = 0;
+      grip = null;
+      goTo(Math.round(-(x + speed * read().throwing) / stride()));
+    });
+  }
+  on('keydown', (event) => {
+    const keys: Record<string, number> = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: final() };
+    const next = keys[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    goTo(next);
+  });
+  const resized = new ResizeObserver(settle);
+  resized.observe(row);
+
+  return {
+    settle,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
 
 const css = `
 .snap {
@@ -57,157 +227,3 @@ const css = `
   height: 100%;
 }
 `;
-
-export function SnapCarousel({
-  label,
-  children,
-  defaultIndex = 0,
-  onIndexChange,
-  width = 560,
-  height = 300,
-  item = 240,
-  gap = 12,
-  stiffness = 210,
-  damping = 26,
-  throwing = 0.18,
-}: SnapCarouselProps) {
-  const items = Children.toArray(children);
-  const [index, setIndex] = useState(defaultIndex);
-  const row = useRef<HTMLDivElement>(null);
-  const move = useRef({ x: 0, speed: 0, goal: 0, frame: 0, last: 0 });
-  const grip = useRef<{ pointer: number; start: number; at: number } | null>(null);
-
-  const stride = () => (row.current!.firstElementChild as HTMLElement).offsetWidth + gap;
-
-  const show = () => {
-    row.current!.style.transform = `translate3d(${move.current.x}px, 0, 0)`;
-  };
-
-  const spring = (now: number) => {
-    const state = move.current;
-    const seconds = Math.min((now - state.last) / 1000, 0.032);
-    state.last = now;
-    state.speed += ((state.goal - state.x) * stiffness - state.speed * damping) * seconds;
-    state.x += state.speed * seconds;
-    const resting = Math.abs(state.goal - state.x) < 0.1 && Math.abs(state.speed) < 2;
-    if (resting) state.x = state.goal;
-    show();
-    state.frame = resting ? 0 : requestAnimationFrame(spring);
-  };
-
-  const goTo = (next: number) => {
-    const state = move.current;
-    const landed = Math.min(items.length - 1, Math.max(0, next));
-    state.goal = -landed * stride();
-    if (landed !== index) {
-      setIndex(landed);
-      onIndexChange?.(landed);
-    }
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      state.x = state.goal;
-      show();
-    } else if (!state.frame) {
-      state.last = performance.now();
-      state.frame = requestAnimationFrame(spring);
-    }
-  };
-
-  useEffect(() => {
-    const state = move.current;
-    const settle = () => {
-      state.x = state.goal = -index * stride();
-      show();
-    };
-    const resized = new ResizeObserver(settle);
-    resized.observe(row.current!);
-    return () => {
-      resized.disconnect();
-      cancelAnimationFrame(state.frame);
-      state.frame = 0;
-    };
-  }, [index, gap]);
-
-  const grab = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    cancelAnimationFrame(move.current.frame);
-    Object.assign(move.current, { frame: 0, speed: 0 });
-    grip.current = { pointer: event.clientX, start: move.current.x, at: performance.now() };
-  };
-
-  const drag = (event: PointerEvent<HTMLDivElement>) => {
-    if (!grip.current) return;
-    const state = move.current;
-    const far = -(items.length - 1) * stride();
-    const raw = grip.current.start + event.clientX - grip.current.pointer;
-    const next = raw > 0 ? raw * 0.35 : raw < far ? far + (raw - far) * 0.35 : raw;
-    const now = performance.now();
-    const passed = Math.max(now - grip.current.at, 8) / 1000;
-    state.speed += ((next - state.x) / passed - state.speed) * 0.4;
-    state.x = next;
-    grip.current.at = now;
-    show();
-  };
-
-  const letGo = () => {
-    if (!grip.current) return;
-    grip.current = null;
-    const state = move.current;
-    goTo(Math.round(-(state.x + state.speed * throwing) / stride()));
-  };
-
-  const press = (event: KeyboardEvent) => {
-    const moves: Record<string, number> = {
-      ArrowRight: index + 1,
-      ArrowLeft: index - 1,
-      Home: 0,
-      End: items.length - 1,
-    };
-    const next = moves[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    goTo(next);
-  };
-
-  const length = (given: number | string) => (typeof given === 'number' ? `${given}px` : given);
-
-  return (
-    <div
-      className="snap"
-      role="group"
-      aria-roledescription="carousel"
-      aria-label={label}
-      tabIndex={0}
-      style={
-        {
-          '--width': length(width),
-          '--height': length(height),
-          '--item': length(item),
-          '--gap': `${gap}px`,
-        } as CSSProperties
-      }
-      onPointerDown={grab}
-      onPointerMove={drag}
-      onPointerUp={letGo}
-      onPointerCancel={letGo}
-      onKeyDown={press}
-    >
-      <style href="snap-carousel" precedence="component">{css}</style>
-      <div className="snap-row" ref={row}>
-        {items.map((child, at) => (
-          <div
-            key={at}
-            className="snap-item"
-            role="group"
-            aria-roledescription="slide"
-            aria-label={`${at + 1} of ${items.length}`}
-            aria-hidden={at !== index}
-            data-current={at === index || undefined}
-          >
-            {child}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}

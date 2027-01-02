@@ -271,7 +271,7 @@ function createLens(root, width, height, read, freed) {
     };
     if (!keys[event.key]) return;
     event.preventDefault();
-    keys[event.key] ();
+    keys[event.key]();
     if (event.key === 'Escape') freed();
   });
   show();

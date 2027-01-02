@@ -20,6 +20,8 @@ const MARK_EVERY = 15;
 const POINTER = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click'] as const;
 const KEYS = ['keydown', 'keyup'] as const;
 
+const readValue = (text: string) => (/^(0|[1-9]\d*)?(\.\d+)?$/.test(text) ? Number(text) : text);
+
 function createStage() {
   const values: (number | string)[] = [];
   let given: Given | null = null;
@@ -263,7 +265,7 @@ function createStage() {
       parts = next.parts;
       traced = next.traced;
       next.values.forEach((value, index) => {
-        values[index] = value.startsWith('#') ? value : Number(value);
+        values[index] = readValue(value);
       });
       for (const [name, index] of Object.entries(next.names)) {
         Object.defineProperty(window, name, { configurable: true, get: () => values[index] });
@@ -278,7 +280,7 @@ function createStage() {
     },
     change(changed: Record<number, string>) {
       for (const [index, value] of Object.entries(changed)) {
-        values[Number(index)] = value.startsWith('#') ? value : Number(value);
+        values[Number(index)] = readValue(value);
       }
       restyle();
       marks = [];

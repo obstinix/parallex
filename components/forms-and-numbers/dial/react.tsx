@@ -1,6 +1,63 @@
 'use client';
 
-import { type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+
+export function Dial({
+  label,
+  min = 0,
+  max = 100,
+  step = 1,
+  defaultValue = min,
+  onValueChange,
+  format = String,
+  children,
+  size = 220,
+  sweep = 290,
+  stiffness = 260,
+  damping = 24,
+}: DialProps) {
+  const [value, setValue] = useState(defaultValue);
+  const root = useRef<HTMLDivElement>(null);
+  const live = useRef({ min, max, step, sweep, stiffness, damping });
+  const hand = useRef<ReturnType<typeof createHand>>(null);
+  const change = useRef(onValueChange);
+
+  useEffect(() => {
+    live.current = { min, max, step, sweep, stiffness, damping };
+    change.current = onValueChange;
+    hand.current?.point();
+  });
+
+  useEffect(() => {
+    const made = createHand(root.current!, defaultValue, () => live.current, (next) => {
+      setValue(next);
+      change.current?.(next);
+    });
+    hand.current = made;
+    return () => made.stop();
+  }, []);
+
+  return (
+    <div
+      ref={root}
+      className="dial"
+      role="slider"
+      tabIndex={0}
+      aria-label={label}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      aria-valuetext={format(value)}
+      style={{ '--size': typeof size === 'number' ? `${size}px` : size } as CSSProperties}
+    >
+      <style href="dial" precedence="component">{css}</style>
+      <span className="dial-turn">
+        <span className="dial-notch" />
+      </span>
+      <span className="dial-face">{children ? children(value) : format(value)}</span>
+    </div>
+  );
+}
 
 export type DialProps = {
   label: string;
@@ -16,6 +73,116 @@ export type DialProps = {
   stiffness?: number;
   damping?: number;
 };
+
+type Settings = { min: number; max: number; step: number; sweep: number; stiffness: number; damping: number };
+
+function createHand(root: HTMLElement, start: number, read: () => Settings, tell: (value: number) => void) {
+  const turn = root.querySelector<HTMLElement>('.dial-turn')!;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let value = start;
+  let grip: { pointer: number; raw: number } | null = null;
+  let frame = 0;
+  let last = 0;
+  let speed = 0;
+
+  const angleOf = (next: number) => {
+    const { min, max, sweep } = read();
+    return ((next - min) / (max - min) - 0.5) * sweep;
+  };
+  let angle = angleOf(value);
+
+  const show = () => turn.style.setProperty('--angle', `${angle.toFixed(2)}deg`);
+
+  function choose(next: number) {
+    const { min, max, step } = read();
+    const snapped = Math.min(max, Math.max(min, Math.round((next - min) / step) * step + min));
+    if (snapped === value) return;
+    value = snapped;
+    tell(value);
+  }
+
+  function tick(now: number) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    const { stiffness, damping } = read();
+    const goal = angleOf(value);
+    speed += ((goal - angle) * stiffness - speed * damping) * seconds;
+    angle += speed * seconds;
+    const resting = calm.matches || (Math.abs(goal - angle) < 0.02 && Math.abs(speed) < 0.05);
+    if (resting) {
+      angle = goal;
+      speed = 0;
+    }
+    show();
+    frame = resting ? 0 : requestAnimationFrame(tick);
+  }
+
+  function point() {
+    if (frame || grip) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  const bearing = (event: PointerEvent) => {
+    const box = root.getBoundingClientRect();
+    return (Math.atan2(event.clientY - box.top - box.height / 2, event.clientX - box.left - box.width / 2) * 180) / Math.PI;
+  };
+  const on = <K extends keyof HTMLElementEventMap>(type: K, run: (event: HTMLElementEventMap[K]) => void) =>
+    root.addEventListener(type, run, { signal: quit.signal });
+  on('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    root.setPointerCapture(event.pointerId);
+    cancelAnimationFrame(frame);
+    frame = 0;
+    speed = 0;
+    grip = { pointer: bearing(event), raw: angle };
+  });
+  on('pointermove', (event) => {
+    if (!grip) return;
+    const { min, max, sweep } = read();
+    const now = bearing(event);
+    const moved = ((now - grip.pointer + 540) % 360) - 180;
+    grip = { pointer: now, raw: Math.min(sweep / 2, Math.max(-sweep / 2, grip.raw + moved)) };
+    angle = grip.raw;
+    show();
+    choose(((angle + sweep / 2) / sweep) * (max - min) + min);
+  });
+  for (const type of ['pointerup', 'pointercancel'] as const) {
+    on(type, () => {
+      grip = null;
+      point();
+    });
+  }
+  on('keydown', (event) => {
+    const { min, max, step } = read();
+    const leap = (max - min) / 10;
+    const keys: Record<string, number> = {
+      ArrowUp: value + step,
+      ArrowRight: value + step,
+      ArrowDown: value - step,
+      ArrowLeft: value - step,
+      PageUp: value + leap,
+      PageDown: value - leap,
+      Home: min,
+      End: max,
+    };
+    const next = keys[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    choose(next);
+    point();
+  });
+  show();
+
+  return {
+    point,
+    stop() {
+      cancelAnimationFrame(frame);
+      quit.abort();
+    },
+  };
+}
 
 const css = `
 .dial {
@@ -59,142 +226,3 @@ const css = `
   font-variant-numeric: tabular-nums;
 }
 `;
-
-export function Dial({
-  label,
-  min = 0,
-  max = 100,
-  step = 1,
-  defaultValue = min,
-  onValueChange,
-  format = String,
-  children,
-  size = 160,
-  sweep = 290,
-  stiffness = 260,
-  damping = 24,
-}: DialProps) {
-  const [value, setValue] = useState(defaultValue);
-  const turn = useRef<HTMLSpanElement>(null);
-  const hand = useRef({ angle: 0, speed: 0, goal: 0, frame: 0, last: 0 });
-  const grip = useRef<{ pointer: number; raw: number } | null>(null);
-
-  const toAngle = (next: number) => ((next - min) / (max - min) - 0.5) * sweep;
-
-  const show = () => turn.current?.style.setProperty('--angle', `${hand.current.angle}deg`);
-
-  const spring = (now: number) => {
-    const state = hand.current;
-    const seconds = Math.min((now - state.last) / 1000, 0.032);
-    state.last = now;
-    state.speed += ((state.goal - state.angle) * stiffness - state.speed * damping) * seconds;
-    state.angle += state.speed * seconds;
-    const resting = Math.abs(state.goal - state.angle) < 0.02 && Math.abs(state.speed) < 0.05;
-    if (resting) state.angle = state.goal;
-    show();
-    state.frame = resting ? 0 : requestAnimationFrame(spring);
-  };
-
-  const swingTo = (angle: number) => {
-    const state = hand.current;
-    state.goal = angle;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      state.angle = angle;
-      show();
-    } else if (!state.frame) {
-      state.last = performance.now();
-      state.frame = requestAnimationFrame(spring);
-    }
-  };
-
-  const choose = (next: number) => {
-    const snapped = Math.min(max, Math.max(min, Math.round((next - min) / step) * step + min));
-    if (snapped !== value) {
-      setValue(snapped);
-      onValueChange?.(snapped);
-    }
-    return snapped;
-  };
-
-  useEffect(() => {
-    const state = hand.current;
-    state.angle = state.goal = toAngle(defaultValue);
-    show();
-    return () => {
-      cancelAnimationFrame(state.frame);
-      state.frame = 0;
-    };
-  }, []);
-
-  const bearing = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    return (Math.atan2(event.clientY - box.top - box.height / 2, event.clientX - box.left - box.width / 2) * 180) / Math.PI;
-  };
-
-  const grab = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    grip.current = { pointer: bearing(event), raw: hand.current.angle };
-  };
-
-  const drag = (event: PointerEvent<HTMLDivElement>) => {
-    if (!grip.current) return;
-    const now = bearing(event);
-    const moved = ((now - grip.current.pointer + 540) % 360) - 180;
-    grip.current.pointer = now;
-    grip.current.raw = Math.min(sweep / 2, Math.max(-sweep / 2, grip.current.raw + moved));
-    cancelAnimationFrame(hand.current.frame);
-    Object.assign(hand.current, { frame: 0, speed: 0, angle: grip.current.raw, goal: grip.current.raw });
-    show();
-    choose(((grip.current.raw + sweep / 2) / sweep) * (max - min) + min);
-  };
-
-  const letGo = () => {
-    if (!grip.current) return;
-    grip.current = null;
-    swingTo(toAngle(value));
-  };
-
-  const press = (event: KeyboardEvent) => {
-    const leap = (max - min) / 10;
-    const moves: Record<string, number> = {
-      ArrowUp: value + step,
-      ArrowRight: value + step,
-      ArrowDown: value - step,
-      ArrowLeft: value - step,
-      PageUp: value + leap,
-      PageDown: value - leap,
-      Home: min,
-      End: max,
-    };
-    const next = moves[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    swingTo(toAngle(choose(next)));
-  };
-
-  return (
-    <div
-      className="dial"
-      role="slider"
-      tabIndex={0}
-      aria-label={label}
-      aria-valuemin={min}
-      aria-valuemax={max}
-      aria-valuenow={value}
-      aria-valuetext={format(value)}
-      style={{ '--size': typeof size === 'number' ? `${size}px` : size } as CSSProperties}
-      onPointerDown={grab}
-      onPointerMove={drag}
-      onPointerUp={letGo}
-      onPointerCancel={letGo}
-      onKeyDown={press}
-    >
-      <style href="dial" precedence="component">{css}</style>
-      <span className="dial-turn" ref={turn}>
-        <span className="dial-notch" />
-      </span>
-      <span className="dial-face">{children ? children(value) : format(value)}</span>
-    </div>
-  );
-}

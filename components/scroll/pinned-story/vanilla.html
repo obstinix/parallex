@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pinned story</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.lock-room {
+  width: 100%;
+  height: 100vh;
+  overflow-y: auto;
+  container-type: size;
+  scrollbar-width: none;
+}
+.lock-room h3 {
+  margin: 0;
+  font-size: clamp(28px, 4.6cqw, 52px);
+  font-weight: 600;
+  font-stretch: 86%;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+.lock-room p {
+  max-width: 30ch;
+  margin: 14px 0 0;
+}
+.lock-room .pinned-steps {
+  margin-left: clamp(20px, 6cqw, 72px);
+}
+.lock-room svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 82cqh;
+}
+.lock-body,
+.lock-high,
+.lock-low {
+  fill: var(--foreground, #14171c);
+}
+.lock-barrel {
+  fill: var(--card, #eef0f2);
+}
+.lock-hole {
+  fill: var(--background, #dde1e5);
+}
+.lock-steel {
+  fill: var(--slate, #4c545e);
+}
+.lock-spring {
+  fill: none;
+  stroke: var(--foreground, #14171c);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.lock-line {
+  stroke: var(--background, #dde1e5);
+  stroke-width: 3;
+}
+[data-free] .lock-line {
+  stroke: var(--peacock, #1d4e9e);
+}
+.pinned {
+  --steps: 4;
+  --length: 0.9;
+}
+.pinned {
+  position: relative;
+  height: calc(100cqh + var(--steps) * var(--length) * 100cqh);
+}
+.pinned-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  height: 100cqh;
+  overflow: hidden;
+}
+.pinned-scene {
+  grid-column: 2;
+  grid-row: 1;
+}
+.pinned-steps {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  height: 13em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pinned-steps li {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  transition: opacity 200ms 110ms, translate 360ms 70ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pinned-steps li[data-place] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 90ms, translate 360ms;
+}
+.pinned-steps li[data-place='before'] {
+  translate: 0 -28px;
+}
+.pinned-steps li[data-place='after'] {
+  translate: 0 28px;
+}
+.pinned-marks {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  gap: 4px;
+}
+.pinned-marks i {
+  flex: 1;
+  height: 3px;
+  background: linear-gradient(to right, currentColor calc(var(--full, 0) * 100%), var(--border, #b4bbc3) 0);
+}
+@container (max-width: 620px) {
+  .pinned-stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: 3fr 2fr;
+  }
+  .pinned-scene,
+  .pinned-steps {
+    grid-column: 1;
+  }
+  .pinned-steps {
+    grid-row: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pinned-steps li {
+    transition: none;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="lock-room" tabindex="0" role="region" aria-label="How a key opens a lock">
+  <div class="pinned">
+    <div class="pinned-stage">
+      <div class="pinned-scene">
+        <svg viewBox="0 50 580 330" role="img" aria-label="A lock cut open, with five pins above the keyway"></svg>
+      </div>
+      <ol class="pinned-steps">
+        <li>
+          <h3>Locked</h3>
+          <p>Five pins stand across the gap between barrel and body. While one of them does, nothing turns.</p>
+        </li>
+        <li data-place="after">
+          <h3>The key goes in</h3>
+          <p>Every cut lifts a pin by a different amount. Halfway in, all of them are wrong.</p>
+        </li>
+        <li data-place="after">
+          <h3>They line up</h3>
+          <p>At full depth all five breaks sit on one line. A wrong key misses it by a tenth of a millimetre.</p>
+        </li>
+        <li data-place="after">
+          <h3>It turns</h3>
+          <p>Nothing crosses the gap any more. The barrel turns and draws the bolt.</p>
+        </li>
+      </ol>
+      <div class="pinned-marks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const follow = 16;
+const rest = 0.3;
+
+function createPin(
+  root,
+  steps,
+  read,
+  reached,
+  moved,
+) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const scroller = scrollerOf(root);
+  const marks = root.querySelectorAll('.pinned-marks i');
+  let shown = -1;
+  let step = 0;
+  let frame = 0;
+  let last = 0;
+
+  function wanted() {
+    const view = scroller instanceof Window ? { top: 0, height: window.innerHeight } : scroller.getBoundingClientRect();
+    const box = root.getBoundingClientRect();
+    const room = box.height - view.height;
+    return room > 0 ? Math.min(1, Math.max(0, (view.top - box.top) / room)) : 0;
+  }
+
+  function paced(progress) {
+    const { rest } = read();
+    const along = progress * (steps - 1);
+    const index = Math.min(steps - 2, Math.floor(along));
+    const part = Math.min(1, Math.max(0, (along - index - rest / 2) / (1 - rest)));
+    return (index + part * part * (3 - 2 * part)) / (steps - 1);
+  }
+
+  function tick(now) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    const goal = wanted();
+    const first = shown < 0;
+    shown += first || calm.matches ? goal - shown : (goal - shown) * (1 - Math.exp(-read().follow * seconds));
+    if (Math.abs(goal - shown) < 0.0003) shown = goal;
+    const even = paced(shown);
+    root.style.setProperty('--progress', even.toFixed(4));
+    marks.forEach((mark, index) => mark.style.setProperty('--full', Math.min(1, Math.max(0, shown * steps - index)).toFixed(3)));
+    moved(even);
+    const next = Math.round(even * (steps - 1));
+    if (next !== step) reached((step = next));
+    frame = shown === goal ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  scroller.addEventListener('scroll', wake, { passive: true, signal: quit.signal });
+  const resized = new ResizeObserver(wake);
+  resized.observe(root);
+
+  return {
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+function scrollerOf(element) {
+  for (let at = element.parentElement; at && at !== document.body; at = at.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(at).overflowY)) return at;
+  }
+  return window;
+}
+
+const pins = [0, 1, 2, 3, 4].map((index) => ({ x: 214 + index * 46, cut: [22, 9, 27, 14, 19][index], long: 0 }));
+for (const pin of pins) pin.long = 58 - (34 - pin.cut);
+const clamp = (value) => Math.min(1, Math.max(0, value));
+
+function bladeTop(along) {
+  if (along > 250) return 34 - (along - 250) * 1.15;
+  const near = pins.reduce((best, pin) => (Math.abs(pin.x - 150 - along) < Math.abs(best.x - 150 - along) ? pin : best));
+  const aside = Math.abs(near.x - 150 - along);
+  return Math.min(34, 34 - near.cut + Math.max(0, aside - 5) * 1.45);
+}
+
+const keyShape = () => {
+  const top = Array.from({ length: 141 }, (_, i) => `${i * 2} ${(290 - Math.max(0, bladeTop(i * 2))).toFixed(1)}`);
+  return `M0 306L${top.join('L')}L262 306Z`;
+};
+
+function drawLock(root, progress) {
+  const enter = clamp(progress * 3 - 0.02);
+  const turn = clamp(progress * 3 - 2);
+  const shift = -330 * (1 - enter);
+  const set = (selector, value) => root.querySelector(selector).setAttribute('transform', value);
+  set('.lock-key', `translate(${150 + shift} 0)`);
+  set('.lock-bow', `translate(0 298) scale(1 ${Math.cos(turn * 1.5).toFixed(3)}) translate(0 -298)`);
+  set('.lock-bolt', `translate(${-44 * turn} 0)`);
+  pins.forEach((pin, index) => {
+    const along = pin.x - 150 - shift;
+    const under = along < 0 || along > 280 ? 0 : Math.max(0, bladeTop(along));
+    const foot = 290 - under;
+    const head = foot - pin.long;
+    const group = root.querySelectorAll('.lock-pin')[index];
+    group.children[0].setAttribute('d', `M${pin.x - 11} ${head}h22v${pin.long - 9}l-11 9-11 -9Z`);
+    group.children[1].setAttribute('d', `M${pin.x - 11} ${head - 38}h22v36h-22Z`);
+    const room = head - 40 - 96;
+    const coil = Array.from({ length: 11 }, (_, i) => `${pin.x + (i % 2 ? 8 : -8)} ${(96 + (room * i) / 10).toFixed(1)}`);
+    group.children[2].setAttribute('d', `M${coil.join('L')}`);
+  });
+  root.toggleAttribute('data-free', progress > 0.62);
+}
+
+const lock = `
+  <path d="M170 70h290v292H170ZM181 232v96h268v-96ZM${pins.map((pin) => `${pin.x - 13} 84v150h26V84Z`).join('M')}" fill-rule="evenodd" class="lock-body"/>
+  <g class="lock-bolt"><path d="M462 176h96v76h-96Z" class="lock-body"/></g>
+  <path d="M181 232h268v96H181Z" class="lock-barrel"/>
+  ${pins.map((pin) => `<path d="M${pin.x - 13} 232h26v64h-26Z" class="lock-hole"/>`).join('')}
+  <g class="lock-key"><path d="${keyShape()}" class="lock-steel"/><g class="lock-bow"><path d="M0 284v28h-22c-8 26-40 40-70 34-34-7-54-36-48-66 6-30 36-50 70-44 24 4 42 24 48 48ZM-96 282a16 16 0 1 0 0 32 16 16 0 0 0 0-32Z" fill-rule="evenodd" class="lock-steel"/></g></g>
+  ${pins.map(() => '<g class="lock-pin"><path class="lock-low"/><path class="lock-high"/><path class="lock-spring"/></g>').join('')}
+  <path d="M176 231.5h278" class="lock-line"/>`;
+
+const root = document.querySelector('.pinned');
+const scene = root.querySelector('svg');
+const steps = [...root.querySelectorAll('.pinned-steps li')];
+
+scene.innerHTML = lock;
+drawLock(scene, 0);
+createPin(
+  root,
+  steps.length,
+  () => ({ follow, rest }),
+  (at) => {
+    steps.forEach((step, index) => {
+      if (index === at) delete step.dataset.place;
+      else step.dataset.place = index < at ? 'before' : 'after';
+    });
+  },
+  (progress) => drawLock(scene, progress),
+);
+</script>
+</body>
+</html>

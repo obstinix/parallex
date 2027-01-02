@@ -1,0 +1,65 @@
+import type { Meta } from '../../meta.ts';
+
+export const meta: Meta = {
+  id: 'volume',
+  name: 'Volume',
+  exported: 'Volume',
+  group: 'Forms and numbers',
+  sentence: 'A slider you push with your whole finger. Push past the end, and the bar itself gives a little.',
+  how: 'There is no thumb to hit. A drag anywhere changes the level by as much as you moved, so touching it never makes it jump. Past either end, the distance goes into a soft curve that stretches the bar from the other end and slims it, as rubber would.',
+  behaviours: ['drag up and down', 'rubber band at the ends', 'sets a number', 'stretches'],
+  inputs: ['drag', 'keyboard'],
+  dependencies: [],
+  demo: { label: 'Volume' },
+  props: [
+    { name: 'label', type: 'string', does: 'Names the slider for screen readers. Required.' },
+    { name: 'defaultValue', type: 'number', standard: '62', does: 'Where it starts, from 0 to 100.' },
+    { name: 'onValueChange', type: '(value: number) => void', does: 'Runs for each new whole value, also during a drag.' },
+    { name: 'width', type: 'number | string', standard: '132', does: 'Width, in pixels or as any CSS length.' },
+    { name: 'height', type: 'number | string', standard: '340', does: 'Height, in pixels or as any CSS length.' },
+    { name: 'give', type: 'number', standard: '0.12', does: 'How far it stretches past an end, as a share of its height.' },
+    { name: 'step', type: 'number', standard: '5', does: 'How much an arrow key changes it.' },
+  ],
+  options: [
+    { prop: 'width', name: 'Width', react: 'width = ', html: '--width: ', min: 48, max: 260, step: 2, unit: 'px' },
+    { prop: 'height', name: 'Height', react: 'height = ', html: '--height: ', min: 140, max: 460, step: 5, unit: 'px' },
+    { prop: 'give', name: 'Give', react: 'give = ', html: 'const give = ', min: 0, max: 0.5, step: 0.01 },
+    { prop: 'step', name: 'Key step', react: 'step = ', html: 'const step = ', min: 1, max: 20, step: 1 },
+  ],
+  traced: '.volume-value',
+  parts: [
+    {
+      name: 'Level',
+      selector: '.volume-level',
+      react: ['<span className="volume-level" />', 'choose(raw);', '.volume-level {'],
+      html: ['<span class="volume-level"></span>', 'choose(raw);', '.volume-level {'],
+    },
+    {
+      name: 'Value',
+      selector: '.volume-value',
+      react: ['<span className="volume-value">{value}</span>', '.volume-value {'],
+      html: ['<span class="volume-value">62</span>', '.volume-value {'],
+    },
+    {
+      name: 'Bar',
+      selector: '.volume',
+      react: ['role="slider"', 'const pull = read().give * (1 - Math.exp(-Math.abs(past) / 60));', '.volume {'],
+      html: ['role="slider"', 'const pull = read().give * (1 - Math.exp(-Math.abs(past) / 60));', '.volume {'],
+    },
+  ],
+  keys: [
+    { press: 'Arrow keys', does: 'One step up or down' },
+    { press: 'Page Up and Page Down', does: 'Ten up or down' },
+    { press: 'Home and End', does: 'Silent and full' },
+  ],
+  calm: 'With reduced motion on, level and bar take their new size at once.',
+  cleanUp: 'On unmount it removes every listener with one abort signal. Nothing else is left running.',
+  mustNotBreak: [
+    'It is a vertical slider to assistive technology, with a name and a value.',
+    'Touching it never makes the level jump.',
+    'The level follows the finger one to one between the ends.',
+    'The number stays readable on both sides of the edge of the level.',
+    'The page does not scroll while it is being dragged.',
+  ],
+  related: ['dial', 'rolling-number', 'polarity-switch'],
+};

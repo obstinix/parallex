@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared element</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  font-family: 'Mona Sans', system-ui, sans-serif;
+}
+.bridges {
+  width: min(520px, 94vw);
+  height: min(520px, 92vh);
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--card, #eef0f2);
+}
+.bridges h2 {
+  font-size: 34px;
+  font-weight: 600;
+  font-stretch: 86%;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+.bridges p {
+  max-width: 40ch;
+  margin: 10px 0 16px;
+  line-height: 1.45;
+}
+.shared {
+  --share: 0;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--foreground, #14171c);
+}
+.shared-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+  gap: 16px;
+  box-sizing: border-box;
+  height: 100%;
+  margin: 0;
+  padding: 16px;
+  list-style: none;
+  opacity: calc(1 - var(--share) * 1.6);
+}
+.shared-list li {
+  min-height: 0;
+}
+.shared-list button {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.shared button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+.shared-picture,
+.shared-carrier {
+  display: block;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--card, #eef0f2);
+}
+.shared-picture > *,
+.shared-carrier > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.shared-carrier {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.shared-carrier[data-flying] {
+  visibility: visible;
+}
+.shared-page {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 11fr) minmax(0, 9fr);
+}
+.shared-page[hidden] {
+  display: none;
+}
+.shared-page .shared-picture {
+  border-radius: 0;
+}
+.shared-text {
+  padding: 20px 24px;
+  opacity: calc(var(--share) * 2.4 - 1.4);
+  transform: translateY(calc((1 - var(--share)) * var(--slide, 26px)));
+}
+.shared-text h2 {
+  margin: 0;
+  outline: none;
+}
+.shared-back {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--foreground, #14171c);
+  color: var(--background, #eef0f2);
+  font: inherit;
+  cursor: pointer;
+}
+.bridges .shared-picture,
+.bridges .shared-carrier {
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+}
+.bridges .shared-name {
+  padding: 0 2px;
+  font-size: 16px;
+  font-weight: 550;
+}
+</style>
+</head>
+<body>
+
+<div class="bridges">
+  <div class="shared" role="region" aria-label="Four bridges">
+    <ul class="shared-list"></ul>
+    <article class="shared-page" hidden inert>
+      <span class="shared-picture"></span>
+      <div class="shared-text">
+        <h2 tabindex="-1"></h2>
+        <p></p>
+        <button type="button" class="shared-back">Back to all</button>
+      </div>
+    </article>
+    <div class="shared-carrier" aria-hidden="true"></div>
+  </div>
+</div>
+
+<script type="module">
+const stiffness = 190;
+const damping = 25;
+const slide = 26;
+
+function createCarrier(root, read, closed) {
+  const carrier = root.querySelector('.shared-carrier');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let index = -1;
+  let opening = false;
+  let share = 0;
+  let speed = 0;
+  let frame = 0;
+  let last = 0;
+
+  const list = root.querySelector('.shared-list');
+  const inList = () => list.querySelectorAll('.shared-picture')[index];
+  const inPage = () => root.querySelector('.shared-page .shared-picture');
+
+  function placeOf(element) {
+    const box = element.getBoundingClientRect();
+    const frameBox = root.getBoundingClientRect();
+    return {
+      x: box.left - frameBox.left,
+      y: box.top - frameBox.top,
+      width: box.width,
+      height: box.height,
+      radius: Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0,
+    };
+  }
+
+  function show() {
+    const target = inPage();
+    if (!target) return;
+    const from = placeOf(inList());
+    const to = placeOf(target);
+    const mix = (a, b) => a + (b - a) * share;
+    Object.assign(carrier.style, {
+      width: `${mix(from.width, to.width)}px`,
+      height: `${mix(from.height, to.height)}px`,
+      borderRadius: `${Math.max(0, mix(from.radius, to.radius))}px`,
+      transform: `translate(${mix(from.x, to.x)}px, ${mix(from.y, to.y)}px)`,
+    });
+    const part = Math.min(1, Math.max(0, share));
+    root.style.setProperty('--share', part.toFixed(4));
+    root.style.setProperty('--slide', `${read().slide}px`);
+  }
+
+  function rest() {
+    const resting = opening ? inPage() : inList();
+    carrier.toggleAttribute('data-flying', false);
+    inList().style.visibility = '';
+    if (inPage()) inPage().style.visibility = '';
+    if (opening) root.querySelector('.shared-page h2')?.focus({ preventScroll: true });
+    else {
+      resting.closest('button')?.focus({ preventScroll: true });
+      index = -1;
+      closed();
+    }
+  }
+
+  function tick(now) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    const { stiffness, damping } = read();
+    const goal = opening ? 1 : 0;
+    speed += ((goal - share) * stiffness - speed * damping) * seconds;
+    share += speed * seconds;
+    const resting = calm.matches || (Math.abs(goal - share) < 0.0008 && Math.abs(speed) < 0.01);
+    if (resting) {
+      share = goal;
+      speed = 0;
+    }
+    show();
+    frame = resting ? 0 : requestAnimationFrame(tick);
+    if (resting) rest();
+  }
+
+  const resized = new ResizeObserver(() => index >= 0 && show());
+  resized.observe(root);
+
+  return {
+    carry(next, open) {
+      if (index >= 0 && index !== next) inList().style.visibility = '';
+      index = next;
+      opening = open;
+      carrier.toggleAttribute('data-flying', true);
+      inList().style.visibility = 'hidden';
+      inPage().style.visibility = 'hidden';
+      show();
+      if (frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const spread = (count, draw) =>
+  Array.from({ length: count }, (_, i) => draw(i, i / (count - 1))).join('');
+const water = spread(5, (i) => `M0 ${176 + i * 9}q15 -5 30 0${'t30 0'.repeat(14)}`);
+
+const bridges = [
+  {
+    name: 'Ormsay arch',
+    built: '1877',
+    span: '61 m',
+    note: 'Dry stone, no mortar. It stands because every stone in it is trying to fall.',
+    line: `M0 96H420M28 168C60 30 360 30 392 168${spread(17, (i, s) => `M${30 + s * 360} 96V${168 - Math.sin(s * Math.PI) * 103}`)}`,
+    wide: 'M0 88H420',
+  },
+  {
+    name: 'Vatra crossing',
+    built: '1931',
+    span: '312 m',
+    note: 'Two towers and one cable. The deck weighs less than the cars it was built for.',
+    line: `M0 132H420M0 118Q50 96 104 30Q210 168 316 30Q370 96 420 118${spread(23, (_, s) => {
+      const x = 104 + s * 212;
+      return `M${x.toFixed(1)} 132V${(30 + (1 - ((x - 210) / 106) ** 2) * 69).toFixed(1)}`;
+    })}`,
+    wide: 'M104 168V24M316 168V24M0 132H420',
+  },
+  {
+    name: 'Low Ferry truss',
+    built: '1902',
+    span: '144 m',
+    note: 'Nine thousand rivets, each one heated, thrown and caught by hand. Four were dropped.',
+    line: `M0 142H420M14 62H406${spread(8, (i) => `M${14 + i * 49} 142L${38.5 + i * 49} 62L${63 + i * 49} 142M${38.5 + i * 49} 62V142`)}`,
+    wide: 'M0 142H420M14 62H406M14 62V142M406 62V142',
+  },
+  {
+    name: 'Corran stays',
+    built: '2009',
+    span: '228 m',
+    note: 'One mast, leaning back. The forty cables are tuned twice a year, a little under a G.',
+    line: `M0 138H420${spread(20, (_, s) => `M${150 - s * 22} ${22 + s * 76}L${168 + (1 - s) * 236} 138`)}${spread(10, (_, s) => `M${150 - s * 20} ${22 + s * 70}L${(1 - s) * 92} 138`)}`,
+    wide: 'M152 14L112 172M0 138H420',
+  },
+];
+
+const drawBridge = ({ line, wide }) =>
+  `<path d="${water}" stroke-width="1.4" opacity="0.45"/><path d="${line}" stroke-width="1.8"/><path d="${wide}" stroke-width="7"/>`;
+
+const root = document.querySelector('.shared');
+const list = root.querySelector('.shared-list');
+const page = root.querySelector('.shared-page');
+const picture = (bridge) =>
+  `<svg viewBox="0 0 420 210" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" aria-hidden="true">${drawBridge(bridge)}</svg>`;
+
+list.innerHTML = bridges
+  .map((bridge) => `<li><button type="button"><span class="shared-picture">${picture(bridge)}</span><span class="shared-name">${bridge.name}</span></button></li>`)
+  .join('');
+
+const carrier = createCarrier(root, () => ({ stiffness, damping, slide }), () => (page.hidden = true));
+let at = -1;
+
+function go(index) {
+  const open = index >= 0;
+  if (open) {
+    at = index;
+    const bridge = bridges[at];
+    page.hidden = false;
+    page.ariaLabel = bridge.name;
+    page.querySelector('.shared-picture').innerHTML = picture(bridge);
+    page.querySelector('h2').textContent = bridge.name;
+    page.querySelector('p').textContent = `${bridge.built}, ${bridge.span}. ${bridge.note}`;
+    root.querySelector('.shared-carrier').innerHTML = picture(bridge);
+  }
+  list.inert = open;
+  page.inert = !open;
+  carrier.carry(at, open);
+}
+
+[...list.querySelectorAll('button')].forEach((button, index) => button.addEventListener('click', () => go(index)));
+page.querySelector('.shared-back').addEventListener('click', () => go(-1));
+root.addEventListener('keydown', (event) => event.key === 'Escape' && list.inert && go(-1));
+</script>
+</body>
+</html>

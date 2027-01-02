@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dial</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  font-family: 'Mona Sans', system-ui, sans-serif;
+}
+.oven-dial {
+  --size: 220px;
+}
+.oven {
+  display: grid;
+  gap: 4px;
+}
+.oven b {
+  font-size: 46px;
+  font-weight: 600;
+  font-stretch: 86%;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+.oven span {
+  font-size: 17px;
+}
+.dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.dial:active {
+  cursor: grabbing;
+}
+.dial:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+.dial-turn {
+  position: absolute;
+  inset: 0;
+  rotate: var(--angle, 0deg);
+}
+.dial-notch {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  width: 3.4%;
+  height: 15%;
+  border-radius: 99px;
+  background: currentColor;
+  translate: -50%;
+}
+.dial-face {
+  position: relative;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+</style>
+</head>
+<body>
+
+<div class="dial oven-dial" role="slider" tabindex="0" aria-label="Tempering oven" aria-valuemin="200" aria-valuemax="330" aria-valuenow="236" aria-valuetext="236 °C">
+  <span class="dial-turn"><span class="dial-notch"></span></span>
+  <span class="dial-face"><span class="oven"><b>236°</b><span>Straw</span></span></span>
+</div>
+
+<script type="module">
+const step = 1;
+const sweep = 290;
+const stiffness = 260;
+const damping = 24;
+
+function createHand(root, start, read, tell) {
+  const turn = root.querySelector('.dial-turn');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let value = start;
+  let grip = null;
+  let frame = 0;
+  let last = 0;
+  let speed = 0;
+
+  const angleOf = (next) => {
+    const { min, max, sweep } = read();
+    return ((next - min) / (max - min) - 0.5) * sweep;
+  };
+  let angle = angleOf(value);
+
+  const show = () => turn.style.setProperty('--angle', `${angle.toFixed(2)}deg`);
+
+  function choose(next) {
+    const { min, max, step } = read();
+    const snapped = Math.min(max, Math.max(min, Math.round((next - min) / step) * step + min));
+    if (snapped === value) return;
+    value = snapped;
+    tell(value);
+  }
+
+  function tick(now) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    const { stiffness, damping } = read();
+    const goal = angleOf(value);
+    speed += ((goal - angle) * stiffness - speed * damping) * seconds;
+    angle += speed * seconds;
+    const resting = calm.matches || (Math.abs(goal - angle) < 0.02 && Math.abs(speed) < 0.05);
+    if (resting) {
+      angle = goal;
+      speed = 0;
+    }
+    show();
+    frame = resting ? 0 : requestAnimationFrame(tick);
+  }
+
+  function point() {
+    if (frame || grip) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  const bearing = (event) => {
+    const box = root.getBoundingClientRect();
+    return (Math.atan2(event.clientY - box.top - box.height / 2, event.clientX - box.left - box.width / 2) * 180) / Math.PI;
+  };
+  const on = (type, run) =>
+    root.addEventListener(type, run, { signal: quit.signal });
+  on('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    root.setPointerCapture(event.pointerId);
+    cancelAnimationFrame(frame);
+    frame = 0;
+    speed = 0;
+    grip = { pointer: bearing(event), raw: angle };
+  });
+  on('pointermove', (event) => {
+    if (!grip) return;
+    const { min, max, sweep } = read();
+    const now = bearing(event);
+    const moved = ((now - grip.pointer + 540) % 360) - 180;
+    grip = { pointer: now, raw: Math.min(sweep / 2, Math.max(-sweep / 2, grip.raw + moved)) };
+    angle = grip.raw;
+    show();
+    choose(((angle + sweep / 2) / sweep) * (max - min) + min);
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    on(type, () => {
+      grip = null;
+      point();
+    });
+  }
+  on('keydown', (event) => {
+    const { min, max, step } = read();
+    const leap = (max - min) / 10;
+    const keys = {
+      ArrowUp: value + step,
+      ArrowRight: value + step,
+      ArrowDown: value - step,
+      ArrowLeft: value - step,
+      PageUp: value + leap,
+      PageDown: value - leap,
+      Home: min,
+      End: max,
+    };
+    const next = keys[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    choose(next);
+    point();
+  });
+  show();
+
+  return {
+    point,
+    stop() {
+      cancelAnimationFrame(frame);
+      quit.abort();
+    },
+  };
+}
+
+const colours = [[225, 'Still bright'], [245, 'Straw'], [265, 'Bronze'], [285, 'Plum'], [305, 'Peacock'], [999, 'Pale blue']];
+const root = document.querySelector('.dial');
+const [degrees, colour] = root.querySelector('.oven').children;
+const min = Number(root.ariaValueMin);
+const max = Number(root.ariaValueMax);
+
+createHand(root, Number(root.ariaValueNow), () => ({ min, max, step, sweep, stiffness, damping }), (value) => {
+  root.ariaValueNow = String(value);
+  root.ariaValueText = `${value} °C`;
+  degrees.textContent = `${value}°`;
+  colour.textContent = colours.find(([below]) => value < below)[1];
+});
+</script>
+</body>
+</html>

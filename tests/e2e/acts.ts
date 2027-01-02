@@ -22,11 +22,115 @@ export async function drag(page: Page, from: { x: number; y: number }, to: { x: 
   if (release) await page.mouse.up();
 }
 
+const roll = async (page: Page, far: number, steps = 50) => {
+  const { x, y } = await middle(page.getByRole('region').first());
+  await page.mouse.move(x, y);
+  for (let i = 0; i < steps; i++) {
+    await page.mouse.wheel(0, far / steps);
+    await pause(page, 20);
+  }
+};
+const scrolled = (page: Page) => page.getByRole('region').first().evaluate((element) => element.scrollTop);
+
 const glide = async (page: Page, points: [number, number][], steps = 16) => {
   for (const [x, y] of points) await page.mouse.move(x, y, { steps });
 };
 
 export const acts: Record<string, Act> = {
+  'shared-element': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Vatra crossing' }).click();
+      await pause(page, 900);
+      await page.getByRole('button', { name: 'Back to all' }).click();
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('heading', { name: 'Ormsay arch' })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('button', { name: 'Ormsay arch' })).toBeFocused();
+      await expect(page.getByRole('article')).toHaveCount(0);
+    },
+  },
+  'filings-wipe': {
+    async use(page) {
+      await page.getByRole('button', { name: 'See winter' }).click();
+      await pause(page, 1500);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('region', { name: 'Winter sailings' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Summer sailings' })).toHaveCount(0);
+    },
+  },
+  'pinned-story': {
+    use: (page) => roll(page, 2300, 90),
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('End');
+      await expect.poll(() => scrolled(page)).toBeGreaterThan(500);
+      await expect(page.getByRole('listitem').filter({ hasText: 'It turns' })).not.toHaveAttribute('data-place', /./);
+    },
+  },
+  'opening-mask': {
+    use: (page) => roll(page, 1100, 60),
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('End');
+      await expect.poll(() => scrolled(page)).toBeGreaterThan(300);
+      await expect(page.getByText('nobody awake to count them')).toHaveCSS('opacity', '1');
+    },
+  },
+  dial: {
+    async use(page) {
+      const { x, y, box } = await middle(page.getByRole('slider'));
+      const reach = box.width * 0.36;
+      await page.mouse.move(x - reach, y);
+      await page.mouse.down();
+      for (let i = 0; i <= 30; i++) {
+        const angle = Math.PI + (i / 30) * 2.6;
+        await page.mouse.move(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach);
+        await pause(page, 14);
+      }
+      await page.mouse.up();
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowUp');
+      await expect(page.getByRole('slider', { name: 'Tempering oven' })).toHaveAttribute('aria-valuetext', '237 °C');
+      await page.keyboard.press('End');
+      await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '330');
+    },
+  },
+  volume: {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('slider'));
+      await drag(page, { x, y }, { x, y: y - 260 }, 22);
+      await pause(page, 300);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('PageDown');
+      await expect(page.getByRole('slider', { name: 'Volume' })).toHaveAttribute('aria-valuenow', '52');
+      await page.keyboard.press('End');
+      await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '100');
+    },
+  },
+  'snap-carousel': {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('group', { name: 'Tools by temper' }));
+      await drag(page, { x: x + 120, y }, { x: x - 130, y }, 7);
+      await pause(page, 500);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('group', { name: '4 of 5' })).toBeVisible();
+      await page.keyboard.press('Home');
+      await expect(page.getByRole('group', { name: '1 of 5' })).toBeVisible();
+    },
+  },
   'coupled-carousel': {
     async use(page) {
       const { x, y, box } = await middle(page.getByRole('group'));
