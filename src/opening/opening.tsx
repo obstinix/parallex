@@ -76,8 +76,7 @@ export function Opening() {
     const tell = () => {
       const past = scene.current!.getBoundingClientRect().bottom < 60;
       for (const side of ['left', 'right'] as const) {
-        if (past) delete dataset[side];
-        else dataset[side] = under[side] ? 'cloth' : 'wall';
+        dataset[side] = past ? 'past' : under[side] ? 'cloth' : 'wall';
       }
     };
     tell();
@@ -88,6 +87,10 @@ export function Opening() {
       delete dataset.right;
     };
   }, [under]);
+
+  useEffect(() => {
+    if (mode === 'still') setUnder({ left: phase !== 'open', right: phase !== 'open' });
+  }, [mode, phase]);
 
   const torn = phase === 'torn' || phase === 'open';
   const phone = size ? size.width / size.height < 0.9 : false;

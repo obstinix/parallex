@@ -70,7 +70,7 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
       const pen = art.getContext('2d')!;
       pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
       const metrics = pen.measureText('M');
-      const [rise, fall] = [metrics.fontBoundingBoxAscent, metrics.fontBoundingBoxDescent];
+      const [rise, fall] = [Math.round(metrics.fontBoundingBoxAscent), Math.round(metrics.fontBoundingBoxDescent)];
       while (walker.nextNode()) {
         const node = walker.currentNode as Text;
         let from = 0;
@@ -82,7 +82,7 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
           range.setStart(node, from);
           range.setEnd(node, from + words.length);
           const line = range.getBoundingClientRect();
-          lines.push({ text: words, x: line.left - box.left, base: line.top - box.top + (line.height - rise - fall) / 2 + rise, width: line.width });
+          lines.push({ text: words, x: line.left - box.left, base: Math.round((line.top - box.top + (line.height - rise - fall) / 2 + rise) * ratio) / ratio, width: line.width });
         };
         for (let at = 0; at < text.length; at++) {
           range.setStart(node, at);

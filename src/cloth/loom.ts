@@ -220,6 +220,7 @@ export function createLoom(canvas: HTMLCanvasElement) {
         const [x, y, z] = weave.spot(stitch.x, stitch.y);
         const [a, b, c] = weave.spot(stitch.x + stitch.nx * 9.5, stitch.y + stitch.ny * 9.5);
         const [d, e, f] = weave.spot(stitch.x - stitch.nx * 9.5, stitch.y - stitch.ny * 9.5);
+        if (Math.hypot(a - d, b - e) > 30 || Math.hypot(x - (a + d) / 2, y - (b + e) / 2) > 7) return;
         const [tx, ty] = [-stitch.ny, stitch.nx];
         put(x - tx * 6.5, y - ty * 6.5, z + 0.8, x + tx * 6.5, y + ty * 6.5, z + 0.8, 2.1, 2.1, dark, 0.72, -2, -2);
         for (const [hx, hy, hz] of [[a, b, c], [d, e, f]] as const) put(hx - 1.6, hy, hz + 1, hx + 1.6, hy, hz + 1, 3.4, 3.4, dark, 0.8, -2, -2);

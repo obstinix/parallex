@@ -92,7 +92,6 @@
   position: absolute;
   inset: 0 auto auto 0;
   cursor: grab;
-  outline: none;
   touch-action: none;
   user-select: none;
   will-change: transform;
@@ -107,7 +106,14 @@
   height: 100%;
 }
 
-.part:focus-visible {
+.handle {
+  position: absolute;
+  inset: 0;
+  cursor: inherit;
+  touch-action: none;
+}
+
+.handle:focus-visible {
   border-radius: var(--r-panel);
   outline: var(--focus-width) solid var(--machine);
   outline-offset: var(--s3);

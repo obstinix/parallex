@@ -114,6 +114,7 @@ function createEstimate(root: HTMLElement, read: () => Settings) {
 
   function show() {
     const [wide, tall] = [line.clientWidth, line.clientHeight];
+    if (!wide) return;
     const unit = wide / shown.scale;
     const at = (seconds: number) => Math.min(wide, seconds * unit);
     const bar = tall - 26;

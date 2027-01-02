@@ -160,6 +160,7 @@ export function createField(canvas: HTMLCanvasElement) {
       premultipliedAlpha: true,
       powerPreference: 'high-performance',
     });
+    root.toggleAttribute('data-no-field', !gl);
     if (!gl) return;
     width = root.clientWidth;
     height = window.innerHeight;
@@ -402,6 +403,7 @@ export function createField(canvas: HTMLCanvasElement) {
   function setSheet(on: boolean) {
     if (scene.sheet === on) return;
     scene.sheet = on;
+    root.toggleAttribute('data-sheet', on);
     sheetSince = performance.now();
     place();
     if (!on) setTimeout(place, FRESH + 20);
@@ -493,6 +495,7 @@ export function createField(canvas: HTMLCanvasElement) {
     cancelAnimationFrame(request);
     request = 0;
     mover = null;
+    root.toggleAttribute('data-no-field', true);
   }, { signal: quit.signal });
   canvas.addEventListener('webglcontextrestored', () => void begin(), listen);
 

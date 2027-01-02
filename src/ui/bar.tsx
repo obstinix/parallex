@@ -165,6 +165,7 @@ export function Bar() {
         ref={bar}
         className={styles.bar}
         data-away={(away && !open) || undefined}
+        data-home={home || undefined}
         data-solid={solid || (open && !bare) || undefined}
         onFocus={() => setAway(false)}
       >

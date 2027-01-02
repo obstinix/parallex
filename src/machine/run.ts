@@ -555,14 +555,14 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
   root.addEventListener('pointerleave', () => point(null), listen);
   root.addEventListener('focusin', (event) => {
     const part = partOf(event.target);
-    if (part && part.wrapper.matches(':focus-visible')) point(part.id);
+    if (part && (event.target as Element).matches(':focus-visible')) point(part.id);
   }, listen);
   root.addEventListener('focusout', (event) => {
     if (!partOf(event.relatedTarget) && !tagged(event.relatedTarget)) point(null);
   }, listen);
   root.addEventListener('keydown', (event) => {
     const part = partOf(event.target);
-    if (!part || event.target !== part.wrapper || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (!part || event.metaKey || event.ctrlKey || event.altKey) return;
     const ways: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     const way = ways[event.key];
     if (event.key === 'Enter' || event.key === ' ') {

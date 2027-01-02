@@ -65,9 +65,9 @@ export function Machine({ run, sound, phone, size, open, onMoved, onReady }: Pro
 
   const order = [...layout.parts].sort((a, b) => a.y - b.y || a.x - b.x);
 
-  const keys = (event: KeyboardEvent<HTMLDivElement>, id: PartId) => {
+  const keys = (event: KeyboardEvent<HTMLButtonElement>, id: PartId) => {
     const page = shown[id].id;
-    if (event.target !== event.currentTarget || !page || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (!page || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === 'o') router.push(`/components/${page}/`);
     if (event.key === 'c') void codeOf(page).then(copyText).then((done) => setSaid(done ? `${shown[id].name} copied.` : 'It could not be copied.'));
   };
@@ -88,17 +88,19 @@ export function Machine({ run, sound, phone, size, open, onMoved, onReady }: Pro
             key={part.id}
             className={styles.part}
             data-part-id={part.id}
-            role="button"
-            tabIndex={0}
-            aria-label={name}
-            aria-describedby="machine-keys"
-            aria-keyshortcuts={id ? 'O C' : undefined}
             style={{ width: part.wide * k, height: part.tall * k } as CSSProperties}
-            onKeyDown={(event) => keys(event, part.id)}
           >
-            <div className={styles.inner} inert>
+            <div className={styles.inner} inert aria-hidden="true">
               <Show live={live} k={k} phone={phone} />
             </div>
+            <button
+              type="button"
+              className={styles.handle}
+              aria-label={name}
+              aria-describedby="machine-keys"
+              aria-keyshortcuts={id ? 'O C' : undefined}
+              onKeyDown={(event) => keys(event, part.id)}
+            />
           </div>
         );
       })}

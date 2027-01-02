@@ -25,6 +25,12 @@ export function FieldProvider({ children }: { children: ReactNode }) {
   return (
     <FieldContext value={field}>
       <canvas ref={canvas} className={styles.field} aria-hidden="true" />
+      {(['day', 'night'] as const).map((ground) => (
+        <picture key={ground} className={styles.still} data-only={ground}>
+          <source media="(max-aspect-ratio: 1/1)" srcSet={`/stills/field.tall.${ground}.webp`} />
+          <img src={`/stills/field.wide.${ground}.webp`} alt="" loading="lazy" decoding="async" />
+        </picture>
+      ))}
       {children}
     </FieldContext>
   );
