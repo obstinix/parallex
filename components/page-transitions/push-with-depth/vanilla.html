@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Push with depth</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.walk {
+  position: relative;
+  height: 100%;
+  overflow: clip;
+  background: #14171c;
+  touch-action: pan-y;
+}
+.walk[data-held] {
+  cursor: grabbing;
+  user-select: none;
+}
+.walk-page {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+}
+.walk-page:not(:first-of-type) {
+  visibility: hidden;
+}
+.museum {
+  width: 100%;
+  height: 100vh;
+}
+.hall {
+  position: relative;
+  height: 100%;
+  background: linear-gradient(var(--wall) 0 74%, #14171c 0 calc(74% + 3px), var(--floor) 0);
+  color: var(--ink);
+  overflow: clip;
+}
+.hall-number {
+  position: absolute;
+  top: -3%;
+  left: 50%;
+  margin: 0;
+  font-size: min(74vh, 82vw);
+  font-weight: 680;
+  font-stretch: 78%;
+  letter-spacing: -0.07em;
+  line-height: 0.9;
+  opacity: 0.16;
+  translate: -50% 0;
+}
+.hall > svg {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max(100%, 130vh);
+  height: 100%;
+  translate: -50% 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.hall-card {
+  position: absolute;
+  top: max(6%, 24px);
+  left: max(5%, 20px);
+  max-width: min(330px, 74%);
+}
+.hall-card h2 {
+  margin: 0;
+  font-size: clamp(34px, 6vw, 68px);
+  font-weight: 640;
+  font-stretch: 82%;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+}
+.hall-card p {
+  margin: 12px 0 0;
+  font-size: 17px;
+  line-height: 1.3;
+}
+.hall nav {
+  position: absolute;
+  right: max(5%, 20px);
+  top: max(6%, 24px);
+  display: flex;
+  gap: 8px;
+}
+.hall button {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 50%;
+  background: #14171c;
+  color: #eef0f2;
+  cursor: pointer;
+}
+.hall button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .hall nav {
+    top: auto;
+    bottom: 18px;
+  }
+  .hall-card {
+    max-width: 82%;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="museum">
+  <div class="walk"></div>
+</div>
+
+<script type="module">
+const wall = 44;
+const deep = 0.9;
+const stiffness = 62;
+const damping = 14;
+
+function createWalk(root, read, told) {
+  const rooms = [...root.querySelectorAll('.walk-page')].map((page) => ({
+    page,
+    layers: [...page.querySelectorAll('[data-depth]')].map((layer) => ({ layer, depth: Number(layer.dataset.depth) })),
+  }));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let goal = Math.max(0, rooms.findIndex(({ page }) => !page.inert));
+  let place = goal;
+  let speed = 0;
+  let held = null;
+  let frame = 0;
+  let last = 0;
+
+  function show() {
+    const { wall, deep } = read();
+    const width = root.clientWidth;
+    rooms.forEach(({ page, layers }, index) => {
+      const away = index - place;
+      const near = Math.abs(away) < 1.02;
+      page.style.visibility = near ? 'visible' : 'hidden';
+      if (!near) return;
+      page.style.transform = away ? `translateX(${(away * (width + wall)).toFixed(1)}px)` : '';
+      for (const { layer, depth } of layers) layer.style.transform = away ? `translateX(${(away * width * depth * deep).toFixed(1)}px)` : '';
+    });
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    if (!held?.moving) {
+      speed += ((goal - place) * stiffness - speed * damping) * seconds;
+      place += speed * seconds;
+      if (calm.matches || (Math.abs(goal - place) < 0.0005 && Math.abs(speed) < 0.004)) {
+        place = goal;
+        speed = 0;
+      }
+    }
+    show();
+    frame = held?.moving || place !== goal ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function grab(event) {
+    if (held || event.button !== 0) return;
+    held = { pointer: event.pointerId, x: event.clientX, y: event.clientY, from: place, at: event.timeStamp, moving: false };
+  }
+
+  function drag(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const far = event.clientX - held.x;
+    if (!held.moving) {
+      if (Math.abs(far) < 7 || Math.abs(far) < Math.abs(event.clientY - held.y)) return;
+      root.setPointerCapture(event.pointerId);
+      root.toggleAttribute('data-held', true);
+      getSelection()?.removeAllRanges();
+      Object.assign(held, { moving: true, x: event.clientX, from: place });
+      wake();
+      return;
+    }
+    const raw = held.from - far / (root.clientWidth + read().wall);
+    const end = rooms.length - 1;
+    const next = raw < 0 ? raw * 0.28 : raw > end ? end + (raw - end) * 0.28 : raw;
+    const seconds = Math.max(0.001, (event.timeStamp - held.at) / 1000);
+    speed += ((next - place) / seconds - speed) * 0.4;
+    place = next;
+    held.at = event.timeStamp;
+  }
+
+  function letGo(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const { moving, at } = held;
+    held = null;
+    root.toggleAttribute('data-held', false);
+    if (!moving) return;
+    if (event.timeStamp - at > 120) speed = 0;
+    speed = Math.max(-5, Math.min(5, speed));
+    const next = Math.min(rooms.length - 1, Math.max(0, Math.min(goal + 1, Math.max(goal - 1, Math.round(place + Math.sign(place - goal) * 0.18 + speed * 0.22)))));
+    if (next !== goal) told((goal = next));
+    wake();
+  }
+
+  function press(event) {
+    const side = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!side || (event.target).closest('input, textarea, select')) return;
+    const next = Math.min(rooms.length - 1, Math.max(0, goal + side));
+    event.preventDefault();
+    if (next !== goal) told(next);
+  }
+
+  root.addEventListener('pointerdown', grab, { signal: quit.signal });
+  root.addEventListener('pointermove', drag, { signal: quit.signal });
+  root.addEventListener('pointerup', letGo, { signal: quit.signal });
+  root.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  root.addEventListener('keydown', press, { signal: quit.signal });
+  const resized = new ResizeObserver(show);
+  resized.observe(root);
+  show();
+
+  return {
+    wake,
+    go(next) {
+      goal = next;
+      const page = rooms[next].page;
+      page.style.visibility = 'visible';
+      if (root.contains(document.activeElement) && !page.contains(document.activeElement)) page.querySelector('a, button, input')?.focus({ preventScroll: true });
+      wake();
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const halls = [
+  { title: 'Chair', says: 'Beech, 1911. Please do not sit on it.', wall: '#d5dae0', floor: '#8c6a4a', ink: '#14171c' },
+  { title: 'Better chair', says: 'Velvet, 1934. Please do not sit on it either.', wall: '#6a2c63', floor: '#3a2a24', ink: '#eef0f2' },
+  { title: 'Chair you may sit on', says: 'Plastic, last year. Nobody does.', wall: '#c9973a', floor: '#7a5a24', ink: '#14171c' },
+  { title: 'Chair', says: 'Out of order.', wall: '#1d4e9e', floor: '#16233c', ink: '#eef0f2' },
+];
+
+const seats = [
+  '<path d="M-96-330h22l12 210h-24ZM96-330H74L62-120h24Z" fill="#9a4f2b"/><path d="M-90-318h180v34H-90ZM-84-262h168v20H-84ZM-80-218h160v20H-80Z" fill="#b8643a"/><path d="M-110-130h220l8 30h-236Z" fill="#b8643a"/><path d="M-104-100h26l-12 220h-22ZM104-100H78l12 220h22ZM-62-100h18v150h-18ZM62-100H44V50h18Z" fill="#9a4f2b"/><path d="M-84 0H84v14H-84Z" fill="#9a4f2b"/>',
+  '<path d="M-150-120q-26-190 150-214 176 24 150 214Z" fill="#c9973a"/><path d="M-120-120q-16-160 120-182 136 22 120 182Z" fill="#dba63f"/><g fill="#9a7020"><circle cx="-50" cy="-236" r="6"/><circle cy="-254" r="6"/><circle cx="50" cy="-236" r="6"/><circle cx="-62" cy="-180" r="6"/><circle cy="-196" r="6"/><circle cx="62" cy="-180" r="6"/></g><path d="M-184-150q0-34 34-34t34 34V50h-68ZM184-150q0-34-34-34t-34 34V50h68Z" fill="#c9973a"/><path d="M-124-90h248q14 40 0 74h-248q-14-34 0-74Z" fill="#dba63f"/><path d="M-128-16h256V54h-256Z" fill="#b98a30"/><path d="M-168 50h30l-10 70h-14ZM168 50h-30l10 70h14Z" fill="#eef0f2"/>',
+  '<path d="M-100-310q100-22 200 0 16 110-6 190H-94q-22-80-6-190Z" fill="#9a2f2b"/><path d="M-34-284h68v18h-68Z" fill="#c9973a"/><path d="M-116-130q116-20 232 0l6 40q-122 20-244 0Z" fill="#b53a35"/><path d="M-96-84h18l-26 204h-16ZM96-84H78l26 204h16ZM-58-80h14l-8 150h-14ZM58-80H44l8 150h14Z" fill="#eef0f2"/>',
+  '<g transform="rotate(-9 110 110)"><path d="M-96-330h22l12 210h-24ZM96-330H74L62-120h24Z" fill="#c3cad1"/><path d="M-90-318h180v34H-90Z" fill="#eef0f2"/><path d="M-84-262h168v20H-84Z" fill="#eef0f2" transform="rotate(14 84 -252)"/><path d="M-110-130h220l8 30h-236Z" fill="#eef0f2"/><path d="M104-100H78l12 220h22ZM-62-100h18v150h-18ZM62-100H44V50h18Z" fill="#c3cad1"/></g><path d="M-250 102l210-16 2 22-210 14Z" fill="#c3cad1"/>',
+];
+
+const rope = '<path d="M-14 0h28v-250h-28ZM-46 0h92v-16h-92Z" fill="#c9973a"/><circle cy="-262" r="24" fill="#c9973a"/>';
+const barrier = `<g transform="translate(90 560)">${rope}</g><g transform="translate(870 560)">${rope}</g><path d="M104 330q376 190 752 0" fill="none" stroke="#9a2f2b" stroke-width="20" stroke-linecap="round"/>`;
+
+const root = document.querySelector('.walk');
+const arrow = (turn) => `<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="rotate: ${turn}deg"><path d="M3 11h15M12 5l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+root.innerHTML = halls
+  .map((hall, index) => {
+    const back = index ? `<button type="button" data-to="${index - 1}" aria-label="Back to room ${index}">${arrow(180)}</button>` : '';
+    const on = index < halls.length - 1 ? `<button type="button" data-to="${index + 1}" aria-label="On to room ${index + 2}">${arrow(0)}</button>` : '';
+    return `<div class="walk-page" ${index ? 'inert' : ''}><section class="hall" aria-label="Room ${index + 1}" style="--wall: ${hall.wall}; --floor: ${hall.floor}; --ink: ${hall.ink}">
+      <p class="hall-number" data-depth="-0.55" aria-hidden="true">${index + 1}</p>
+      <svg viewBox="0 0 960 600" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g data-depth="0.12"><g transform="translate(480 426)">${seats[index]}</g></g>${index === 2 ? '' : `<g data-depth="0.6">${barrier}</g>`}</svg>
+      <div class="hall-card"><h2>${hall.title}</h2><p>${hall.says}</p></div>
+      <nav aria-label="Rooms">${back}${on}</nav>
+    </section></div>`;
+  })
+  .join('');
+
+function enter(next) {
+  [...root.children].forEach((page, index) => (page.inert = index !== next));
+  walk.go(next);
+}
+const walk = createWalk(root, () => ({ wall, deep, stiffness, damping }), enter);
+root.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-to]');
+  if (button) enter(Number(button.dataset.to));
+});
+</script>
+</body>
+</html>

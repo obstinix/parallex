@@ -46,6 +46,98 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  curtain: {
+    async use(page) {
+      await page.getByRole('button', { name: 'Curtain' }).click();
+      await pause(page, 2600);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('region', { name: 'Act two' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Act one' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Play it again' })).toBeFocused();
+    },
+  },
+  blinds: {
+    async use(page) {
+      await page.getByRole('button', { name: 'Look through' }).click();
+      await pause(page, 1200);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('region', { name: 'A cheese shop' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'The blind is down' })).toHaveCount(0);
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('region', { name: 'A cheese shop' })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Look through' })).toBeFocused();
+    },
+  },
+  iris: {
+    async use(page) {
+      await page.getByRole('button', { name: 'One more' }).click();
+      await pause(page, 1300);
+      await page.getByRole('button', { name: 'One more' }).click();
+      await pause(page, 1100);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('region', { name: 'Photo 15' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Photo 14' })).toHaveCount(0);
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('region', { name: 'Photo 16' })).toBeVisible();
+    },
+  },
+  'pixel-rows': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Knit the other one' }).click();
+      await pause(page, 1900);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('region', { name: 'Right sleeve' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Left sleeve' })).toHaveCount(0);
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('region', { name: 'Right sleeve' })).toHaveCount(0);
+    },
+  },
+  fold: {
+    async use(page) {
+      await page.getByRole('button', { name: 'Fold the map' }).click();
+      await pause(page, 1600);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('region', { name: 'A field with a cow' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'A road map' })).toHaveCount(0);
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('region', { name: 'A field with a cow' })).toHaveCount(0);
+      await expect(page.getByRole('region', { name: 'A road map' })).toBeVisible();
+    },
+  },
+  'push-with-depth': {
+    async use(page) {
+      await page.getByRole('button', { name: 'On to room 2' }).click();
+      await pause(page, 1100);
+      const { width, height } = page.viewportSize()!;
+      await drag(page, { x: width * 0.72, y: height * 0.66 }, { x: width * 0.3, y: height * 0.66 }, 16);
+      await pause(page, 1000);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('region', { name: 'Room 2' })).toBeVisible();
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('region', { name: 'Room 3' })).toBeVisible();
+      await page.keyboard.press('ArrowLeft');
+      await expect(page.getByRole('region', { name: 'Room 2' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Room 3' })).toHaveCount(0);
+    },
+  },
   'horizontal-passage': {
     use: (page) => roll(page, 1500, 60),
     async keys(page) {

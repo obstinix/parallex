@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curtain</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.curtain {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+.curtain-page {
+  position: absolute;
+  inset: 0;
+}
+.curtain-page[hidden] {
+  display: none;
+}
+.curtain-cloth {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.curtain-cloth path {
+  fill: #7b3473;
+}
+.curtain-cloth path:nth-child(2) {
+  fill: #5c2456;
+}
+.curtain-cloth path:nth-child(3) {
+  fill: #421840;
+}
+.curtain-cloth path:nth-child(4) {
+  fill: none;
+  stroke: var(--straw, #c9973a);
+  stroke-width: 9;
+  stroke-dasharray: 5 3;
+}
+.theatre {
+  width: 100%;
+  height: 100vh;
+}
+.scene {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: #dbc08a;
+  color: #14171c;
+}
+.scene > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.scene-words {
+  position: absolute;
+  top: 7%;
+  left: max(9%, 30px);
+  max-width: min(360px, 70%);
+}
+.scene h2 {
+  margin: 0;
+  font-size: clamp(44px, 9vw, 104px);
+  font-weight: 640;
+  font-stretch: 80%;
+  letter-spacing: -0.05em;
+  line-height: 0.86;
+}
+.scene p {
+  margin: 14px 0 0;
+  font-size: 18px;
+  line-height: 1.3;
+}
+.scene button {
+  position: absolute;
+  right: max(9%, 30px);
+  bottom: 6%;
+  height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 99px;
+  background: #eef0f2;
+  color: #14171c;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.scene button:focus-visible {
+  outline: 3px solid #14171c;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .scene-words {
+    top: 5%;
+    max-width: 52%;
+  }
+  .scene > svg {
+    object-position: 50% 100%;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="theatre">
+  <div class="curtain">
+    <div class="curtain-page" data-page="0"></div>
+    <div class="curtain-page" data-page="1" hidden inert></div>
+    <svg class="curtain-cloth" aria-hidden="true"><g><path/><path/><path/><path/></g><g><path/><path/><path/><path/></g></svg>
+  </div>
+</div>
+
+<script type="module">
+const time = 0.8;
+const pleats = 9;
+const gather = 0.05;
+const hem = 70;
+
+function createCurtain(root, read, rested) {
+  const halves = [...root.querySelectorAll('.curtain-cloth g')].map((half) => [...half.children]);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const pageOf = (index) => root.querySelector(`[data-page="${index}"]`);
+  const pagesNow = () => [...root.querySelectorAll('[data-page]')];
+  const first = pagesNow().find((page) => !page.hidden);
+  let folds = [];
+  let lit = Number(first.dataset.page);
+  let target = lit;
+  let held = 0;
+  let owed = false;
+  let carry = false;
+  let frame = 0;
+  let last = 0;
+
+  const open = () => root.clientWidth * read().gather;
+  const shut = () => root.clientWidth / 2 + 8;
+
+  function enter(index) {
+    const lost = document.activeElement === document.body || root.contains(document.activeElement);
+    if (carry && lost) pageOf(index)?.querySelector('a, button, input')?.focus({ preventScroll: true });
+    carry = false;
+  }
+
+  function light() {
+    for (const page of pagesNow()) page.style.visibility = Number(page.dataset.page) === lit ? 'visible' : 'hidden';
+  }
+
+  function show() {
+    const [width, height] = [root.clientWidth, root.clientHeight];
+    halves.forEach((paths, side) => {
+      const x = (place) => (side ? width - place : place).toFixed(1);
+      const end = folds.at(-1);
+      const shapes = [`M${x(-9)} 0L${x(end.top)} 0L${x(end.low)} ${height}L${x(-9)} ${height}Z`, '', '', `M${x(-9)} ${height - 34}L${x(end.low - (end.low - end.top) * (34 / height))} ${height - 34}`];
+      for (let i = 1; i < folds.length; i++) {
+        const [near, far] = [folds[i - 1], folds[i]];
+        for (const [which, high, low] of [[1, 0.56, 0.42], [2, 0.84, 0.74]]) {
+          const top = near.top + (far.top - near.top) * high;
+          const foot = near.low + (far.low - near.low) * low;
+          const bend = height * 0.5;
+          shapes[which] += `M${x(top)} 0C${x(top)} ${bend} ${x(foot)} ${bend} ${x(foot)} ${height}L${x(far.low)} ${height}L${x(far.top)} 0Z`;
+        }
+      }
+      paths.forEach((path, index) => path.setAttribute('d', shapes[index]));
+    });
+  }
+
+  function step(seconds) {
+    const { time, hem } = read();
+    const pull = 5.4 / time;
+    const lead = folds.at(-1);
+    const goal = lit === target ? open() : shut();
+    lead.speed += ((goal - lead.top) * pull * pull - lead.speed * 2 * pull) * seconds;
+    lead.top += lead.speed * seconds;
+    for (let i = folds.length - 2; i > 0; i--) {
+      const fold = folds[i];
+      fold.speed += ((folds[i - 1].top + folds[i + 1].top - 2 * fold.top) * pull * pull * 5 - fold.speed * 4 * pull) * seconds;
+      fold.top += fold.speed * seconds;
+    }
+    for (const fold of folds.slice(1)) {
+      fold.swing += ((fold.top - fold.low) * hem - fold.swing * 6.5) * seconds;
+      fold.low += fold.swing * seconds;
+    }
+    const tight = (open() / folds.length) * 0.5;
+    for (let i = folds.length - 2; i > 0; i--) {
+      const [fold, outer] = [folds[i], folds[i + 1]];
+      if (fold.top > outer.top - tight) Object.assign(fold, { top: outer.top - tight, speed: Math.min(fold.speed, outer.speed) });
+      if (fold.low > outer.low - tight) Object.assign(fold, { low: outer.low - tight, swing: Math.min(fold.swing, outer.swing) });
+    }
+  }
+
+  function tick(now) {
+    const passed = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    for (let i = 0; i < 4; i++) step(passed / 4);
+    const lead = folds.at(-1);
+    if (lit !== target) {
+      held = Math.min(lead.top, lead.low) > root.clientWidth / 2 ? held + passed : 0;
+      if (held > 0.1) {
+        lit = target;
+        held = 0;
+        light();
+        enter(lit);
+        owed = true;
+      }
+    }
+    show();
+    const still = lit === target && folds.every((fold, i) => Math.abs(fold.top - (open() * i) / (folds.length - 1)) < 0.6 && Math.abs(fold.low - fold.top) < 0.6 && Math.abs(fold.swing) < 6);
+    if (still) settle();
+    frame = still ? 0 : requestAnimationFrame(tick);
+  }
+
+  function settle() {
+    lay();
+    if (!owed) return;
+    owed = false;
+    rested(lit);
+  }
+
+  function lay() {
+    const count = Math.round(read().pleats);
+    folds = Array.from({ length: count + 1 }, (_, i) => {
+      const top = (open() * i) / count;
+      return { top, speed: 0, low: top, swing: 0 };
+    });
+    show();
+  }
+
+  function wake() {
+    if (frame) return;
+    if (folds.length !== Math.round(read().pleats) + 1) lay();
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  const resized = new ResizeObserver(() => frame || lay());
+  resized.observe(root);
+  lay();
+  light();
+
+  return {
+    wake,
+    go(next) {
+      target = next;
+      carry ||= root.contains(document.activeElement);
+      if (calm.matches) {
+        if (lit !== target) owed = true;
+        lit = target;
+        light();
+        enter(lit);
+        return settle();
+      }
+      light();
+      wake();
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const acts = [
+  { act: 'Act one', says: 'A kitchen in 1962.', next: 'Curtain', chair: 356, turn: 1, hour: [0, -17], kettle: 590, sky: '#1d4e9e' },
+  { act: 'Act two', says: 'The same kitchen. Somebody has moved the chair.', next: 'Play it again', chair: 612, turn: -1, hour: [15, 8], kettle: 590, sky: '#14171c' },
+];
+
+function kitchen({ chair, turn, hour, kettle, sky }) {
+  const tiles = Array.from({ length: 15 }, (_, i) => `M${i * 72 - 40} 470 ${i * 108 - 290} 640`).join('');
+  return `<path d="M0 0h960v470H0Z" fill="#dbc08a"/><path d="M0 470h960v130H0Z" fill="#8f5a3a"/><path d="${tiles}M0 508h960M0 556h960" stroke="#6f4128" stroke-width="4"/>
+    <path d="M0 452h960v18H0Z" fill="#6f4128"/>
+    <path d="M712 120h170v176H712Z" fill="${sky}"/><path d="M797 120v176M712 206h170" stroke="#eef0f2" stroke-width="9"/><path d="M704 112h186v192H704Z" fill="none" stroke="#eef0f2" stroke-width="16"/><path d="M690 304h214v14H690Z" fill="#eef0f2"/>${sky === '#14171c' ? '<circle cx="842" cy="160" r="15" fill="#eef0f2"/>' : '<path d="M723 268q20-30 42-12 8-22 24-8v40h-66Z" fill="#eef0f2" opacity=".6"/>'}
+    <circle cx="612" cy="146" r="40" fill="#eef0f2" stroke="#14171c" stroke-width="8"/><path d="M612 146l${hour[0]} ${hour[1]}M612 146v-28" stroke="#14171c" stroke-width="6" stroke-linecap="round"/>
+    <path d="M${kettle - 34} 336h68l-9-44q-25-16-50 0Z" fill="#14171c"/><path d="M${kettle + 26} 318q28-2 34-26M${kettle - 20} 288q20-34 40 0" fill="none" stroke="#14171c" stroke-width="8" stroke-linecap="round"/>
+    <path d="M450 336h230v16H450Z" fill="#eef0f2"/><path d="M468 352h14l-10 152h-12ZM648 352h14l8 152h-12Z" fill="#eef0f2"/><path d="M450 352h230v10H450Z" fill="#c3cad1"/>
+    <g transform="translate(${chair} 0) scale(${turn} 1)"><path d="M-44 232h16l10 158h-14ZM-38 250h60v12h-58ZM-36 284h60v12h-58Z" fill="#9a2f2b" transform="translate(-4 0)"/><path d="M-46 386h104v14H-46Z" fill="#9a2f2b"/><path d="M-40 400h12l-6 112h-12ZM42 400h12l10 112H52Z" fill="#9a2f2b"/></g>`;
+}
+
+const root = document.querySelector('.curtain');
+acts.forEach((act, index) => {
+  root.children[index].innerHTML = `<section class="scene" aria-label="${act.act}">
+    <svg viewBox="0 0 960 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${kitchen(act)}</svg>
+    <div class="scene-words"><h2>${act.act}</h2><p>${act.says}</p></div>
+    <button type="button" data-to="${1 - index}">${act.next}</button>
+  </section>`;
+});
+const change = createCurtain(root, () => ({ time, pleats, gather, hem }), (at) => only([at]));
+
+const pages = [...root.querySelectorAll('[data-page]')];
+const only = (list) => pages.forEach((page, index) => (page.hidden = !list.includes(index)));
+root.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-to]');
+  if (!button) return;
+  const next = Number(button.dataset.to);
+  pages.forEach((page, index) => (page.inert = index !== next));
+  pages[next].hidden = false;
+  change.go(next);
+});
+</script>
+</body>
+</html>

@@ -73,6 +73,12 @@ export const arrangement: Record<string, Arrangement> = {
   'speed-dependent-skew': { wide: [1, 7, 'full'], medium: [1, 6, 'full'], phone: 'high', scrolls: true, moment: 0.4 },
   'progress-along-a-path': { wide: [8, 5, 'full'], medium: [7, 6, 'full'], phone: 'full', scrolls: true, moment: 0.35 },
   'handed-on-title': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'high', scrolls: true, moment: 0.25 },
+  curtain: { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'mid', boxed: true, moment: 0.3 },
+  blinds: { wide: [1, 7, 'high'], medium: [1, 12, 'mid'], phone: 'mid', boxed: true, moment: 0.55 },
+  iris: { wide: [8, 5, 'high'], medium: [1, 6, 'high'], phone: 'high', boxed: true, moment: 0.14 },
+  'pixel-rows': { wide: [1, 5, 'high'], medium: [7, 6, 'high'], phone: 'high', boxed: true, moment: 0.62 },
+  fold: { wide: [6, 7, 'high'], medium: [1, 12, 'mid'], phone: 'mid', boxed: true, moment: 0.62 },
+  'push-with-depth': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'high', boxed: true, moment: 0.14 },
 };
 
 export const groupOrder = [
