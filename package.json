@@ -1,7 +1,8 @@
 {
   "name": "tuggernaut",
   "private": true,
-  "version": "3.0.0-alpha.0",
+  "version": "3.0.0",
+  "description": "Interface motion you can pick up. 117 animated React and HTML components with live previews, editable code, shadcn install and ready prompts for coding agents.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "engines": {
@@ -10,7 +11,6 @@
   "scripts": {
     "compose": "node scripts/compose.ts",
     "stills": "node scripts/stills.ts",
-    "forward": "node scripts/forward.ts",
     "dev": "node scripts/compose.ts && next dev",
     "build": "node scripts/compose.ts && next build",
     "start": "next start",
