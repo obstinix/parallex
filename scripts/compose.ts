@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import type { Meta } from '../components/meta.ts';
-import { arrangement, groupOrder } from '../src/catalogue/arrange.ts';
+import { rankOf } from '../src/catalogue/order.ts';
 import { readSource } from '../src/code/read.ts';
 import { site } from '../src/site.ts';
 import { registry, registryItem } from '../src/publish/registry.ts';
@@ -40,8 +40,7 @@ async function find() {
       });
     }
   }
-  const placeOf = ({ group, id }: Meta) => groupOrder.indexOf(group) * 1000 + (Object.keys(arrangement).indexOf(id) + 1000) % 1000;
-  return found.sort((a, b) => placeOf(a.meta) - placeOf(b.meta));
+  return found.sort((a, b) => rankOf(a.meta.id) - rankOf(b.meta.id));
 }
 
 const zipped = (text: string) => gzipSync(text, { level: 9 }).length;
@@ -66,8 +65,9 @@ await write(
 
 const entries: string[] = [];
 const library: string[] = [];
-for (const { folder, meta, react, html, demo } of pieces) {
-  const reading = { react: await readSource(react, 'tsx'), html: await readSource(html, 'html') };
+library.push(...(await Promise.all(pieces.map(async ({ folder, meta, react, html, demo }) => {
+  const [inTsx, inPage] = await Promise.all([readSource(react, 'tsx'), readSource(html, 'html')]);
+  const reading = { react: inTsx, html: inPage };
   const pages = stagePages(meta, { react, html }, { react: reading.react.values, html: reading.html.values }, demo !== undefined);
   await write(inRoot('.generated/stage', `${meta.id}.piece.tsx`), pages.piece);
   if (standing.includes(meta.id)) {
@@ -81,9 +81,18 @@ for (const { folder, meta, react, html, demo } of pieces) {
   await write(inRoot('public/r', `${meta.id}.json`), `${JSON.stringify(registryItem(meta, react), null, 2)}\n`);
   await write(inRoot('public/components', `${meta.id}.md`), componentPage(meta, react, html));
   await write(inRoot('public/components', `${meta.id}.html`), html);
-  library.push(
-    `  { meta: ${meta.id.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())}, folder: '${folder.replace('components/', '')}', size: ${JSON.stringify(await sizes(react, html))} },`,
-  );
+  return `  { meta: ${meta.id.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())}, folder: '${folder.replace('components/', '')}', size: ${JSON.stringify(await sizes(react, html))} },`;
+}))));
+
+const common = await readText('src/machine/lathe.ts');
+const known = new Map([...common.matchAll(/^export (const|type|function) (\w+)/gm)].map(([, kind, name]) => [name!, kind === 'type' ? 'type ' : '']));
+for (const { folder, meta, react } of pieces) {
+  if (!react.includes('function createEasel(')) continue;
+  const chunks = react.split(/\n(?=(?:export )?(?:const|type|function) \w)/);
+  const own = chunks.filter((chunk) => !known.has(/^(?:const|type|function) (\w+)/.exec(chunk)?.[1] ?? ''));
+  const used = [...known].filter(([name]) => own.some((chunk) => new RegExp(`\\b${name}\\b`).test(chunk)));
+  const [first, ...rest] = own;
+  await write(inRoot('.generated/wall', `${folder.split('/').at(-1)}.tsx`), `${first}\nimport { ${used.map(([name, kind]) => kind + name).join(', ')} } from '../../src/machine/lathe.ts';\n${rest.join('\n')}`.replace("'use client';", "'use client';\n"));
 }
 
 for (const { meta, react } of pieces) {

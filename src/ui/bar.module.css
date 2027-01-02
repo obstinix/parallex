@@ -53,13 +53,18 @@
   color: var(--ink) !important;
 }
 
+:global(:root[data-left='wall']) .home,
+:global(:root[data-right='wall']) .side {
+  color: var(--wall-ink) !important;
+}
+
 .bar[data-home] .home {
   --thread: var(--topstitch);
   background: repeating-linear-gradient(to right, var(--thread) 0 var(--s2), transparent 0 calc(var(--s2) + var(--s1))) 0 calc(100% - var(--s1)) / 100% var(--focus-width) no-repeat;
 }
 
 :global(:root[data-left='wall']) .home {
-  --thread: var(--ink) !important;
+  --thread: var(--wall-ink) !important;
 }
 
 .side {

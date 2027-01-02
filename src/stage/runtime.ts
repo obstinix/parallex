@@ -14,14 +14,44 @@ export type Given = {
 };
 export type Recorded = { type: string; at: number; path: number[]; x: number; y: number; value?: string; init: Record<string, unknown> };
 
+const LATHE = Symbol.for('lathe');
+
+type Lathe = { draw: (scene: object, onto: object) => boolean };
+const rush = { on: false, owed: new Map<object, () => void>() };
+
+function borrow() {
+  const mine = globalThis as unknown as Record<symbol, { lathes?: Lathe[] }>;
+  try {
+    const { lathes } = (parent as unknown as typeof mine)[LATHE] ?? {};
+    if (parent === window || !lathes) return;
+    const draw = (lathe: Lathe) => (scene: object, onto: object) => {
+      if (!rush.on) return lathe.draw(scene, onto);
+      rush.owed.set(onto, () => lathe.draw(scene, onto));
+      return true;
+    };
+    mine[LATHE] = { lathes: lathes.map((lathe) => ({ ...lathe, draw: draw(lathe) })) };
+  } catch {
+    return;
+  }
+}
+borrow();
+
 const GESTURE_GAP = 500;
 const KEPT_GESTURES = 9;
 const MARK_EVERY = 15;
+const SPARE = { least: 2, most: 6, wait: 60 };
 const POINTER = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click'] as const;
 const KEYS = ['keydown', 'keyup'] as const;
 const WRITTEN = 'textarea, input:not([type]), input[type=text], input[type=password], input[type=search]';
 
 const readValue = (text: string) => (/^(0|[1-9]\d*)?(\.\d+)?$/.test(text) ? Number(text) : text);
+
+const idle = () =>
+  new Promise<number>((resolve) => {
+    const ask = window.requestIdleCallback;
+    if (ask) ask.call(window, (left) => resolve(Math.min(SPARE.most, Math.max(SPARE.least, left.timeRemaining() - 3))), { timeout: SPARE.wait });
+    else window.setTimeout(() => resolve(SPARE.least), 16);
+  });
 
 function createStage() {
   const values: (number | string)[] = [];
@@ -41,6 +71,7 @@ function createStage() {
   let down = false;
   let film: Recorded[] | null = null;
   let act: { over: boolean } | null = null;
+  let posed: { take: Recorded[]; next: number; from: number } | null = null;
   let hovered: Element | null = null;
   let hand: { x: number; y: number; down: boolean } | null = null;
   const reel = { take: [] as Recorded[], next: 0, from: 0 };
@@ -79,6 +110,10 @@ function createStage() {
   const focus = HTMLElement.prototype.focus;
   HTMLElement.prototype.focus = function (options) {
     if (!act) focus.call(this, options);
+  };
+  const intoView = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (options) {
+    if (!act) intoView.call(this, options);
   };
   const showModal = HTMLDialogElement.prototype.showModal;
   HTMLDialogElement.prototype.showModal = function () {
@@ -236,6 +271,7 @@ function createStage() {
       );
     }
     act = null;
+    posed = null;
     hand = null;
     hovered = null;
     replaying = false;
@@ -245,7 +281,10 @@ function createStage() {
   function record(event: Event) {
     if (!event.isTrusted || !(event.target instanceof Element)) return;
     if (event.type === 'input' && !event.target.matches(WRITTEN)) return;
-    if (act) endAct();
+    if (act) {
+      endAct();
+      if (!clock.rate) clock.setRate(1);
+    }
     if (replaying) return;
     const now = clock.now();
     if (film) {
@@ -440,6 +479,61 @@ function createStage() {
       hand = null;
       replaying = false;
       paint();
+    },
+    async pose(take: Recorded[], until: number, taken: () => boolean) {
+      if (replaying || act) return;
+      const mine = { over: false };
+      act = mine;
+      replaying = true;
+      clock.setRate(0);
+      const from = clock.now();
+      let next = 0;
+      rush.on = true;
+      while (!mine.over && !taken() && clock.now() - from < until) {
+        const spare = await idle();
+        const began = clock.real.now();
+        do {
+          while (next < take.length && take[next]!.at <= clock.now() - from) {
+            send(take[next++]!);
+            await null;
+          }
+          clock.step();
+        } while (!mine.over && clock.now() - from < until && clock.real.now() - began < spare);
+      }
+      rush.on = false;
+      for (const draw of rush.owed.values()) draw();
+      rush.owed.clear();
+      if (!mine.over) posed = { take, next, from };
+    },
+    async play() {
+      clock.setRate(1);
+      const mine = act;
+      if (!posed || !mine) return;
+      const { take, next, from } = posed;
+      posed = null;
+      for (const event of take.slice(next)) {
+        while (!mine.over && clock.now() - from < event.at) await new Promise((resolve) => clock.real.frame(resolve));
+        if (mine.over) return;
+        send(event);
+        if (event.type.startsWith('pointer')) {
+          const middle = origin();
+          hand = { x: event.x + middle.x, y: event.y + middle.y, down: event.init.buttons === 1 };
+          paint();
+        }
+        await null;
+      }
+      hover(null, { pointerType: 'mouse', pointerId: 1 });
+      act = null;
+      hand = null;
+      replaying = false;
+      paint();
+    },
+    hold() {
+      clock.setRate(0);
+    },
+    yield() {
+      endAct();
+      if (!clock.rate) clock.setRate(1);
     },
     endAct,
     async load(take: Recorded[]) {

@@ -7,7 +7,7 @@ import { CopyButton } from '@/ui/copy-button.tsx';
 import type { Spot } from './run.ts';
 import styles from './tag.module.css';
 
-type Props = { spot: Spot; name: string; id: string | undefined; room: { width: number; height: number }; onSay: (words: string) => void };
+type Props = { spot: Spot; name: string; id: string; room: { width: number; height: number }; onSay: (words: string) => void };
 
 const NEED = 64;
 
@@ -24,12 +24,8 @@ export function Tag({ spot, name, id, room }: Props) {
         style={{ '--x': `${x}px`, '--y': `${below ? y + tall / 2 : y - tall / 2}px`, '--room': `${room.width}px` } as CSSProperties}
       >
         <span>{name}</span>
-        {id ? (
-          <>
-            <Link href={`/components/${id}/`} tabIndex={-1}>Open</Link>
-            <CopyButton wide text={() => codeOf(id)} label="Copy code" />
-          </>
-        ) : null}
+        <Link href={`/components/${id}/`} tabIndex={-1}>Open</Link>
+        <CopyButton wide text={() => codeOf(id)} label="Copy code" />
       </div>
     </>
   );

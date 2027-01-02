@@ -22,7 +22,7 @@ export function keep(text: string) {
 export function found(search: string) {
   const places = new Map<PartId, [number, number]>();
   for (const each of (new URLSearchParams(search).get(KEY) ?? '').split('_')) {
-    const [, id, x, y] = /^(\w+)\.(-?\d{1,2})\.(-?\d{1,2})$/.exec(each) ?? [];
+    const [, id, x, y] = /^([a-z-]+)\.(-?\d{1,2})\.(-?\d{1,2})$/.exec(each) ?? [];
     if (id) places.set(id as PartId, [Number(x), Number(y)]);
   }
   return places;

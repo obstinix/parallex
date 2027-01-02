@@ -45,7 +45,7 @@ export const framesAsked = (page: Page) =>
     return asked;
   });
 
-const patience = process.env.CI ? 6 : 1;
+export const patience = process.env.CI ? 6 : 1;
 
 export const rests = (page: Page) =>
   expect.poll(() => framesAsked(page), { timeout: 12_000 * patience, intervals: [400] }).toBe(0);

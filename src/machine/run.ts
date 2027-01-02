@@ -1,17 +1,16 @@
 import { found, keep, written } from './address.ts';
-import type { Layout, PartId } from './layout.ts';
-import { type Live, STEPS } from './live.ts';
+import { CM, type Layout, type PartId } from './layout.ts';
+import type { Live } from './live.ts';
 import { type Shade, capsules, cast, shadeOf } from './shadow.ts';
 import type { Sound } from './sound.ts';
 import { createWorld, type Marble, type Piece } from './world.ts';
 
-type Moving = Piece & { goalX: number; goalY: number; speedX: number; speedY: number; near: Shade; far: Shade; wrapper: HTMLElement; path: number; place: string; felt: string; above: boolean };
+type Moving = Piece & { goalX: number; goalY: number; speedX: number; speedY: number; near: Shade; far: Shade; wrapper: HTMLElement; path: number; place: string; above: boolean; lamp: readonly [x: number, y: number, z: number]; held: number };
 type Colours = { ink: string; print: string; wall: string; hole: string; slate: string; marbles: string[]; topstitch: string };
 export type Spot = { id: PartId; x: number; y: number; wide: number; tall: number };
 type Hooks = {
   live: Live;
   sound: Sound;
-  bell: { current: { ring: (push?: number) => void; at: () => number } | null };
   point: (spot: Spot | null) => void;
   moved: (any: boolean) => void;
   say: (id: PartId, words: 'moved' | 'used' | 'blocked', where?: string) => void;
@@ -20,9 +19,13 @@ export type Run = ReturnType<typeof createRun>;
 
 const LAMP = { x: 900, y: 120 };
 const TRUST = 5;
+const LAMP_HIGH = 880;
+const OVERHEAD = 180;
+const NAMES = ['red', 'blue', 'white', 'black', 'plum'];
 
 export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
   const { live, sound } = hooks;
+  const { hands } = live;
   const world = createWorld(layout);
   const under = root.querySelector<HTMLCanvasElement>('[data-under]')!;
   const over = root.querySelector<HTMLCanvasElement>('[data-over]')!;
@@ -45,54 +48,29 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
   let grip: { part: Moving; dx: number; dy: number; fromX: number; fromY: number; moved: boolean; pointer: number } | null = null;
   let hovered: PartId | null = null;
   let asleep = false;
+  let covered = false;
+  let turn = 0;
+  let onPan = 0;
+  let onTape = false;
 
   for (const part of parts) {
-    const { solid, wide: w, tall: t, id } = part;
+    const { wide: w, tall: t, id } = part;
     const shape = (pen: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D) => {
-      if (id === 'bell') {
-        pen.fill(new Path2D('M-10-34h20l26 74h-72Z'));
-        pen.fillRect(-2, -58, 4, 26);
-        pen.beginPath();
-        pen.arc(0, 50, 9, 0, 7);
-        pen.fill();
-      } else if (id === 'count') {
-        const g = t * 0.92;
-        for (const n of [-1, 0, 1]) pen.fillRect(n * w * 0.285 - w * 0.13, -g / 2, w * 0.26, g);
-      } else if (id === 'pocket') {
-        pen.scale(w / 176, w / 176);
-        pen.fill(new Path2D('M-80-58Q0-46 80-58L72 26Q70 38 60 44L8 64q-8 3-16 0l-52-20q-10-6-12-18Z'));
-      } else if (id === 'toast') {
-        pen.beginPath();
-        pen.roundRect(-w / 2, t * 0.03, w, t * 0.47, [26, 26, 10, 10]);
-        pen.fill();
-      } else if (id === 'check') {
-        capsules(solid)(pen);
-        pen.beginPath();
-        pen.roundRect(-w / 2 + 8, -8, 40, 40, 10);
-        pen.fill();
-      } else if (id === 'progress') {
-        capsules(solid)(pen);
-        pen.rotate((part.tilt * Math.PI) / 180);
-        pen.beginPath();
-        pen.roundRect(-w / 2, -t / 2, w, t, 15);
-        pen.fill();
-      } else if (id === 'tabs') {
-        pen.rotate((part.tilt * Math.PI) / 180);
-        pen.beginPath();
-        pen.roundRect(-w / 2, -t / 2 + 36, w, t - 36, 14);
-        pen.fill();
-      } else capsules(solid)(pen);
+      if (id !== 'pocket') return;
+      pen.scale(w / 176, w / 176);
+      pen.fill(new Path2D('M-80-58Q0-46 80-58L72 26Q70 38 60 44L8 64q-8 3-16 0l-52-20q-10-6-12-18Z'));
     };
     const blur = R * 0.62;
-    const slope = Math.abs(Math.sin((part.tilt * Math.PI) / 180)) * w;
     Object.assign(part, {
       goalX: part.x,
       goalY: part.y,
       speedX: 0,
       speedY: 0,
       path: 0,
-      near: shadeOf(w * 1.2, t * 1.2 + slope, blur, shape as never),
-      far: shadeOf(w * 1.2, t * 1.2 + slope, blur * 2.3, shape as never),
+      held: 0,
+      lamp: [0, 0, 0],
+      near: shadeOf(w * 1.2, t * 1.2, blur, shape as never),
+      far: shadeOf(w * 1.2, t * 1.2, blur * 2.3, shape as never),
       wrapper: root.querySelector<HTMLElement>(`[data-part-id="${id}"]`)!,
     });
   }
@@ -235,94 +213,70 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
     if (hovered === part.id) hooks.point(spotOf(part));
   }
 
-  function touchTab(index: number) {
-    root.querySelectorAll<HTMLElement>('[data-part-id="tabs"] [role="tab"]')[index]?.click();
-  }
-
-  function warm(x: number, y: number) {
-    const button = root.querySelector<HTMLElement>('[data-part-id="send"] button');
-    if (!button) return;
-    const box = root.getBoundingClientRect();
-    const [px, py] = toPage(x, y);
-    button.dispatchEvent(new PointerEvent('pointerdown', { clientX: box.left + px, clientY: box.top + py, bubbles: false, button: 0 }));
-  }
-
-  function use(id: PartId, x?: number, y?: number) {
+  function use(id: PartId) {
     const part = parts.find((each) => each.id === id)!;
-    const { state } = world;
-    const share = x === undefined ? null : (x - part.x) / part.wide + 0.5;
     part.hit = 1;
-    if (id === 'switch') {
-      state.on = !state.on;
-      sound.tick();
-    } else if (id === 'volume') state.volume = share === null ? (state.volume >= 95 ? 0 : state.volume + 10) : Math.max(0, Math.min(100, (share - 0.05) * 111));
-    else if (id === 'bell') {
-      state.bellSpeed += 0.11;
-      hooks.bell.current?.ring(4.4);
-      sound.bell();
-    } else if (id === 'tabs') {
-      state.tab = share === null ? (state.tab + 1) % 4 : Math.max(0, Math.min(3, Math.floor((share - 0.06) * 4.9)));
-      sound.tab(state.tab);
-    } else if (id === 'dial') {
-      state.dialSpeed += 6;
-      sound.dial(4);
-    } else if (id === 'progress') state.progress = 0;
-    else if (id === 'check') {
-      state.checked = !state.checked;
-      sound.tick();
-    } else if (id === 'rating') {
-      state.rating = share === null ? (state.rating % 5) + 1 : Math.max(1, Math.min(5, Math.ceil(share * 5)));
-      sound.star(state.rating - 1);
-    } else if (id === 'toast') {
-      const number = state.count;
-      live.set('toasts', [...live.get('toasts'), { id: `u${performance.now()}`, text: number ? `${number} so far` : 'None yet' }].slice(-3));
-    } else if (id === 'send') {
-      warm(x ?? part.x, y ?? part.y);
-      sound.send();
-      world.press();
-    }
-    share_();
+    if (id === 'umbrella') hands.umbrella?.open();
+    else if (id === 'tape-measure') {
+      const out = live.get('tape') > 3;
+      hands[id]?.lock(!out);
+      if (!out) hands[id]?.go(layout.tape);
+    } else if (id === 'music-box') hands[id]?.play();
+    else if (id === 'pull-cord') hands[id]?.pull();
+    else if (id === 'letter-scale') hands[id]?.load(onPan * 20, 420);
+    else if (id === 'wax-seal') hands[id]?.press();
+    else if (id === 'jack-in-the-box') {
+      if (live.get('jack')) hands[id]?.close();
+      else hands[id]?.open();
+    } else if (id === 'receipt-printer') hands[id]?.tear();
+    else sound.land();
     hooks.say(id, 'used');
   }
 
-  function share_() {
+  function share() {
     const { state } = world;
-    live.set('on', state.on);
-    live.set('volume', Math.round(state.volume * 4) / 4);
-    live.set('progress', Math.min(STEPS, Math.round(state.progress * STEPS * 1.02)));
-    live.set('dial', Math.round(state.dial * 2) / 2);
+    const [open, tape, jack] = [live.get('open'), live.get('tape'), live.get('jack')];
+    if (open !== state.open || tape !== state.tape || (jack !== state.jack && !latched)) world.stand({ open, tape, jack });
+    if (latched && jack) latched = false;
     live.set('count', state.count);
-    live.set('checked', state.checked);
-    live.set('rating', state.rating);
-    if (live.get('tab') !== state.tab) {
-      live.set('tab', state.tab);
-      touchTab(state.tab);
-    }
-    sound.loudness(state.volume / 100);
+    live.set('sound', sound.on);
   }
+  let latched = false;
+
+  const stamp = new Intl.DateTimeFormat('en-GB', { timeStyle: 'medium' });
 
   function hear() {
+    if (covered) return void world.hear();
     for (const event of world.hear()) {
       if (event.kind === 'knock') sound.glass(event.power);
-      else if (event.kind === 'throw') {
-        warm(event.x, event.y + R);
-        sound.send();
-      } else if (event.kind === 'land') {
-        sound.land();
-        const { count } = world.state;
-        if (count % 3 === 1) live.set('toasts', [...live.get('toasts'), { id: `m${count}`, text: `Marble ${count} has landed` }].slice(-3));
-      } else if (event.kind === 'hit') {
-        if (event.part === 'bell') {
-          hooks.bell.current?.ring(Math.sign(world.state.bellSpeed || 1) * 3.6);
-          sound.bell();
-        }
-        else if (event.part === 'tabs' && event.index >= 10) sound.tab(event.index - 10);
-        else if (event.part === 'rating' && event.index >= 20) sound.star(event.index - 20);
-        else if (event.part === 'dial') sound.dial(event.power);
-        else if (event.part === 'check' && event.power === 3) sound.tick();
-        else if (event.power > 1.4) sound.knock(event.power);
+      else if (event.kind === 'land') sound.land();
+      else if (event.kind === 'home') hands['receipt-printer']?.print([String(event.number).padStart(3, '0'), stamp.format(new Date()), NAMES[event.colour]!]);
+      else if (event.kind === 'latch') {
+        latched = true;
+        hands['jack-in-the-box']?.open();
+      } else if (event.kind === 'tip') sound.tick();
+      else if (event.kind === 'hit') {
+        const part = world.by[event.part]!;
+        const { power } = event;
+        if (event.part === 'umbrella') hands.umbrella?.hit((event.x - part.x - part.atX) / part.size, power);
+        else if (event.part === 'music-box') hands[event.part]?.nudge(0.9 + power * 0.25);
+        else if (event.part === 'pull-cord') hands[event.part]?.push(event.way * Math.min(4, power * 0.6));
+        else if (event.part === 'wax-seal') hands[event.part]?.press();
+        else if (event.part === 'jack-in-the-box') hands[event.part]?.knock(power * 1.4);
+        else if (event.part === 'receipt-printer') hands[event.part]?.knock(power);
+        if (power > 1.4 && event.part !== 'umbrella') sound.knock(power);
       }
     }
+    const tape = hands['tape-measure'];
+    if (tape) {
+      const loads = world.marbles.filter(({ on }) => on === 'tape-measure').map(({ share: at }) => ({ at: at * live.get('tape') * CM, weight: 13 }));
+      if (loads.length || onTape) tape.load(loads);
+      onTape = loads.length > 0;
+    }
+    if (world.marbles.some(({ on }) => on === 'music-box')) hands['music-box']?.nudge(0.05);
+    const pan = world.marbles.filter(({ hold }) => hold).length;
+    if (pan !== onPan) hands['letter-scale']?.load(pan * 20, pan > onPan ? 260 : -160);
+    onPan = pan;
   }
 
   function carry() {
@@ -350,12 +304,13 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
     }
   }
 
-  function step(quiet = false) {
+  function step(hidden = false) {
     if (asleep) return;
+    covered = hidden;
     carry();
     if (!calm.matches) world.step();
     hear();
-    if (!quiet) share_();
+    if (!hidden) share();
     lamp.x += (lamp.toX - lamp.x) * 0.035;
     lamp.y += (lamp.toY - lamp.y) * 0.035;
   }
@@ -363,17 +318,51 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
   const lean = (x: number, y: number, height: number) =>
     [(x - lamp.x) * 0.034 * height * (layout.width / 1440 + 0.2), (y - lamp.y) * 0.02 * height + R * 0.62 * height] as const;
 
-  function marbleAt(pen: CanvasRenderingContext2D, marble: Marble, size: number, rise: number) {
+  function seat(marble: Marble) {
+    const part = marble.on && world.by[marble.on];
+    let by = 0;
+    if (part && marble.on === 'tape-measure') {
+      const [, edge] = hands['tape-measure']?.edge(marble.share) ?? [0, 0];
+      by = part.y + part.atY - edge * part.size - R - marble.y;
+    } else if (part && marble.on === 'letter-scale') by = (hands['letter-scale']?.dip() ?? 0) * part.size;
+    const before = seats.get(marble) ?? 0;
+    const now = before + (by - before) * 0.34;
+    seats.set(marble, now);
+    return Math.abs(now) < 0.05 ? 0 : now;
+  }
+  const seats = new Map<Marble, number>();
+
+  function marbleAt(pen: CanvasRenderingContext2D, marble: Marble, size: number, down: number) {
     const { swirl, gloss } = sprites[marble.colour]!;
     const half = (R + 1) * size;
     pen.save();
-    pen.translate(marble.x, marble.y - rise);
+    pen.translate(marble.x, marble.y + down);
     pen.save();
     pen.rotate(marble.turn);
     pen.drawImage(swirl, -half, -half, half * 2, half * 2);
     pen.restore();
     pen.drawImage(gloss, -half, -half, half * 2, half * 2);
     pen.restore();
+  }
+
+  const slant = (far: number) => Math.tanh(far / LAMP_HIGH / 0.8) * 0.8 * LAMP_HIGH;
+
+  function shine() {
+    if (covered) return;
+    let left = 2;
+    for (let n = 0; n < parts.length && left; n++) {
+      const part = parts[(turn + n) % parts.length]!;
+      if (part.id === 'pocket') continue;
+      const next = [slant(lamp.x - part.x - part.atX) / part.size, slant(part.y + part.atY - lamp.y + OVERHEAD) / part.size, LAMP_HIGH / part.size] as const;
+      const moved = Math.abs(next[0] - part.lamp[0]) + Math.abs(next[1] - part.lamp[1]);
+      if (moved < 3 && Math.abs(part.lifted - part.held) < 0.02) continue;
+      part.lamp = next;
+      part.held = part.lifted;
+      hands[part.id]?.shine(next, part.lifted * 46);
+      turn = (turn + n + 1) % parts.length;
+      left--;
+      n = -1;
+    }
   }
 
   const heightOf = (marble: Marble) => (marble.air ? Math.sin((1 - marble.air / marble.long) * Math.PI) : 0);
@@ -448,9 +437,11 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
     rails(low);
     for (const part of parts) {
       const height = 1 + part.lifted * 2.6;
-      const [dx, dy] = lean(part.x, part.y, height);
-      cast(low, part.near, part.x + dx, part.y + dy, 0.4 * (1 - part.lifted));
-      if (part.lifted > 0.02) cast(low, part.far, part.x + dx, part.y + dy, 0.34 * part.lifted, 1 + part.lifted * 0.05);
+      if (part.id === 'pocket') {
+        const [dx, dy] = lean(part.x, part.y, height);
+        cast(low, part.near, part.x + dx, part.y + dy, 0.4 * (1 - part.lifted));
+        if (part.lifted > 0.02) cast(low, part.far, part.x + dx, part.y + dy, 0.34 * part.lifted, 1 + part.lifted * 0.05);
+      }
       if (part.path) {
         low.setLineDash([2, 10]);
         low.lineCap = 'round';
@@ -462,10 +453,8 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
         low.stroke();
         low.setLineDash([]);
       }
-      const place = `translate3d(${(shiftX + (part.x - part.wide / 2) * scale).toFixed(2)}px, ${(shiftY + (part.y - part.tall / 2 + part.hit * 2.4) * scale).toFixed(2)}px, 0) rotate(${part.tilt}deg) scale(${(1 + part.lifted * 0.045).toFixed(4)})`;
-      const hit = part.hit < 0.02 ? '0' : part.hit.toFixed(2);
+      const place = `translate3d(${(shiftX + (part.x - part.wide / 2) * scale).toFixed(2)}px, ${(shiftY + (part.y - part.tall / 2 + (part.id === 'pocket' ? part.hit * 2.4 : 0)) * scale).toFixed(2)}px, 0) scale(${(1 + part.lifted * 0.045).toFixed(4)})`;
       if (place !== part.place) part.wrapper.style.transform = part.place = place;
-      if (hit !== part.felt) part.wrapper.style.setProperty('--hit', (part.felt = hit));
       const above = part.lifted > 0.1;
       if (above !== part.above) part.wrapper.style.zIndex = (part.above = above) ? '2' : '';
     }
@@ -479,24 +468,15 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
       if (marble.behind) marbleAt(low, marble, 1, 0);
       else {
         const [dx, dy] = lean(marble.x, marble.y, 0.9 + up * 4);
-        cast(up > 0.05 ? high : low, soft, marble.x + dx, marble.y + dy, 0.42 - up * 0.2, 1 + up * 0.8);
-        marbleAt(high, marble, 1 + up * 0.55, 0);
+        const down = seat(marble);
+        cast(high, soft, marble.x + dx, marble.y + dy + down, 0.42 - up * 0.2, 1 + up * 0.8);
+        marbleAt(high, marble, 1 + up * 0.3, down);
       }
     }
-    const send = parts.find(({ id }) => id === 'send');
-    if (send && send.hit > 0.06) {
-      high.strokeStyle = colours.marbles[0]!;
-      high.globalAlpha = send.hit * 0.6;
-      high.lineWidth = 3;
-      const grow = (1 - send.hit) * 34 + 6;
-      high.beginPath();
-      high.roundRect(send.x - send.wide / 2 - grow, send.y - send.tall / 2 - grow, send.wide + grow * 2, send.tall + grow * 2, send.tall / 2 + grow);
-      high.stroke();
-      high.globalAlpha = 1;
-    }
+    shine();
     const [lx, ly] = toPage(lamp.x, lamp.y);
     root.toggleAttribute('data-hung', true);
-    glow.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0)`;
+    glow.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0) scale(12)`;
     void time;
   }
 
@@ -505,9 +485,12 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
     return parts.find((part) => part.id === id) ?? null;
   };
 
+  root.addEventListener('mousedown', (event) => {
+    if ((event.target as Element).closest('[data-real]')) event.preventDefault();
+  }, listen);
   root.addEventListener('pointerdown', (event) => {
     const part = partOf(event.target);
-    if (!part || event.button !== 0) return;
+    if (!part || event.button !== 0 || (event.target as Element).closest('[data-real]')) return;
     const [x, y] = toWorld(event.clientX, event.clientY);
     grip = { part, dx: part.x - x, dy: part.y - y, fromX: event.clientX, fromY: event.clientY, moved: false, pointer: event.pointerId };
     part.wrapper.setPointerCapture(event.pointerId);
@@ -516,7 +499,11 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
     const [x, y] = toWorld(event.clientX, event.clientY);
     lamp.toX = x;
     lamp.toY = y;
-    if (!grip) return point(event.pointerType === 'mouse' ? (partOf(event.target)?.id ?? (tagged(event.target) ? hovered : null)) : hovered);
+    if (!grip) {
+      const part = partOf(event.target);
+      hands.umbrella?.point(part?.id === 'umbrella' && event.pointerType === 'mouse' ? event : null);
+      return point(event.pointerType === 'mouse' ? (partOf(event.target)?.id ?? (tagged(event.target) ? hovered : null)) : hovered);
+    }
     if (!grip.moved && Math.hypot(event.clientX - grip.fromX, event.clientY - grip.fromY) > TRUST) {
       grip.moved = true;
       grip.part.wrapper.toggleAttribute('data-held', true);
@@ -524,7 +511,14 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
       hovered = null;
     }
     if (!grip.moved) return;
-    [grip.part.x, grip.part.y] = world.clampTo(grip.part, x + grip.dx, y + grip.dy);
+    const { part } = grip;
+    const [beforeX, beforeY] = [part.x, part.y];
+    [part.x, part.y] = world.clampTo(part, x + grip.dx, y + grip.dy);
+    const [fast, pace] = [part.x - beforeX, Math.hypot(part.x - beforeX, part.y - beforeY)];
+    if (part.id === 'umbrella') hands.umbrella?.shake(Math.min(20, pace * 0.5));
+    else if (part.id === 'pull-cord') hands[part.id]?.push(-fast * 0.5);
+    else if (part.id === 'jack-in-the-box') hands[part.id]?.knock(Math.min(8, pace * 0.2));
+    else if (part.id === 'receipt-printer') hands[part.id]?.knock(Math.min(6, pace * 0.16));
   }, listen);
   const tagged = (target: EventTarget | null) => (target as Element | null)?.closest?.('[data-tag]') !== null;
   const drop = (event: PointerEvent) => {
@@ -542,7 +536,7 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
     }
     grip = null;
     if (event.type === 'pointerup') {
-      use(part.id, ...toWorld(event.clientX, event.clientY));
+      use(part.id);
       if (event.pointerType !== 'mouse') {
         hovered = null;
         point(part.id);
@@ -609,6 +603,12 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
     sleep(on: boolean) {
       asleep = on;
     },
+    fold() {
+      for (const canvas of [under, over]) canvas.width = canvas.height = 1;
+    },
+    unfold() {
+      if (wide) fit(wide, tall, ratio);
+    },
     putBack() {
       for (const part of parts) {
         if (Math.hypot(part.x - part.homeX, part.y - part.homeY) < 1) continue;
@@ -619,13 +619,17 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
       hooks.moved(false);
     },
     oneMarble() {
-      world.settle(layout.gap);
-      share_();
+      const { finished } = world.state;
+      for (let n = 0; n < 3000 && world.state.finished === finished; n++) {
+        world.step();
+        hear();
+        share();
+      }
       draw(0);
     },
     warmUp(steps: number) {
       world.settle(steps);
-      share_();
+      share();
     },
     stop() {
       quit.abort();
