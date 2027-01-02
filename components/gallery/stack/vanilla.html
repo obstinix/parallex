@@ -41,6 +41,19 @@ body {
   overflow: hidden;
   clip-path: inset(50%);
 }
+.pile-sheet > * {
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .pile:hover .pile-sheet[aria-hidden='false'] > * {
+    translate: 0 -6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pile-sheet > * {
+    transition: none;
+  }
+}
 .slip {
   box-sizing: border-box;
   display: grid;
@@ -96,8 +109,8 @@ body {
 <script type="module">
 const mess = 9;
 const away = 130;
-const stiffness = 170;
-const damping = 20;
+const stiffness = 280;
+const damping = 26;
 const weight = 0.14;
 
 function createPile(root, read, told) {

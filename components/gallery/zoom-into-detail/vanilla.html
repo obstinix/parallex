@@ -93,6 +93,23 @@ body {
   background: var(--foreground, #14171c);
   color: var(--card, #eef0f2);
 }
+.zoom-spots button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .zoom-spots button:not([aria-pressed='true']):hover {
+    background-color: color-mix(in srgb, var(--card, #eef0f2), var(--foreground, #14171c) 12%);
+  }
+}
+.zoom-spots button:active {
+  scale: 0.93;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .zoom-spots button {
+    transition: none;
+  }
+}
 </style>
 </head>
 <body>

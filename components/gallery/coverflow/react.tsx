@@ -262,4 +262,21 @@ const css = `
   width: 100%;
   height: 100%;
 }
+.rack-front, .rack-back {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .rack-cover:hover .rack-front {
+    scale: 1.02;
+  }
+}
+.rack:active .rack-front, .rack:active .rack-back {
+  scale: 0.975;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rack-front, .rack-back {
+    transition: none;
+  }
+}
 `;

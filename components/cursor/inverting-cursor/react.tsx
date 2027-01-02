@@ -57,6 +57,7 @@ function createDisc(root: HTMLElement, read: () => Settings, told: (turned: bool
   const at = { x: 0, y: 0, vx: 0, vy: 0, r: 0, vr: 0 };
   const goal = { x: 0, y: 0 };
   let inside = false;
+  let held = false;
   let turned = false;
   let under = front;
   let frame = 0;
@@ -70,7 +71,7 @@ function createDisc(root: HTMLElement, read: () => Settings, told: (turned: bool
     const { radius, follow, stiffness, damping } = read();
     const over = under === front ? back : front;
     const landing = turned === (under === front);
-    const size = landing ? whole() : inside ? radius : 0;
+    const size = landing ? whole() : inside ? radius * (held ? 0.72 : 1) : 0;
     at.vx += ((goal.x - at.x) * follow - at.vx * 2 * Math.sqrt(follow) * 0.8) * seconds;
     at.vy += ((goal.y - at.y) * follow - at.vy * 2 * Math.sqrt(follow) * 0.8) * seconds;
     at.vr += ((size - at.r) * stiffness - at.vr * (landing ? 2 * Math.sqrt(stiffness) : damping)) * seconds;
@@ -111,12 +112,20 @@ function createDisc(root: HTMLElement, read: () => Settings, told: (turned: bool
   }
 
   function leave() {
-    inside = false;
+    inside = held = false;
     wake();
   }
 
   button.addEventListener('pointermove', point, { signal: quit.signal });
-  button.addEventListener('pointerdown', point, { signal: quit.signal });
+  button.addEventListener('pointerdown', (event) => {
+    held = true;
+    at.vr -= 700;
+    point(event);
+  }, { signal: quit.signal });
+  button.addEventListener('pointerup', () => {
+    held = false;
+    wake();
+  }, { signal: quit.signal });
   button.addEventListener('pointerleave', leave, { signal: quit.signal });
   button.addEventListener(
     'focus',
@@ -178,5 +187,17 @@ const css = `
 .invert button:focus-visible {
   outline: 3px solid var(--ring, #1d4e9e);
   outline-offset: -8px;
+}
+.invert button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.invert button:active {
+  scale: 0.96;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .invert button {
+    transition: none;
+  }
 }
 `;

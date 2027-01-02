@@ -377,4 +377,21 @@ const css = `
   outline: 2px solid var(--ring, #1d4e9e);
   outline-offset: 4px;
 }
+.lens-rim {
+  transition: box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .lens-rim:hover {
+    box-shadow: inset 0 0 0 7px currentColor;
+  }
+}
+.lens-rim:active {
+  box-shadow: inset 0 0 0 11px currentColor;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lens-rim {
+    transition: none;
+  }
+}
 `;

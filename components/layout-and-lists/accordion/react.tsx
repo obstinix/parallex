@@ -7,8 +7,8 @@ export function Accordion({
   open = 0,
   pleats = 7,
   squeeze = 26,
-  stiffness = 150,
-  damping = 17,
+  stiffness = 320,
+  damping = 25,
 }: AccordionProps) {
   const root = useRef<HTMLDivElement>(null);
   const live = useRef({ pleats, squeeze, stiffness, damping });
@@ -191,5 +191,22 @@ const css = `
   position: absolute;
   inset: 0 0 auto;
   transform-origin: 50% 0;
+}
+.bellows h3 button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.bellows h3 button:active {
+  scale: 0.985;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .bellows h3 button:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c), var(--card, #eef0f2) 18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bellows h3 button {
+    transition: none;
+  }
 }
 `;

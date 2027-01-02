@@ -241,4 +241,25 @@ const css = `
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+.dial {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dial-notch {
+  transition: height 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .dial:hover .dial-notch {
+    height: 19%;
+  }
+}
+.dial:active {
+  scale: 0.97;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dial,
+  .dial-notch {
+    transition: none;
+  }
+}
 `;

@@ -194,4 +194,26 @@ const css = `
   overflow: hidden;
   clip-path: inset(50%);
 }
+.coupled-window {
+  transition: translate 420ms cubic-bezier(0.2, 0.8, 0.2, 1), scale 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .coupled:hover .coupled-window[data-side='left'] {
+    translate: 0 -7px;
+  }
+}
+@media (hover: hover) {
+  .coupled:hover .coupled-window[data-side='right'] {
+    translate: 0 7px;
+  }
+}
+.coupled:active .coupled-window {
+  scale: 0.985;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .coupled-window {
+    transition: none;
+  }
+}
 `;

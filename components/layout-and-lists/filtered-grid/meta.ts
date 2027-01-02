@@ -26,8 +26,8 @@ const [only, setOnly] = useState<string | null>(null);
     { name: 'only', type: 'string | null', does: 'Which kind to show. Null shows all. Required.' },
     { name: 'cell', type: 'number', standard: '150', does: 'Smallest width of a cell, in pixels. Two always fit side by side.' },
     { name: 'gap', type: 'number', standard: '14', does: 'Space between cells, in pixels.' },
-    { name: 'stiffness', type: 'number', standard: '190', does: 'How hard things are pulled to their place.' },
-    { name: 'damping', type: 'number', standard: '21', does: 'How soon they settle.' },
+    { name: 'stiffness', type: 'number', standard: '340', does: 'How hard things are pulled to their place.' },
+    { name: 'damping', type: 'number', standard: '28', does: 'How soon they settle.' },
     { name: 'sprout', type: 'number', standard: '0.05', does: 'Seconds between one newcomer and the next.' },
   ],
   options: [

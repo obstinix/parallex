@@ -46,6 +46,23 @@ const css = `
 .print button { height: 46px; padding: 0 22px; border: 0; border-radius: 99px; background: #14171c; color: #eef0f2; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 @media (max-width: 600px) { .print { justify-content: center; } .print > svg { flex: none; aspect-ratio: 19 / 14; } .print h2 { font-size: 30px; } }
 .print button:focus-visible { outline: 3px solid #1d4e9e; outline-offset: 3px; }
+.print button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.print button:active {
+  scale: 0.93;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .print button:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c), var(--card, #eef0f2) 18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .print button {
+    transition: none;
+  }
+}
 `;
 
 export function Demo(props: object) {

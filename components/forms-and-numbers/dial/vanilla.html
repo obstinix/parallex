@@ -70,6 +70,27 @@ body {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+.dial {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dial-notch {
+  transition: height 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .dial:hover .dial-notch {
+    height: 19%;
+  }
+}
+.dial:active {
+  scale: 0.97;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dial,
+  .dial-notch {
+    transition: none;
+  }
+}
 </style>
 </head>
 <body>
@@ -84,7 +105,6 @@ const step = 1;
 const sweep = 290;
 const stiffness = 260;
 const damping = 24;
-const endless = false;
 
 function createHand(root, start, read, tell) {
   const turn = root.querySelector('.dial-turn');
@@ -209,7 +229,7 @@ const [degrees, colour] = root.querySelector('.oven').children;
 const min = Number(root.ariaValueMin);
 const max = Number(root.ariaValueMax);
 
-createHand(root, Number(root.ariaValueNow), () => ({ min, max, step, sweep, stiffness, damping, endless }), (value) => {
+createHand(root, Number(root.ariaValueNow), () => ({ min, max, step, sweep, stiffness, damping }), (value) => {
   root.ariaValueNow = String(value);
   root.ariaValueText = `${value} °C`;
   degrees.textContent = `${value}°`;

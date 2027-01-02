@@ -26,8 +26,8 @@ export const meta: Meta = {
   props: [
     { name: 'label', type: 'string', does: 'Names the area for screen readers. Required.' },
     { name: 'items', type: '{ name: string; picture: ReactNode; page: ReactNode }[]', does: 'What is in the list, and the page behind each. The picture is drawn to fill any shape. Required.' },
-    { name: 'stiffness', type: 'number', standard: '190', does: 'How hard the picture is pulled to its place.' },
-    { name: 'damping', type: 'number', standard: '25', does: 'How soon it settles.' },
+    { name: 'stiffness', type: 'number', standard: '340', does: 'How hard the picture is pulled to its place.' },
+    { name: 'damping', type: 'number', standard: '33', does: 'How soon it settles.' },
     { name: 'slide', type: 'number', standard: '26', does: 'How far the text of the page rises as it arrives, in pixels.' },
   ],
   options: [

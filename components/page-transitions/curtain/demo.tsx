@@ -27,6 +27,23 @@ const css = `
 .scene button { position: absolute; right: max(9%, 30px); bottom: 6%; height: 48px; padding: 0 24px; border: 0; border-radius: 99px; background: #eef0f2; color: #14171c; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 .scene button:focus-visible { outline: 3px solid #14171c; outline-offset: 3px; }
 @media (max-width: 600px) { .scene-words { top: 5%; max-width: 52%; } .scene > svg { object-position: 50% 100%; } }
+.scene button {
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.scene button:active {
+  translate: 0 4px;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .scene button:hover {
+    background-color: color-mix(in srgb, var(--card, #eef0f2), var(--foreground, #14171c) 12%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene button {
+    transition: none;
+  }
+}
 `;
 
 export function Demo(props: object) {

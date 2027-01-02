@@ -278,4 +278,21 @@ const css = `
   stroke-width: 3;
   stroke-dasharray: 1;
 }
+.tree-label {
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .tree-label:hover {
+    translate: 5px 0;
+  }
+}
+.tree-label:active {
+  translate: -3px 0;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tree-label {
+    transition: none;
+  }
+}
 `;

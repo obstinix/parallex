@@ -138,7 +138,8 @@ function createLine(root: HTMLElement, read: () => Settings, told: (at: number) 
     at = next;
     told(at);
     if (focus) tabs[at]!.focus();
-    tabs[at]!.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const { offsetLeft, offsetWidth } = tabs[at]!;
+    list.scrollLeft = Math.min(offsetLeft, Math.max(list.scrollLeft, offsetLeft + offsetWidth - list.clientWidth));
     wake();
   }
 
@@ -233,5 +234,23 @@ const css = `
   outline: 2px solid var(--ring, #1d4e9e);
   outline-offset: -8px;
   border-radius: 18px;
+}
+.tabs-list button {
+  transition: translate 160ms cubic-bezier(0.2, 0.8, 0.2, 1), color 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .tabs-list button:hover {
+    color: var(--foreground, #14171c);
+    translate: 0 -2px;
+  }
+}
+.tabs-list button:active {
+  translate: 0 3px;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabs-list button {
+    transition: none;
+  }
 }
 `;

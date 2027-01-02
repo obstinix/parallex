@@ -67,6 +67,23 @@ body {
   inset: 0 0 auto;
   transform-origin: 50% 0;
 }
+.bellows h3 button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.bellows h3 button:active {
+  scale: 0.985;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .bellows h3 button:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c), var(--card, #eef0f2) 18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bellows h3 button {
+    transition: none;
+  }
+}
 .squeezebox {
   width: min(600px, 92vw);
 }
@@ -89,8 +106,8 @@ body {
 <script type="module">
 const pleats = 7;
 const squeeze = 26;
-const stiffness = 150;
-const damping = 17;
+const stiffness = 320;
+const damping = 25;
 
 function createBellows(root, read) {
   const parts = [...root.querySelectorAll('.bellows-part')].map((part) => ({

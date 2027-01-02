@@ -46,6 +46,28 @@ body {
   overflow: hidden;
   clip-path: inset(50%);
 }
+.settle-letter {
+  transition: translate 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .settle:hover .settle-letter:nth-child(3n + 1) {
+    translate: 0 -5px;
+  }
+}
+@media (hover: hover) {
+  .settle:hover .settle-letter:nth-child(3n) {
+    translate: 0 4px;
+  }
+}
+.settle:active .settle-line {
+  translate: 0 5px;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .settle-letter {
+    transition: none;
+  }
+}
 .stick {
   width: min(900px, 90vw);
   border-bottom: 5px solid var(--foreground, #14171c);

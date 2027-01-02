@@ -7,8 +7,8 @@ export function Stack({
   sheets,
   mess = 9,
   away = 130,
-  stiffness = 170,
-  damping = 20,
+  stiffness = 280,
+  damping = 26,
   weight = 0.14,
 }: StackProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -233,5 +233,18 @@ const css = `
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+.pile-sheet > * {
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .pile:hover .pile-sheet[aria-hidden='false'] > * {
+    translate: 0 -6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pile-sheet > * {
+    transition: none;
+  }
 }
 `;

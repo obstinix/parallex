@@ -81,6 +81,23 @@ body {
   overflow: hidden;
   clip-path: inset(50%);
 }
+.carbon button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.carbon button:active {
+  scale: 0.93;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .carbon button:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c), var(--card, #eef0f2) 18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carbon button {
+    transition: none;
+  }
+}
 .wifi {
   width: min(560px, 90vw);
 }
@@ -115,8 +132,8 @@ body {
 <script type="module">
 const stay = 4;
 const slip = 92;
-const stiffness = 120;
-const damping = 15;
+const stiffness = 260;
+const damping = 22;
 
 function createCarbon(root, read, told) {
   const sheet = root.querySelector('.carbon-sheet');

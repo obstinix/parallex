@@ -29,6 +29,23 @@ const css = `
 .lost h2 { position: absolute; top: 5%; left: max(4%, 20px); margin: 0; font-size: clamp(44px, 10vw, 118px); font-weight: 640; font-stretch: 80%; letter-spacing: -0.05em; line-height: 0.88; }
 .lost button { position: absolute; z-index: 1; bottom: 6%; left: max(4%, 20px); height: 48px; padding: 0 24px; border: 0; border-radius: 99px; background: #14171c; color: #eef0f2; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 .lost button:focus-visible { outline: 3px solid #14171c; outline-offset: 3px; }
+.lost button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.lost button:active {
+  scale: 0.96;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .lost button:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c), var(--card, #eef0f2) 18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lost button {
+    transition: none;
+  }
+}
 `;
 
 export function Demo(props: object) {

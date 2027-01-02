@@ -82,6 +82,23 @@ body {
   stroke-linecap: round;
   stroke-width: 3;
 }
+.zip-pull {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .zip-slider:hover .zip-pull {
+    scale: 1.1;
+  }
+}
+.zip-slider:active .zip-pull {
+  scale: 0.92 1.16;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .zip-pull {
+    transition: none;
+  }
+}
 .tent {
   display: grid;
   gap: 16px;

@@ -8,8 +8,8 @@ export function FilteredGrid({
   only,
   cell = 150,
   gap = 14,
-  stiffness = 190,
-  damping = 21,
+  stiffness = 340,
+  damping = 28,
   sprout = 0.05,
 }: FilteredGridProps) {
   const root = useRef<HTMLUListElement>(null);

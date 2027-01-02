@@ -88,6 +88,23 @@ body {
     background: #7c4a33;
   }
 }
+.bar-pieces {
+  transition: translate 180ms cubic-bezier(0.2, 0.8, 0.2, 1), filter 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .bar-whole:hover ~ .bar-pieces {
+    filter: brightness(1.14);
+  }
+}
+.bar-whole:active ~ .bar-pieces {
+  translate: 0 5px;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar-pieces {
+    transition: none;
+  }
+}
 .sharing {
   display: grid;
   justify-items: center;

@@ -138,6 +138,23 @@ body {
   outline: 2px solid var(--card, #eef0f2);
   outline-offset: 3px;
 }
+.toaster button {
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.toaster button:active {
+  translate: 0 6px;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .toaster button:hover {
+    background-color: color-mix(in srgb, var(--background, #dde1e5), var(--foreground, #14171c) 12%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toaster button {
+    transition: none;
+  }
+}
 </style>
 </head>
 <body>

@@ -355,4 +355,29 @@ const css = `
     background: none;
   }
 }
+.lend [data-day] {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.lend [data-day]:active {
+  scale: 0.86;
+  transition-duration: 0s;
+}
+.lend-head button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.lend-head button:active {
+  scale: 0.88;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .lend-head button:hover {
+    background-color: color-mix(in srgb, var(--card, #eef0f2), var(--foreground, #14171c) 12%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lend [data-day],
+  .lend-head button {
+    transition: none;
+  }
+}
 `;

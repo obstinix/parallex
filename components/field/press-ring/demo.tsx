@@ -11,6 +11,11 @@ const css = `
 .pad button:active { background: var(--foreground); color: var(--card); }
 .pad button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .pad button:last-child { grid-column: 2; }
+@media (hover: hover) {
+  .pad button:hover {
+    background-color: color-mix(in srgb, var(--background, #dde1e5), var(--foreground, #14171c) 12%);
+  }
+}
 `;
 
 export function Demo(props: object) {

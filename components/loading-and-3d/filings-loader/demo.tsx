@@ -10,6 +10,23 @@ const css = `
 .search button { min-height: 50px; padding: 0 26px; border: 0; border-radius: 99px; background: var(--foreground); color: var(--card); font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
 .search button[aria-disabled='true'] { background: var(--slate); cursor: progress; }
 .search button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.search button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.search button:active {
+  scale: 0.96;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .search button:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c), var(--card, #eef0f2) 18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .search button {
+    transition: none;
+  }
+}
 `;
 
 export function Demo(props: object) {

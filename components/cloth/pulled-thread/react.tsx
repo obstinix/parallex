@@ -443,4 +443,17 @@ const css = `
   outline: 2px solid var(--ring, #1d4e9e);
   outline-offset: -8px;
 }
+.wool-end::before {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .wool-end:hover::before {
+    scale: 1.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wool-end::before {
+    transition: none;
+  }
+}
 `;

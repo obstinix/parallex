@@ -432,6 +432,7 @@ function createMachine(root: HTMLElement, [many, R]: [number, number], read: () 
     seen = entry!.isIntersecting;
     wake();
   });
+  fit();
   watch();
   grown.observe(root, { childList: true });
   visible.observe(root);

@@ -216,4 +216,26 @@ const css = `
   color: var(--card, #eef0f2);
   pointer-events: none;
 }
+.segments-thumb {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.segments label span {
+  pointer-events: none;
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .segments label:hover span {
+    translate: 0 -2px;
+  }
+}
+.segments:active .segments-thumb {
+  scale: 0.985 0.92;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .segments-thumb,
+  .segments label span {
+    transition: none;
+  }
+}
 `;

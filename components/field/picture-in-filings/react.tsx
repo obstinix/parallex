@@ -359,4 +359,21 @@ const css = `
   outline: 2px solid var(--ring, #1d4e9e);
   outline-offset: 3px;
 }
+.picture-next {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.picture-next:active {
+  scale: 0.96;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .picture-next:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c), var(--card, #eef0f2) 18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .picture-next {
+    transition: none;
+  }
+}
 `;

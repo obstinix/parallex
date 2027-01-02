@@ -30,6 +30,23 @@ const css = `
 .hall button { display: grid; place-items: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: #14171c; color: #eef0f2; cursor: pointer; }
 .hall button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 @media (max-width: 600px) { .hall nav { top: auto; bottom: 18px; } .hall-card { max-width: 82%; } }
+.hall button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.hall button:active {
+  scale: 0.9;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .hall button:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c), var(--card, #eef0f2) 18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hall button {
+    transition: none;
+  }
+}
 `;
 
 const arrow = (turn: number) => (

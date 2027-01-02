@@ -11,6 +11,23 @@ const css = `
 .toaster button { min-height: 54px; padding: 0 28px; border: 0; border-radius: 99px; background: var(--card); color: var(--foreground); font: inherit; font-size: 18px; font-weight: 600; cursor: pointer; }
 .toaster button[aria-disabled='true'] { background: var(--slate); color: var(--card); cursor: progress; }
 .toaster button:focus-visible { outline: 2px solid var(--card); outline-offset: 3px; }
+.toaster button {
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.toaster button:active {
+  translate: 0 6px;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .toaster button:hover {
+    background-color: color-mix(in srgb, var(--background, #dde1e5), var(--foreground, #14171c) 12%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toaster button {
+    transition: none;
+  }
+}
 `;
 
 export function Demo(props: object) {

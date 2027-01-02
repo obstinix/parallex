@@ -11,6 +11,23 @@ const css = `
 .bear-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px; min-height: 52px; margin-top: 10px; font-size: 18px; }
 .bear-foot button { min-height: 46px; padding: 0 22px; border: 0; border-radius: 99px; background: var(--foreground); color: var(--card); font: inherit; font-weight: 600; cursor: pointer; }
 .bear-foot button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.bear-foot button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.bear-foot button:active {
+  scale: 0.96;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .bear-foot button:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c), var(--card, #eef0f2) 18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bear-foot button {
+    transition: none;
+  }
+}
 `;
 
 const bear = `<svg viewBox="0 0 520 470" role="img" aria-label="Bruno, a felt bear, lying on his back with his arms out">

@@ -283,4 +283,17 @@ const css = `
   overflow: hidden;
   clip-path: inset(50%);
 }
+.carry-item > * {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .carry-item:hover > * {
+    scale: 1.06;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carry-item > * {
+    transition: none;
+  }
+}
 `;

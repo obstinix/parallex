@@ -67,6 +67,18 @@ body {
   outline: 4px solid var(--ring, #1d4e9e);
   outline-offset: 4px;
 }
+.pocket-card div {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pocket-card:active div {
+  scale: 0.97;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pocket-card div {
+    transition: none;
+  }
+}
 .coat {
   width: min(600px, 94vw);
   height: min(620px, 78vh);
@@ -131,27 +143,40 @@ function createPocket(root, read, tell) {
     return wild - Math.floor(wild);
   };
 
-  function tan(colour, pen) {
-    const side = 168;
+  const side = 168;
+  let grain = null;
+
+  function scars() {
     const cell = 7;
     const many = side / cell;
-    const grain = new Float32Array(side * side);
+    const made = new Float32Array(side * side);
     const wrap = (n) => (n + many) % many;
+    const spots = Array.from({ length: many * many }, (_, seed) => [chance(seed) * cell, chance(seed + many * many) * cell]);
     for (let y = 0; y < side; y++) {
       for (let x = 0; x < side; x++) {
-        const [cx, cy] = [Math.floor(x / cell), Math.floor(y / cell)];
-        let [one, two] = [Infinity, Infinity];
+        const [cx, cy] = [(x / cell) | 0, (y / cell) | 0];
+        let one = Infinity;
+        let two = Infinity;
         for (let j = -1; j <= 1; j++) {
           for (let i = -1; i <= 1; i++) {
-            const seed = wrap(cx + i) + wrap(cy + j) * many;
-            const far = Math.hypot((cx + i + chance(seed)) * cell - x, (cy + j + chance(seed + many * many)) * cell - y);
-            if (far < one) [one, two] = [far, one];
-            else if (far < two) two = far;
+            const spot = spots[wrap(cx + i) + wrap(cy + j) * many];
+            const dx = (cx + i) * cell + spot[0] - x;
+            const dy = (cy + j) * cell + spot[1] - y;
+            const far = dx * dx + dy * dy;
+            if (far < one) {
+              two = one;
+              one = far;
+            } else if (far < two) two = far;
           }
         }
-        grain[y * side + x] = Math.min(1, (two - one) / (cell / 2));
+        made[y * side + x] = Math.min(1, (Math.sqrt(two) - Math.sqrt(one)) / (cell / 2));
       }
     }
+    return made;
+  }
+
+  function tan(colour, pen) {
+    grain ??= scars();
     const tile = document.createElement('canvas');
     tile.width = tile.height = side;
     const ink = tile.getContext('2d');

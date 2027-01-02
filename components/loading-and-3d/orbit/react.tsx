@@ -215,4 +215,21 @@ const css = `
 .orbit-centre {
   z-index: 1000;
 }
+.orbit-body > *, .orbit-centre > * {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .orbit-body:hover > * {
+    scale: 1.1;
+  }
+}
+.orbit:active .orbit-centre > * {
+  scale: 0.93;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-body > *, .orbit-centre > * {
+    transition: none;
+  }
+}
 `;

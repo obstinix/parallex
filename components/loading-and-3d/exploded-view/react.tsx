@@ -565,4 +565,16 @@ const css = `
   outline: 2px solid var(--ring, #1d4e9e);
   outline-offset: 2px;
 }
+.exploded canvas {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.exploded canvas:active {
+  scale: 0.985;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .exploded canvas {
+    transition: none;
+  }
+}
 `;

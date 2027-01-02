@@ -77,6 +77,11 @@ body {
 .pad button:last-child {
   grid-column: 2;
 }
+@media (hover: hover) {
+  .pad button:hover {
+    background-color: color-mix(in srgb, var(--background, #dde1e5), var(--foreground, #14171c) 12%);
+  }
+}
 </style>
 </head>
 <body>

@@ -53,6 +53,23 @@ body {
   outline: 2px solid var(--ring, #1d4e9e);
   outline-offset: 3px;
 }
+.paper button {
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.paper button:active {
+  translate: 0 3px;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .paper button:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c), var(--card, #eef0f2) 18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paper button {
+    transition: none;
+  }
+}
 .minutes {
   display: grid;
   grid-template-rows: auto 1fr;

@@ -388,4 +388,25 @@ const css = `
   rotate: 90deg;
   scale: var(--travel, 0) 1;
 }
+.polarity-knob {
+  transition: box-shadow 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.polarity-track {
+  transition: box-shadow 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .polarity-track:hover {
+    box-shadow: inset 0 0 0 3px var(--border, #b4bbc3);
+  }
+}
+.polarity-track:active .polarity-knob {
+  box-shadow: 0 0 0 4px var(--filing);
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .polarity-knob,
+  .polarity-track {
+    transition: none;
+  }
+}
 `;

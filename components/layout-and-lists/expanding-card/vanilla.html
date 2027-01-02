@@ -177,6 +177,23 @@ body {
   background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
   rotate: calc(var(--share) * 135deg);
 }
+.expanding-toggle {
+  transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .expanding-toggle:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c) 5%, transparent);
+  }
+}
+.expanding-toggle:active {
+  background-color: color-mix(in srgb, var(--foreground, #14171c) 12%, transparent);
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .expanding-toggle {
+    transition: none;
+  }
+}
 </style>
 </head>
 <body>
@@ -211,8 +228,8 @@ const width = 264;
 const height = 176;
 const radius = 24;
 const margin = 20;
-const stiffness = 230;
-const damping = 27;
+const stiffness = 300;
+const damping = 31;
 
 function createExpander(root, read, told) {
   const card = root.querySelector('.expanding-card');

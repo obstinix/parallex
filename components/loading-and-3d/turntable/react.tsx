@@ -444,4 +444,16 @@ const css = `
   width: 100%;
   height: 100%;
 }
+.turntable canvas {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.turntable:active canvas {
+  scale: 0.985;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .turntable canvas {
+    transition: none;
+  }
+}
 `;

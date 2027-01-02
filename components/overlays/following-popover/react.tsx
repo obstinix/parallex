@@ -271,4 +271,21 @@ const css = `
   outline: 2px solid var(--ring, #1d4e9e);
   outline-offset: 4px;
 }
+.bubble-anchor > * {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .bubble-anchor:hover > * {
+    scale: 1.03;
+  }
+}
+.bubble-anchor:active > * {
+  scale: 0.95;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bubble-anchor > * {
+    transition: none;
+  }
+}
 `;

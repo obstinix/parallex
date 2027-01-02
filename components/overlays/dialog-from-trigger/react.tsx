@@ -260,4 +260,21 @@ const css = `
 .grown-body h2 {
   margin: 0;
 }
+.grown-trigger {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1), filter 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .grown-trigger:hover {
+    filter: brightness(1.14);
+  }
+}
+.grown-trigger:active {
+  scale: 0.94;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .grown-trigger {
+    transition: none;
+  }
+}
 `;

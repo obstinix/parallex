@@ -19,8 +19,8 @@ export const meta: Meta = {
     { name: 'label', type: 'string', does: 'The unit, read out after the number. Required.' },
     { name: 'digits', type: 'number', standard: '5', does: 'How many drums stand before the decimals.' },
     { name: 'decimals', type: 'number', standard: '1', does: 'How many drums show decimals. They have their own colour.' },
-    { name: 'stiffness', type: 'number', standard: '70', does: 'How hard the number is pulled to its new value.' },
-    { name: 'damping', type: 'number', standard: '17', does: 'How soon it settles. Too small, and it runs past and comes back.' },
+    { name: 'stiffness', type: 'number', standard: '130', does: 'How hard the number is pulled to its new value.' },
+    { name: 'damping', type: 'number', standard: '23', does: 'How soon it settles. Too small, and it runs past and comes back.' },
     { name: 'depth', type: 'number', standard: '3.2', does: 'How close you stand to the drums, in em. Smaller bends them more.' },
   ],
   options: [

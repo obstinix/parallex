@@ -224,4 +224,21 @@ const css = `
   font-variant-numeric: tabular-nums;
   backface-visibility: hidden;
 }
+.wheel {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .wheel:hover {
+    scale: 1.03;
+  }
+}
+.wheel:active {
+  scale: 0.97;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wheel {
+    transition: none;
+  }
+}
 `;

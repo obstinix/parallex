@@ -226,4 +226,21 @@ const css = `
   width: var(--item);
   height: 100%;
 }
+.snap-item > * {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.snap:active .snap-item > * {
+  scale: 0.975;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .snap-item:not([data-current]):hover > * {
+    scale: 1.03;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snap-item > * {
+    transition: none;
+  }
+}
 `;

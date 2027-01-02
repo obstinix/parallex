@@ -19,8 +19,8 @@ export const meta: Meta = {
     { name: 'sheets', type: 'ReactNode[]', does: 'What is in it, from the top down. Any sizes. Required.' },
     { name: 'mess', type: 'number', standard: '9', does: 'How untidy the pile is, in pixels and degrees.' },
     { name: 'away', type: 'number', standard: '130', does: 'How far a sheet must be thrown to leave the top, in pixels.' },
-    { name: 'stiffness', type: 'number', standard: '170', does: 'How hard a sheet is pulled back to the pile.' },
-    { name: 'damping', type: 'number', standard: '20', does: 'How soon it lies still.' },
+    { name: 'stiffness', type: 'number', standard: '280', does: 'How hard a sheet is pulled back to the pile.' },
+    { name: 'damping', type: 'number', standard: '26', does: 'How soon it lies still.' },
     { name: 'weight', type: 'number', standard: '0.14', does: 'How much it turns when you pull it at the edge.' },
   ],
   options: [

@@ -621,4 +621,17 @@ const css = `
   outline: 3px solid #14171c;
   outline-offset: 4px;
 }
+.patch button {
+  transition: box-shadow 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .patch button:hover {
+    box-shadow: 0 0 0 4px rgb(255 255 255 / 0.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .patch button {
+    transition: none;
+  }
+}
 `;

@@ -695,6 +695,7 @@ function createMachine(root, [many, R], read, tell) {
     seen = entry.isIntersecting;
     wake();
   });
+  fit();
   watch();
   grown.observe(root, { childList: true });
   visible.observe(root);

@@ -289,4 +289,21 @@ const css = `
   line-height: 1;
   white-space: pre;
 }
+.rope path {
+  transition: stroke-width 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .rope:hover path {
+    stroke-width: 7;
+  }
+}
+.rope:active path {
+  stroke-width: 10;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rope path {
+    transition: none;
+  }
+}
 `;

@@ -11,6 +11,23 @@ const css = `
 .meter button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--card); color: inherit; font: inherit; font-size: 16px; cursor: pointer; }
 .meter button:active { background: var(--border); }
 .meter button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+@media (hover: hover) {
+  .meter button:hover {
+    background-color: color-mix(in srgb, var(--background, #dde1e5), var(--foreground, #14171c) 12%);
+  }
+}
+.meter button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.meter button:active {
+  scale: 0.95;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter button {
+    transition: none;
+  }
+}
 `;
 
 export function Demo(props: object) {

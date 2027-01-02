@@ -248,4 +248,21 @@ const css = `
   display: block;
   font-weight: 650;
 }
+.mast-item > * {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .mast-item:hover > * {
+    scale: 1.08;
+  }
+}
+.mast:active .mast-item > * {
+  scale: 0.95;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mast-item > * {
+    transition: none;
+  }
+}
 `;

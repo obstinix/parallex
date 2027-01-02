@@ -17,6 +17,23 @@ const css = `
 .light-table li:nth-child(3n + 1) { rotate: -2deg; }
 .light-table li:nth-child(4n + 2) { rotate: 1.6deg; }
 .light-table li:nth-child(5n + 4) { rotate: 2.6deg; }
+.light-table svg {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .light-table button:hover svg {
+    scale: 1.05;
+  }
+}
+.light-table button:active svg {
+  scale: 0.95;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .light-table svg {
+    transition: none;
+  }
+}
 `;
 
 export const Demo = (props: object) => (

@@ -5,8 +5,8 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 're
 export function SharedElement({
   label,
   items,
-  stiffness = 190,
-  damping = 25,
+  stiffness = 340,
+  damping = 33,
   slide = 26,
 }: SharedElementProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -274,5 +274,22 @@ const css = `
   color: var(--background, #eef0f2);
   font: inherit;
   cursor: pointer;
+}
+.shared-list .shared-picture {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .shared-list button:hover .shared-picture {
+    scale: 1.025;
+  }
+}
+.shared-list button:active .shared-picture {
+  scale: 0.96;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shared-list .shared-picture {
+    transition: none;
+  }
 }
 `;

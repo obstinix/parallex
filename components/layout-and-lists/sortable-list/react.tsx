@@ -266,4 +266,9 @@ const css = `
   overflow: hidden;
   clip-path: inset(50%);
 }
+@media (hover: hover) {
+  .sortable-row:not([data-held]):hover {
+    background-color: color-mix(in srgb, var(--card, #eef0f2), var(--foreground, #14171c) 12%);
+  }
+}
 `;

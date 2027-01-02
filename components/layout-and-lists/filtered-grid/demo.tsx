@@ -34,6 +34,23 @@ const css = `
 .shroom { margin: 0; text-align: center; }
 .shroom svg { display: block; width: 78%; margin: 0 auto; }
 .shroom span { display: block; padding-top: 5px; font-size: 15px; }
+.forage label {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .forage label:hover {
+    scale: 1.04;
+  }
+}
+.forage label:active {
+  scale: 0.94;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .forage label {
+    transition: none;
+  }
+}
 `;
 
 export function Demo(props: object) {

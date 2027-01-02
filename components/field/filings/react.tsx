@@ -399,7 +399,25 @@ const css = `
 .filings-pole[data-south]::after {
   scale: 0 1;
 }
+.filings-pole {
+  transition: box-shadow 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .filings-pole:hover {
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--foreground, #14171c) 20%, transparent);
+  }
+}
+.filings-pole:active {
+  box-shadow: 0 0 0 14px color-mix(in srgb, var(--foreground, #14171c) 26%, transparent);
+  transition-duration: 0s;
+}
 @media (prefers-reduced-motion: reduce) {
+  .filings-pole::after {
+    transition: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .filings-pole::before,
   .filings-pole::after {
     transition: none;
   }

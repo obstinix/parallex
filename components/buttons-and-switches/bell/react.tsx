@@ -312,4 +312,28 @@ const css = `
   stroke: currentColor;
   stroke-width: 3;
 }
+.bell svg {
+  transition: rotate 220ms cubic-bezier(0.2, 0.8, 0.2, 1), scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.bell svg {
+  transform-origin: 50% 5%;
+}
+@media (hover: hover) {
+  .bell:hover svg {
+    rotate: 2.5deg;
+  }
+}
+.bell:active svg {
+  scale: 0.96;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bell:is(:hover, :active) svg {
+    rotate: none;
+    scale: none;
+  }
+  .bell svg {
+    transition: none;
+  }
+}
 `;

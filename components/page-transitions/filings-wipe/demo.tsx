@@ -19,6 +19,23 @@ const css = `
 .ferry button { height: 48px; padding: 0 24px; border: 0; border-radius: 99px; background: var(--foreground); color: var(--card); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .ferry[data-dark] button { background: var(--card); color: var(--foreground); }
 .ferry button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.ferry button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.ferry button:active {
+  scale: 0.96;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .ferry button:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c), var(--card, #eef0f2) 18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ferry button {
+    transition: none;
+  }
+}
 `;
 
 export function Demo(props: object) {

@@ -305,4 +305,28 @@ const css = `
 .scrubber input[hidden] {
   display: none;
 }
+.scrubber-number, .scrubber-tape {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.scrubber-tape {
+  transform-origin: 50% 0;
+}
+@media (hover: hover) {
+  .scrubber:hover .scrubber-tape {
+    scale: 1 1.18;
+  }
+}
+.scrubber:active .scrubber-tape {
+  scale: 1 1.4;
+  transition-duration: 0s;
+}
+.scrubber:active .scrubber-number {
+  scale: 0.97;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scrubber-number, .scrubber-tape {
+    transition: none;
+  }
+}
 `;

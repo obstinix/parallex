@@ -397,4 +397,17 @@ const css = `
   stroke-linecap: round;
   stroke-width: 2.6;
 }
+.flap-button {
+  transition: box-shadow 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .flap-button:hover {
+    box-shadow: 0 0 0 5px rgb(255 255 255 / 0.28);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flap-button {
+    transition: none;
+  }
+}
 `;

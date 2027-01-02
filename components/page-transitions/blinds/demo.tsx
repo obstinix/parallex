@@ -23,6 +23,23 @@ const css = `
 .shop button { position: relative; height: 48px; padding: 0 24px; border: 0; border-radius: 99px; background: #14171c; color: #eef0f2; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 .shop-open button { background: #eef0f2; color: #14171c; }
 .shop button:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; }
+.shop button {
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.shop button:active {
+  translate: 0 4px;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .shop button:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c), var(--card, #eef0f2) 18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop button {
+    transition: none;
+  }
+}
 `;
 
 export function Demo(props: object) {

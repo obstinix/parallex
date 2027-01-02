@@ -70,6 +70,23 @@ body {
 .like:active svg {
   scale: 0.94;
 }
+.like svg {
+  transition: scale 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .like:hover svg {
+    scale: 1.07;
+  }
+}
+.like:active svg {
+  scale: 0.9;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .like svg {
+    transition: none;
+  }
+}
 .pebble {
   display: grid;
   justify-items: center;

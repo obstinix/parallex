@@ -60,6 +60,23 @@ body {
   outline: 2px solid var(--ring, #1d4e9e);
   outline-offset: 3px;
 }
+.spread-thumb {
+  transition: box-shadow 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .spread-thumb:hover {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent, #6a2c63) 30%, transparent);
+  }
+}
+.spread-thumb:active {
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent, #6a2c63) 30%, transparent);
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .spread-thumb {
+    transition: none;
+  }
+}
 .sofas {
   --accent: var(--plum, #6a2c63);
   width: min(620px, 84vw);

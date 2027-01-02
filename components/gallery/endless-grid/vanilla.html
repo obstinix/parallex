@@ -52,6 +52,23 @@ body {
   width: var(--tile);
   height: var(--tile);
 }
+.endless-cell > * {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .endless-cell:hover > * {
+    scale: 1.04;
+  }
+}
+.endless:active .endless-cell > * {
+  scale: 0.95;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .endless-cell > * {
+    transition: none;
+  }
+}
 </style>
 </head>
 <body>

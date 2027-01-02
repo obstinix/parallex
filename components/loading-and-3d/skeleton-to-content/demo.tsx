@@ -22,6 +22,23 @@ const css = `
 .pet > button { justify-self: start; min-height: 48px; margin-top: 26px; padding: 0 24px; border: 0; border-radius: 99px; background: var(--foreground); color: var(--card); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 .pet > button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 @media (max-width: 480px) { .pet-card { grid-template-columns: 1fr; } .pet-card > svg, .pet-blank { width: 150px; } }
+.pet > button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.pet > button:active {
+  scale: 0.96;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .pet > button:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c), var(--card, #eef0f2) 18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pet > button {
+    transition: none;
+  }
+}
 `;
 
 const Typical = () => (

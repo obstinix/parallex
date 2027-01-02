@@ -22,8 +22,8 @@ export const meta: Meta = {
     { name: 'label', type: 'string', does: 'The word on the button.' },
     { name: 'stay', type: 'number', standard: '4', does: 'Seconds the slip stays out.' },
     { name: 'slip', type: 'number', standard: '92', does: 'How far it comes out, in pixels.' },
-    { name: 'stiffness', type: 'number', standard: '120', does: 'How quickly it slides.' },
-    { name: 'damping', type: 'number', standard: '15', does: 'How soon it lies still.' },
+    { name: 'stiffness', type: 'number', standard: '260', does: 'How quickly it slides.' },
+    { name: 'damping', type: 'number', standard: '22', does: 'How soon it lies still.' },
   ],
   options: [
     { prop: 'stay', name: 'Stay', react: 'stay = ', html: 'const stay = ', min: 0.5, max: 12, step: 0.5, unit: 's' },

@@ -39,6 +39,23 @@ const css = `
 .meeting button[aria-pressed='true'] { background: var(--foreground); color: var(--card); }
 .meeting button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .meeting-top div { display: flex; gap: 8px; }
+.meeting button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.meeting button:active {
+  scale: 0.96;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .meeting button:hover {
+    background-color: color-mix(in srgb, var(--background, #dde1e5), var(--foreground, #14171c) 12%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meeting button {
+    transition: none;
+  }
+}
 `;
 
 export function Demo(props: object) {

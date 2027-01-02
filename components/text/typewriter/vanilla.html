@@ -93,6 +93,23 @@ body {
   overflow: hidden;
   clip-path: inset(50%);
 }
+.typed button {
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.typed button:active {
+  translate: 0 5px;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .typed button:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c), var(--card, #eef0f2) 18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typed button {
+    transition: none;
+  }
+}
 
 </style>
 </head>

@@ -24,8 +24,8 @@ export const meta: Meta = {
     { name: 'open', type: 'number', standard: '0', does: 'Which one is open at first, counted from 0. -1 for none.' },
     { name: 'pleats', type: 'number', standard: '7', does: 'Folds in each section.' },
     { name: 'squeeze', type: 'number', standard: '26', does: 'Height of a closed section, in pixels.' },
-    { name: 'stiffness', type: 'number', standard: '150', does: 'How hard the bellows are pulled.' },
-    { name: 'damping', type: 'number', standard: '17', does: 'How soon they stop breathing.' },
+    { name: 'stiffness', type: 'number', standard: '320', does: 'How hard the bellows are pulled.' },
+    { name: 'damping', type: 'number', standard: '25', does: 'How soon they stop breathing.' },
   ],
   options: [
     { prop: 'pleats', name: 'Folds', react: 'pleats = ', html: 'const pleats = ', min: 3, max: 16, step: 1 },

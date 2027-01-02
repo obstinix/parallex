@@ -274,4 +274,21 @@ const css = `
 .swipe-act:focus-visible > * {
   scale: 1;
 }
+.swipe-face {
+  transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .swipe-face:hover {
+    background-color: color-mix(in srgb, var(--card, #eef0f2), var(--foreground, #14171c) 5%);
+  }
+}
+.swipe-face:active {
+  background-color: color-mix(in srgb, var(--card, #eef0f2), var(--foreground, #14171c) 11%);
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .swipe-face {
+    transition: none;
+  }
+}
 `;

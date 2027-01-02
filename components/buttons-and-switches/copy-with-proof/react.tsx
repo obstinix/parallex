@@ -8,8 +8,8 @@ export function CopyWithProof({
   label = 'Copy',
   stay = 4,
   slip = 92,
-  stiffness = 120,
-  damping = 15,
+  stiffness = 260,
+  damping = 22,
 }: CopyWithProofProps) {
   const root = useRef<HTMLDivElement>(null);
   const live = useRef({ stay, slip, stiffness, damping });
@@ -219,5 +219,22 @@ const css = `
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+.carbon button {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms;
+}
+.carbon button:active {
+  scale: 0.93;
+  transition-duration: 0s;
+}
+@media (hover: hover) {
+  .carbon button:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c), var(--card, #eef0f2) 18%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carbon button {
+    transition: none;
+  }
 }
 `;

@@ -7,8 +7,8 @@ export function RollingNumber({
   label,
   digits = 5,
   decimals = 1,
-  stiffness = 70,
-  damping = 17,
+  stiffness = 130,
+  damping = 23,
   depth = 3.2,
 }: RollingNumberProps) {
   const root = useRef<HTMLSpanElement>(null);

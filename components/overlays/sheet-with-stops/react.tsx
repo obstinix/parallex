@@ -259,4 +259,22 @@ const css = `
 .stops[data-full] .stops-body {
   overflow-y: auto;
 }
+.stops-handle::before {
+  transition: width 160ms cubic-bezier(0.2, 0.8, 0.2, 1), height 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .stops-handle:hover::before {
+    width: 64px;
+  }
+}
+.stops-handle:active::before {
+  width: 84px;
+  height: 7px;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stops-handle::before {
+    transition: none;
+  }
+}
 `;

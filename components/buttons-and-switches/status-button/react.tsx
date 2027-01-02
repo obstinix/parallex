@@ -211,4 +211,21 @@ const css = `
   overflow: hidden;
   clip-path: inset(50%);
 }
+.status {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .status:hover {
+    scale: 1.03;
+  }
+}
+.status:active {
+  scale: 0.95;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .status {
+    transition: none;
+  }
+}
 `;

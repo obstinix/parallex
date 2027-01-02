@@ -58,6 +58,23 @@ body {
   outline: 2px solid var(--ring, #1d4e9e);
   outline-offset: 4px;
 }
+.sphere-tile > * {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .sphere-tile:hover > * {
+    scale: 1.16;
+  }
+}
+.sphere:active .sphere-tile > * {
+  scale: 0.92;
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sphere-tile > * {
+    transition: none;
+  }
+}
 </style>
 </head>
 <body>

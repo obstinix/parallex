@@ -265,4 +265,17 @@ const css = `
   opacity: 0.5;
   cursor: not-allowed;
 }
+.check rect {
+  transition: stroke-width 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .check:hover rect {
+    stroke-width: 4.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .check rect {
+    transition: none;
+  }
+}
 `;

@@ -27,8 +27,8 @@ export const meta: Meta = {
     { name: 'height', type: 'number', standard: '176', does: 'Height of the closed card, in pixels.' },
     { name: 'radius', type: 'number', standard: '24', does: 'Corner radius. It stays the same while the card grows.' },
     { name: 'margin', type: 'number', standard: '20', does: 'Space left round the open card, inside its parent.' },
-    { name: 'stiffness', type: 'number', standard: '230', does: 'How hard it is pulled open or shut.' },
-    { name: 'damping', type: 'number', standard: '27', does: 'How soon it settles.' },
+    { name: 'stiffness', type: 'number', standard: '300', does: 'How hard it is pulled open or shut.' },
+    { name: 'damping', type: 'number', standard: '31', does: 'How soon it settles.' },
   ],
   options: [
     { prop: 'width', name: 'Width', react: 'width = ', html: 'const width = ', min: 180, max: 420, step: 4, unit: 'px' },

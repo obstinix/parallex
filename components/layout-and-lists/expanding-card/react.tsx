@@ -10,8 +10,8 @@ export function ExpandingCard({
   height = 176,
   radius = 24,
   margin = 20,
-  stiffness = 230,
-  damping = 27,
+  stiffness = 300,
+  damping = 31,
 }: ExpandingCardProps) {
   const root = useRef<HTMLDivElement>(null);
   const live = useRef({ width, height, radius, margin, stiffness, damping });
@@ -223,5 +223,22 @@ const css = `
   height: 20px;
   background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
   rotate: calc(var(--share) * 135deg);
+}
+.expanding-toggle {
+  transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .expanding-toggle:hover {
+    background-color: color-mix(in srgb, var(--foreground, #14171c) 5%, transparent);
+  }
+}
+.expanding-toggle:active {
+  background-color: color-mix(in srgb, var(--foreground, #14171c) 12%, transparent);
+  transition-duration: 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .expanding-toggle {
+    transition: none;
+  }
 }
 `;

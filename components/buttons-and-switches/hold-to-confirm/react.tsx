@@ -172,4 +172,17 @@ const css = `
 .hold[data-down] .hold-words {
   color: #fff;
 }
+.hold {
+  transition: scale 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) {
+  .hold:hover {
+    scale: 1.03;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hold {
+    transition: none;
+  }
+}
 `;
