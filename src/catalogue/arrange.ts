@@ -1,0 +1,79 @@
+export type Tall = 'strip' | 'low' | 'mid' | 'high' | 'full' | 'fill';
+type Spot = [column: number, span: number, tall: Tall, rows?: number];
+export type Arrangement = { wide: Spot; medium: Spot; phone: Tall; boxed?: boolean; scrolls?: boolean; moment: number };
+
+export const arrangement: Record<string, Arrangement> = {
+  filings: { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'high', boxed: true, moment: 0.8 },
+  'words-in-filings': { wide: [1, 7, 'low'], medium: [1, 12, 'low'], phone: 'strip', moment: 0.3 },
+  'dissolve-and-reform': { wide: [8, 5, 'mid'], medium: [3, 8, 'mid'], phone: 'mid', moment: 0.28 },
+
+  'weight-by-distance': { wide: [1, 8, 'mid'], medium: [1, 12, 'mid'], phone: 'low', moment: 0.6 },
+  'parting-text': { wide: [5, 8, 'mid'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.7 },
+
+  'snap-to-target': { wide: [3, 8, 'mid'], medium: [2, 10, 'mid'], phone: 'mid', moment: 0.55 },
+
+  'endless-grid': { wide: [1, 5, 'fill', 2], medium: [1, 12, 'mid'], phone: 'high', boxed: true, moment: 0.6 },
+  sphere: { wide: [6, 7, 'high'], medium: [1, 12, 'high'], phone: 'mid', moment: 0.6 },
+  'zoom-into-detail': { wide: [6, 7, 'high'], medium: [1, 12, 'high'], phone: 'mid', moment: 0.01 },
+
+  'draggable-ticker': { wide: [1, 12, 'strip'], medium: [1, 12, 'strip'], phone: 'strip', moment: 0.6 },
+  'coupled-carousel': { wide: [1, 5, 'mid'], medium: [1, 5, 'low'], phone: 'mid', boxed: true, moment: 0.98 },
+  'snap-carousel': { wide: [6, 7, 'mid'], medium: [6, 7, 'low'], phone: 'mid', moment: 0.4 },
+
+  'pinned-story': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'high', scrolls: true, moment: 0.55 },
+  'opening-mask': { wide: [1, 10, 'high'], medium: [1, 12, 'mid'], phone: 'mid', boxed: true, scrolls: true, moment: 0.5 },
+
+  'filings-wipe': { wide: [1, 7, 'high'], medium: [1, 12, 'mid'], phone: 'mid', boxed: true, moment: 0.62 },
+  'shared-element': { wide: [8, 5, 'high'], medium: [2, 10, 'high'], phone: 'mid', moment: 0.45 },
+
+  'sortable-list': { wide: [1, 5, 'high'], medium: [1, 6, 'high'], phone: 'high', moment: 0.2 },
+  'expanding-card': { wide: [6, 7, 'high'], medium: [7, 6, 'high'], phone: 'high', moment: 0.42 },
+
+  'heat-edge': { wide: [1, 6, 'low'], medium: [1, 6, 'low'], phone: 'low', moment: 0.5 },
+  'polarity-switch': { wide: [7, 6, 'low'], medium: [7, 6, 'low'], phone: 'low', moment: 0.9 },
+
+  'dialog-from-trigger': { wide: [1, 8, 'high'], medium: [1, 6, 'high'], phone: 'high', boxed: true, moment: 0.4 },
+  'sheet-with-stops': { wide: [9, 4, 'high'], medium: [7, 6, 'high'], phone: 'high', boxed: true, moment: 0.5 },
+
+  'rolling-number': { wide: [1, 7, 'mid'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.6 },
+  dial: { wide: [8, 3, 'mid'], medium: [1, 6, 'mid'], phone: 'mid', moment: 0.8 },
+  volume: { wide: [11, 2, 'mid'], medium: [7, 6, 'mid'], phone: 'high', moment: 0.4 },
+
+  'exploded-view': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'full', moment: 0.95 },
+  turntable: { wide: [4, 6, 'full'], medium: [3, 8, 'high'], phone: 'high', moment: 0.45 },
+};
+
+export const groupOrder = [
+  'Field',
+  'Text',
+  'Cursor',
+  'Gallery',
+  'Carousel and ticker',
+  'Scroll',
+  'Page transitions',
+  'Layout and lists',
+  'Buttons and switches',
+  'Overlays',
+  'Forms and numbers',
+  'Loading and 3D',
+];
+
+const usual: Arrangement = { wide: [1, 6, 'mid'], medium: [1, 6, 'mid'], phone: 'mid', moment: 0.6 };
+
+export const arrangementOf = (id: string) => arrangement[id] ?? usual;
+
+export const tallness: Record<'wide' | 'phone', Record<Tall, number>> = {
+  wide: { strip: 190, low: 300, mid: 430, high: 560, full: 700, fill: 1210 },
+  phone: { strip: 150, low: 240, mid: 360, high: 460, full: 520, fill: 460 },
+};
+
+const CONTENT = 1144;
+const GUTTER = 24;
+const PHONE = 350;
+
+export function sizeOf(id: string, view: 'wide' | 'phone') {
+  const { wide, phone } = arrangementOf(id);
+  if (view === 'phone') return { width: PHONE, height: tallness.phone[phone] };
+  const [, span, tall] = wide;
+  return { width: Math.round(((CONTENT + GUTTER) / 12) * span - GUTTER), height: tallness.wide[tall] };
+}

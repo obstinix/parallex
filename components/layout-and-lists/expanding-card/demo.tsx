@@ -44,8 +44,8 @@ const css = `
 .kiln-curve .drops { stroke: var(--border); opacity: calc(var(--share) * 2.6 - 1.6); }
 @media (max-width: 640px) {
   .kiln-heat { font-size: calc(54px + var(--share) * 22px); }
-  .kiln-load { top: 128px; right: auto; left: 22px; max-width: none; }
-  .kiln-curve { bottom: calc(var(--share) * 150px); }
+  .kiln-load { top: 120px; right: auto; left: 22px; max-width: none; }
+  .kiln-curve { bottom: calc(var(--share) * 150px); height: calc(38% - var(--share) * 15%); }
   .kiln-curve .drops { display: none; }
   .kiln-stages { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; height: 138px; padding-inline: 22px; }
   .kiln-stages li { position: static; }

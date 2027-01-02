@@ -1,0 +1,166 @@
+.plate {
+  display: flex;
+  flex-direction: column;
+  grid-column: var(--wide);
+  grid-row-end: var(--wide-rows);
+  min-width: 0;
+  scroll-margin: calc(var(--bar) + var(--s5));
+}
+
+:root[data-sorting] .plate {
+  view-transition-name: var(--shared);
+}
+
+.show {
+  position: relative;
+  flex: 1 0 auto;
+  height: var(--wide-tall);
+  overflow: hidden;
+  border-radius: var(--r-stage);
+}
+
+.show[data-boxed] {
+  background: var(--sheet);
+}
+
+.show picture,
+.show img,
+.frame,
+.cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.show img {
+  object-fit: none;
+}
+
+.show[data-boxed] img {
+  object-fit: cover;
+}
+
+.frame {
+  border: 0;
+  opacity: 0;
+  color-scheme: inherit;
+  transition: opacity var(--small-change);
+}
+
+.frame[data-ready] {
+  opacity: 1;
+}
+
+.show:has(.frame[data-ready]) picture {
+  opacity: 0;
+  transition: opacity var(--small-change);
+}
+
+.frame[data-scrolls] {
+  pointer-events: none;
+}
+
+.cover {
+  display: none;
+}
+
+.show:has(.frame[data-scrolls]) .cover,
+.show:not(:has(.frame)) .cover {
+  display: block;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--s3);
+  min-height: var(--target);
+  margin-top: var(--s2);
+}
+
+.foot h3 {
+  font-weight: var(--strong-weight);
+}
+
+.foot h3 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  text-decoration: underline transparent;
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color var(--quick);
+}
+
+.foot h3 a:hover {
+  text-decoration-color: currentColor;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  transition: opacity var(--quick);
+}
+
+.plate:hover .actions,
+.plate:focus-within .actions,
+.actions:has([data-kept]) {
+  opacity: 1;
+}
+
+@media (width < 1080px) {
+  .plate {
+    grid-column: var(--medium);
+    grid-row-end: auto;
+  }
+
+  .show {
+    flex: none;
+    height: var(--medium-tall);
+  }
+}
+
+@media (width < 760px) {
+  .plate {
+    grid-column: 1 / -1;
+  }
+
+  .show {
+    height: var(--phone-tall);
+  }
+
+  .actions button > svg + span {
+    position: absolute;
+    width: var(--hairline);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .show[data-boxed] {
+    margin-inline: calc(var(--edge) * -1);
+    border-radius: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .frame {
+    pointer-events: none;
+  }
+
+  .cover {
+    display: block;
+  }
+
+  .actions {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame,
+  .show picture {
+    transition: none;
+  }
+}

@@ -168,6 +168,7 @@ export function Bench({ piece, usage }: { piece: Piece; usage: string }) {
       <div className={styles.overlay}>
         <div
           className={styles.stage}
+          data-stage-of={meta.id}
           data-docked={docked || undefined}
           data-sizing={grip.current ? '' : undefined}
           style={{ '--stage-width': width && !docked ? `${width}px` : '100%' } as CSSProperties}

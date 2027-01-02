@@ -73,12 +73,14 @@ function createLines(root: HTMLElement, read: () => Settings) {
     wake();
   }
 
+  const round = () => Math.min(read().radius, root.clientWidth * 0.17);
+
   function part() {
-    const { radius, squeeze } = read();
+    const { squeeze } = read();
     const gap = space * squeeze;
     for (const { middle, words } of lines) {
       for (const word of words) word.goal = 0;
-      const size = radius * hole.open;
+      const size = round() * hole.open;
       const reach = size * size - (middle - hole.y) ** 2;
       if (reach <= 0) continue;
       const half = Math.sqrt(reach);
@@ -109,7 +111,7 @@ function createLines(root: HTMLElement, read: () => Settings) {
     mass.y += mass.vy * seconds;
     if (calm.matches) Object.assign(mass, { x: hole.x, y: hole.y, vx: 0, vy: 0 });
     part();
-    const size = Math.max(0, read().radius - 15) * 2;
+    const size = Math.max(0, round() - 15) * 2;
     Object.assign(stone.style, { width: `${size}px`, height: `${size}px` });
     stone.style.transform = `translate(${mass.x - size / 2}px, ${mass.y - size / 2}px) scale(${hole.open})`;
     let busy = !calm.matches && (Math.abs(hole.wanted - hole.open) > 0.002 || Math.hypot(hole.x - mass.x, hole.y - mass.y) > 0.1);

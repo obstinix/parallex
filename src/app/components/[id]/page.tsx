@@ -10,6 +10,10 @@ import { type Language, valueAfter } from '@/code/values.ts';
 import { StruckTitle } from '@/field/struck-title.tsx';
 import { usage } from '@/publish/plain.ts';
 import { installCommand, site } from '@/site.ts';
+import { Beside } from '@/library/beside.tsx';
+import { Kin } from '@/library/kin.tsx';
+import { TrayButton } from '@/tray/tray-button.tsx';
+import { index } from '../../../../.generated/index.ts';
 import { library } from '../../../../.generated/library.ts';
 import { CostLine } from '@/bench/cost-line.tsx';
 import styles from './page.module.css';
@@ -37,6 +41,9 @@ export default async function ComponentPage({ params }: Given) {
   const found = await find(params);
   if (!found) notFound();
   const { meta, folder, size } = found;
+  const at = index.findIndex((entry) => entry.id === meta.id);
+  const beside = (step: number) => index[(at + step + index.length) % index.length]!;
+  const kin = meta.related.flatMap((id) => index.find((entry) => entry.id === id) ?? []);
 
   const list = async (form: Form): Promise<Listing> => {
     const [file, language] = files[form];
@@ -54,15 +61,15 @@ export default async function ComponentPage({ params }: Given) {
     };
   };
   const listing = { react: await list('react'), html: await list('html') };
-  const at = (form: Form, text: string) => valueAfter(listing[form].source, listing[form].values, text)!;
+  const standing = (form: Form, text: string) => valueAfter(listing[form].source, listing[form].values, text)!;
   const piece: Piece = {
     meta,
     listing,
     size,
     dials: meta.options.map((option) => ({
       ...option,
-      standard: at('react', option.react).text,
-      index: { react: at('react', option.react).index, html: at('html', option.html).index },
+      standard: standing('react', option.react).text,
+      index: { react: standing('react', option.react).index, html: standing('html', option.html).index },
     })),
     install: installCommand(meta.id),
     namespace: `${site.url}/r/{name}.json`,
@@ -74,6 +81,9 @@ export default async function ComponentPage({ params }: Given) {
       <header className={styles.head}>
         <StruckTitle>{meta.name}</StruckTitle>
         <p>{meta.sentence}</p>
+        <div className={styles.keep}>
+          <TrayButton id={meta.id} name={meta.name} />
+        </div>
       </header>
 
       <Bench piece={piece} usage={usage(meta)} />
@@ -147,6 +157,13 @@ export default async function ComponentPage({ params }: Given) {
           </div>
         </dl>
       </section>
+
+      <section className={styles.section} data-section="Goes with it">
+        <h2>Goes with it</h2>
+        <Kin entries={kin} />
+      </section>
+
+      <Beside before={beside(-1)} after={beside(1)} />
     </main>
   );
 }

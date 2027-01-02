@@ -77,6 +77,11 @@ svg {
   display: none !important;
 }
 
+:root[data-ground='night'] [data-only='day'],
+:root:not([data-ground='night']) [data-only='night'] {
+  display: none;
+}
+
 .visually-hidden {
   position: absolute;
   width: var(--hairline);
@@ -99,4 +104,30 @@ svg {
 
 .skip:focus {
   transform: none;
+}
+
+:root[data-sorting]::view-transition-old(root),
+:root[data-sorting]::view-transition-new(root) {
+  animation-duration: var(--small-change);
+}
+
+:root[data-sorting]::view-transition-group(*) {
+  animation-duration: var(--panel);
+  animation-timing-function: var(--enter);
+}
+
+:root[data-growing]::view-transition-old(root),
+:root[data-growing]::view-transition-new(root) {
+  animation-duration: var(--quick);
+}
+
+:root[data-growing]::view-transition-group(stage) {
+  animation-duration: var(--panel);
+  animation-timing-function: var(--enter);
+}
+
+:root[data-growing]::view-transition-old(stage),
+:root[data-growing]::view-transition-new(stage) {
+  height: 100%;
+  object-fit: cover;
 }

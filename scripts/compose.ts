@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import type { Meta } from '../components/meta.ts';
+import { arrangement, groupOrder } from '../src/catalogue/arrange.ts';
 import { readSource } from '../src/code/read.ts';
 import { site } from '../src/site.ts';
 import { registry, registryItem } from '../src/publish/registry.ts';
@@ -36,7 +37,8 @@ async function find() {
       });
     }
   }
-  return found;
+  const placeOf = ({ group, id }: Meta) => groupOrder.indexOf(group) * 1000 + (Object.keys(arrangement).indexOf(id) + 1000) % 1000;
+  return found.sort((a, b) => placeOf(a.meta) - placeOf(b.meta));
 }
 
 const zipped = (text: string) => gzipSync(text, { level: 9 }).length;
@@ -48,7 +50,7 @@ async function sizes(react: string, html: string) {
 
 const started = performance.now();
 const pieces = await find();
-for (const folder of ['.generated', 'public/stage', 'public/r', 'public/components']) {
+for (const folder of ['.generated', 'public/stage', 'public/r', 'public/components', 'public/tray']) {
   await rm(inRoot(folder), { recursive: true, force: true });
 }
 
@@ -71,6 +73,12 @@ for (const { folder, meta, react, html, demo } of pieces) {
   );
 }
 
+for (const { meta, react } of pieces) {
+  const { id, name, exported, sentence, how, keys, calm, cleanUp, mustNotBreak, dependencies } = meta;
+  const webgl = react.includes("getContext('webgl2'");
+  await write(inRoot('public/tray', `${id}.json`), JSON.stringify({ id, name, exported, sentence, how, keys, calm, cleanUp, mustNotBreak, dependencies, webgl }));
+}
+
 const metas = pieces.map((piece) => piece.meta);
 await write(inRoot('public/r/registry.json'), `${JSON.stringify(registry(metas), null, 2)}\n`);
 await write(inRoot('public/llms.txt'), directory(metas));
@@ -87,6 +95,8 @@ const entriesInIndex = pieces.map(({ meta }) => ({
   group: meta.group,
   sentence: meta.sentence,
   words: [...meta.behaviours, ...meta.inputs, ...meta.parts.map((part) => part.name)],
+  inputs: meta.inputs,
+  dependencies: meta.dependencies,
 }));
 await write(
   inRoot('.generated/index.ts'),

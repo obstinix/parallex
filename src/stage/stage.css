@@ -13,10 +13,8 @@
 }
 
 :root[data-bare] {
-  --background: transparent;
+  --background: var(--plate);
   --card: var(--sheet);
-
-  background: none;
 }
 
 body {
@@ -29,6 +27,10 @@ body {
   color: var(--foreground);
   font: var(--body-weight) var(--body-size) / var(--body-line) var(--sans);
   -webkit-font-smoothing: antialiased;
+}
+
+[data-bare] body {
+  background: none;
 }
 
 #piece,

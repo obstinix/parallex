@@ -1,0 +1,67 @@
+.kin {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s6) var(--gutter);
+}
+
+.kin a {
+  display: grid;
+  gap: var(--s1);
+}
+
+.still {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1;
+  margin-bottom: var(--s2);
+  border-radius: var(--r-stage);
+}
+
+.still img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.still[data-boxed] img {
+  object-fit: cover;
+}
+
+.name {
+  font-weight: var(--strong-weight);
+  text-decoration: underline transparent;
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color var(--quick);
+}
+
+.kin a:hover .name {
+  text-decoration-color: currentColor;
+}
+
+.line {
+  color: var(--slate);
+  font-size: var(--small-size);
+  line-height: var(--small-line);
+  text-wrap: pretty;
+}
+
+@media (width < 760px) {
+  .kin {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kin a {
+    grid-template-columns: var(--column) minmax(0, 1fr);
+    column-gap: var(--s4);
+    align-content: center;
+  }
+
+  .still {
+    grid-row: span 2;
+    margin: 0;
+  }
+
+  .name {
+    align-self: end;
+  }
+}

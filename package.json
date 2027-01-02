@@ -9,6 +9,8 @@
   },
   "scripts": {
     "compose": "node scripts/compose.ts",
+    "stills": "node scripts/stills.ts",
+    "forward": "node scripts/forward.ts",
     "dev": "node scripts/compose.ts && next dev",
     "build": "node scripts/compose.ts && next build",
     "start": "next start",
@@ -31,6 +33,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.2",
+    "sharp": "^0.35.6",
     "shiki": "^4.8.3",
     "typescript": "^7.1.2"
   }

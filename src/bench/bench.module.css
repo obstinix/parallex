@@ -24,6 +24,10 @@
   pointer-events: auto;
 }
 
+:root[data-growing] .stage {
+  view-transition-name: stage;
+}
+
 .stage iframe {
   display: block;
   width: 100%;

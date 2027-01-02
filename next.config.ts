@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { redirects } from './src/redirects.ts';
 
 const config: NextConfig = {
   trailingSlash: true,
@@ -6,6 +7,7 @@ const config: NextConfig = {
   agentRules: false,
   reactStrictMode: true,
   typescript: { ignoreBuildErrors: false },
+  redirects: async () => redirects,
 };
 
 export default config;

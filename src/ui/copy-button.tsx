@@ -18,7 +18,7 @@ export async function copyText(text: string) {
   }
 }
 
-type Props = { text: string | (() => string); label: string; done?: string; wide?: boolean; brief?: boolean };
+type Props = { text: string | (() => string | Promise<string>); label: string; done?: string; wide?: boolean; brief?: boolean };
 
 export function CopyButton({ text, label, done = 'Copied', wide = false, brief = false }: Props) {
   const [state, setState] = useState<'rest' | 'done' | 'failed'>('rest');
@@ -26,7 +26,7 @@ export function CopyButton({ text, label, done = 'Copied', wide = false, brief =
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const copy = async () => {
-    const copied = await copyText(typeof text === 'string' ? text : text());
+    const copied = await copyText(typeof text === 'string' ? text : await text());
     setState(copied ? 'done' : 'failed');
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setState('rest'), 1800);

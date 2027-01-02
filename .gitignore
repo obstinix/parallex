@@ -5,6 +5,8 @@ next-env.d.ts
 public/r/
 public/stage/
 public/components/
+public/tray/
+forward/
 public/llms.txt
 test-results/
 playwright-report/

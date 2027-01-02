@@ -13,7 +13,7 @@ export default defineConfig({
     baseURL: `http://localhost:${port}`,
     channel: process.env.CI ? undefined : 'chrome',
     viewport: { width: 1440, height: 900 },
-    launchOptions: { args: process.env.CI ? [] : ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] },
+    launchOptions: { args: process.env.CI ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : ['--enable-gpu', '--use-angle=d3d11', '--ignore-gpu-blocklist'] },
   },
   webServer: {
     command: `npm run build && npx next start -p ${port}`,

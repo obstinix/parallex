@@ -1,6 +1,14 @@
-import type { Group } from '../../components/meta.ts';
+import type { Group, Input } from '../../components/meta.ts';
 
-export type Entry = { id: string; name: string; group: Group; sentence: string; words: string[] };
+export type Entry = {
+  id: string;
+  name: string;
+  group: Group;
+  sentence: string;
+  words: string[];
+  inputs: Input[];
+  dependencies: string[];
+};
 export type Found = Entry & { why: string };
 
 const clean = (text: string) => text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ');

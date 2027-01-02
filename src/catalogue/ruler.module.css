@@ -1,0 +1,171 @@
+.ruler {
+  --tick-row: clamp(8px, calc((100svh - 400px) / var(--count)), 22px);
+
+  position: sticky;
+  top: calc(var(--bar) + var(--s5));
+  align-self: start;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+}
+
+.now {
+  display: none;
+}
+
+.groups > li {
+  position: relative;
+  padding-bottom: calc(var(--tick-row) * 0.8);
+}
+
+.group {
+  position: absolute;
+  top: calc(var(--tick-row) / 2);
+  left: calc(var(--tick) + var(--s3));
+  color: var(--slate);
+  font-size: var(--small-size);
+  font-weight: var(--small-weight);
+  line-height: 1;
+  white-space: nowrap;
+  translate: 0 -50%;
+  transition: opacity var(--quick);
+}
+
+.ruler[data-reading] .group,
+.groups:has(a:focus-visible) .group {
+  opacity: 0.3;
+}
+
+.ruler a {
+  position: relative;
+  display: block;
+  height: var(--tick-row);
+  outline: none;
+}
+
+.ruler a::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: var(--tick);
+  height: var(--tick-line);
+  background: var(--slate);
+  content: '';
+  transform: scaleX(calc(0.2 + var(--near, 0) * 0.8));
+  transform-origin: 0 50%;
+  translate: 0 -50%;
+  transition: transform var(--press) linear;
+}
+
+.ruler a[data-at]::before {
+  height: calc(var(--tick-line) * 2);
+  background: var(--ink);
+  transform: scaleX(calc(0.7 + var(--near, 0) * 0.3));
+}
+
+.ruler a span {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--tick) + var(--s2));
+  z-index: 1;
+  padding: var(--s1);
+  background: var(--plate);
+  font-size: var(--small-size);
+  font-weight: var(--strong-weight);
+  line-height: 1;
+  white-space: nowrap;
+  translate: 0 -50%;
+  opacity: 0;
+}
+
+.ruler a[data-near] span,
+.ruler a:focus-visible span {
+  opacity: 1;
+}
+
+.ruler a:focus-visible::before {
+  background: var(--peacock);
+  transform: none;
+}
+
+.ruler a:focus-visible span {
+  outline: var(--focus-width) solid var(--peacock);
+}
+
+@media (width < 1080px) {
+  .ruler {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: var(--layer-bar);
+    height: var(--ruler-foot);
+    padding-inline: var(--edge);
+    background: var(--plate);
+    border-top: var(--hairline) solid var(--rule);
+  }
+
+  .now {
+    display: block;
+    padding-top: var(--s2);
+    font-size: var(--small-size);
+    font-weight: var(--strong-weight);
+    line-height: 1.2;
+  }
+
+  .groups {
+    position: absolute;
+    inset: auto var(--edge) 0;
+    display: flex;
+    gap: var(--s2);
+    height: 50%;
+  }
+
+  .groups > li {
+    display: flex;
+    flex: auto;
+    padding: 0;
+  }
+
+  .groups > li > ul {
+    display: flex;
+    flex: 1;
+  }
+
+  .groups > li > ul > li {
+    flex: 1;
+  }
+
+  .group {
+    position: absolute;
+    width: var(--hairline);
+    height: var(--hairline);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ruler a {
+    height: 100%;
+  }
+
+  .ruler a::before {
+    inset: auto auto 0 50%;
+    width: var(--tick-line);
+    height: 100%;
+    transform: scaleY(calc(0.3 + var(--near, 0) * 0.7));
+    transform-origin: 50% 100%;
+    translate: -50% 0;
+  }
+
+  .ruler a[data-at]::before {
+    width: calc(var(--tick-line) * 2);
+    height: 100%;
+    transform: scaleY(calc(0.75 + var(--near, 0) * 0.25));
+  }
+
+  .ruler a span {
+    display: none;
+  }
+
+  .ruler a:focus-visible::before {
+    transform: none;
+  }
+}

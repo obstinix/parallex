@@ -1,0 +1,166 @@
+.tray,
+.empty {
+  max-width: calc(var(--content) + var(--edge) * 2);
+  margin: var(--s7) auto 0;
+  padding-inline: var(--edge);
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--s5);
+}
+
+.empty p {
+  max-width: var(--measure-lead);
+  font-size: var(--lead-size);
+  line-height: var(--lead-line);
+}
+
+.tray {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: var(--s8);
+}
+
+.pieces li {
+  display: grid;
+  grid-template-columns: var(--column) minmax(0, 1fr) var(--target);
+  align-items: center;
+  gap: var(--s4);
+  padding-block: var(--s3);
+}
+
+.pieces li > button {
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border-radius: var(--r-small);
+  color: var(--slate);
+}
+
+.pieces li > button:hover {
+  background: var(--sheet);
+  color: var(--ink);
+}
+
+.still {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-panel);
+}
+
+.still img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.still[data-boxed] img {
+  object-fit: cover;
+}
+
+.name {
+  display: grid;
+  gap: var(--s1);
+}
+
+.name a {
+  justify-self: start;
+  font-weight: var(--strong-weight);
+  text-decoration: underline transparent;
+  text-underline-offset: 0.25em;
+}
+
+.name a:hover {
+  text-decoration-color: currentColor;
+}
+
+.name span {
+  color: var(--slate);
+  font-size: var(--small-size);
+  line-height: var(--small-line);
+}
+
+.share {
+  margin-top: var(--s5);
+}
+
+.shared {
+  display: grid;
+  justify-items: start;
+  gap: var(--s4);
+  margin-bottom: var(--s5);
+}
+
+.take {
+  display: grid;
+  gap: var(--s7);
+  min-width: 0;
+}
+
+.take section {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.take h2 {
+  font-size: var(--heading-size);
+  font-weight: var(--heading-weight);
+  font-stretch: var(--heading-width);
+  line-height: var(--heading-line);
+  letter-spacing: var(--heading-track);
+}
+
+.take p {
+  max-width: var(--measure);
+  color: var(--slate);
+}
+
+.command,
+.prompt {
+  position: relative;
+  padding: var(--s4) calc(var(--target) + var(--s4)) var(--s4) var(--s5);
+  border-radius: var(--r-panel);
+  background: var(--sheet);
+}
+
+.command code {
+  overflow-wrap: anywhere;
+}
+
+.command > button,
+.prompt > button {
+  position: absolute;
+  top: var(--s2);
+  right: var(--s2);
+}
+
+.prompt {
+  padding-right: 0;
+}
+
+.prompt pre {
+  max-height: var(--shelf);
+  padding-right: calc(var(--target) + var(--s4));
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (width < 1080px) {
+  .tray {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 760px) {
+  .pieces li {
+    grid-template-columns: var(--s9) minmax(0, 1fr) var(--target);
+    gap: var(--s3);
+  }
+}

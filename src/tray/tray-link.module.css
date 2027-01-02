@@ -1,0 +1,41 @@
+.link {
+  position: fixed;
+  right: var(--edge);
+  bottom: var(--s5);
+  z-index: var(--layer-bar);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--action);
+  padding-inline: var(--s4) var(--s5);
+  border-radius: var(--r-full);
+  background: var(--ink);
+  color: var(--sheet);
+  font-size: var(--small-size);
+  font-weight: var(--strong-weight);
+  font-variant-numeric: tabular-nums;
+  transition: scale var(--press);
+  animation: arrive var(--panel) var(--enter);
+}
+
+.link:active {
+  scale: 0.98;
+}
+
+@keyframes arrive {
+  from {
+    translate: 0 calc(100% + var(--s6));
+  }
+}
+
+@media (width < 1080px) {
+  .link {
+    bottom: calc(var(--ruler-foot) + var(--s4));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link {
+    animation: none;
+  }
+}

@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { index } from '../../.generated/index.ts';
+import { codeOf } from '@/library/code.ts';
 import { Preview } from '@/library/preview.tsx';
 import { search } from '@/library/search.ts';
 import { ButtonLink } from './button.tsx';
@@ -31,8 +32,7 @@ export function Search({ asked }: { asked: number }) {
 
   const copyCode = async () => {
     if (!chosen) return;
-    const item = (await (await fetch(`/r/${chosen.id}.json`)).json()) as { files: { content: string }[] };
-    setSaid((await copyText(item.files[0]!.content)) ? `Copied the code of ${chosen.name}` : 'Could not copy');
+    setSaid((await copyText(await codeOf(chosen.id))) ? `Copied the code of ${chosen.name}` : 'Could not copy');
   };
 
   const press = (event: KeyboardEvent<HTMLInputElement>) => {

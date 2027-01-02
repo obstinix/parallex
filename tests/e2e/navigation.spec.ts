@@ -11,9 +11,12 @@ test('search opens with a key, finds by behaviour and opens the result', async (
   const box = page.getByRole('combobox', { name: 'Search by name, behaviour or part' });
   await expect(box).toBeFocused();
   await box.fill('follows the pointer');
-  await expect(page.getByRole('option', { name: /Polarity switch/ })).toHaveAttribute('aria-selected', 'true');
+  const first = page.getByRole('option').first();
+  await expect(first).toHaveAttribute('aria-selected', 'true');
+  await expect(first).toContainText('follows the pointer');
+  const name = await first.locator('span').first().innerText();
   await box.press('Enter');
-  await expect(page).toHaveURL(/\/components\/polarity-switch\/$/);
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
@@ -22,7 +25,7 @@ test('search copies code and leads to prompts', async ({ page, context }) => {
   await live(page, '/');
   await page.keyboard.press('Control+k');
   const box = page.getByRole('combobox');
-  await box.fill('knob');
+  await box.fill('polarity');
   await box.evaluate((element: HTMLInputElement) => element.setSelectionRange(4, 4));
   await box.press('Control+c');
   await expect(page.getByText('Copied the code of Polarity switch')).toBeVisible();
@@ -49,7 +52,7 @@ test('the component sheet opens with the Down key and gives the focus back', asy
   const opener = page.getByRole('link', { name: 'Components', exact: true });
   await opener.focus();
   await page.keyboard.press('ArrowDown');
-  await expect(page.getByRole('link', { name: 'Polarity switch' })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Filings', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(opener).toBeFocused();
 });

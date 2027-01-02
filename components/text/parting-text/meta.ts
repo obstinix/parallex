@@ -18,7 +18,7 @@ export const meta: Meta = {
 </p>`,
   props: [
     { name: 'text', type: 'string', does: 'The paragraph. Required.' },
-    { name: 'radius', type: 'number', standard: '92', does: 'Radius of the hole, in pixels.' },
+    { name: 'radius', type: 'number', standard: '92', does: 'Radius of the hole, in pixels. In narrow text it stays under a sixth of the width.' },
     { name: 'squeeze', type: 'number', standard: '0.8', does: 'How far spaces may shrink when words are pushed together. 1 keeps them whole.' },
     { name: 'stiffness', type: 'number', standard: '480', does: 'How quickly the stone follows and words get out of its way.' },
     { name: 'damping', type: 'number', standard: '36', does: 'How soon they stop moving.' },

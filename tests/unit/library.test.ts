@@ -25,7 +25,9 @@ async function pieces() {
   return found;
 }
 
-for (const { meta, react, html } of await pieces()) {
+const all = await pieces();
+
+for (const { meta, react, html } of all) {
   const forms: [keyof Pick<Meta['parts'][number], 'react' | 'html'>, Language, string][] = [
     ['react', 'tsx', react],
     ['html', 'html', html],
@@ -80,6 +82,11 @@ for (const { meta, react, html } of await pieces()) {
       assert.doesNotMatch(source, /\/\*|<!--|^\s*\/\//m);
       assert.doesNotMatch(source, /https?:/);
     }
+  });
+
+  test(`${meta.id}: names three other pieces that exist`, () => {
+    assert.equal(meta.related.length, 3);
+    for (const id of meta.related) assert.ok(id !== meta.id && all.some((each) => each.meta.id === id), id);
   });
 
   test(`${meta.id}: documented defaults match the code`, () => {

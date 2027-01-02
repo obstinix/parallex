@@ -1,0 +1,38 @@
+.beside {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin-top: var(--s10);
+}
+
+.beside a {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--action);
+  font-size: var(--heading-size);
+  font-weight: var(--heading-weight);
+  font-stretch: var(--heading-width);
+  line-height: var(--heading-line);
+  letter-spacing: var(--heading-track);
+}
+
+.beside a span {
+  text-decoration: underline transparent;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--quick);
+}
+
+.beside a:hover span {
+  text-decoration-color: currentColor;
+}
+
+.beside a:last-child {
+  text-align: right;
+}
+
+@media (width < 760px) {
+  .beside a {
+    font-size: var(--body-size);
+  }
+}

@@ -82,6 +82,15 @@
   --entry: 32rem;
   --column: 11rem;
   --column-wide: 18rem;
+  --ruler: 13rem;
+  --ruler-foot: 64px;
+  --tick: 44px;
+  --tick-line: 1.5px;
+  --show-strip: 190px;
+  --show-low: 300px;
+  --show-mid: 430px;
+  --show-high: 560px;
+  --show-full: 700px;
   --thumb: 16px;
   --hairline: 1px;
   --focus-width: 2px;
@@ -142,5 +151,10 @@
     --stage: max(56svh, 340px);
     --s10: 96px;
     --s11: 144px;
+    --show-strip: 150px;
+    --show-low: 240px;
+    --show-mid: 360px;
+    --show-high: 460px;
+    --show-full: 520px;
   }
 }

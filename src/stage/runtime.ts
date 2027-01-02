@@ -73,6 +73,16 @@ function createStage() {
     if (!replaying) capture.call(this, id);
   };
 
+  const focus = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function (options) {
+    if (!act) focus.call(this, options);
+  };
+  const showModal = HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal = function () {
+    if (act) this.open = true;
+    else showModal.call(this);
+  };
+
   const layer = document.createElement('canvas');
   const pen = layer.getContext('2d')!;
   Object.assign(layer.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', pointerEvents: 'none', zIndex: '2147483647' });

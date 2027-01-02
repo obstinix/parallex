@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import { FieldProvider } from '@/field/provider.tsx';
 import { site } from '@/site.ts';
+import { TrayLink } from '@/tray/tray-link.tsx';
 import { Bar } from '@/ui/bar.tsx';
 import { groundScript } from '@/ui/ground-script.ts';
 import '@/styles/tokens.css';
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <FieldProvider>
           <Bar />
           {children}
+          <TrayLink />
         </FieldProvider>
       </body>
     </html>

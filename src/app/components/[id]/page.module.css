@@ -26,6 +26,10 @@
   text-wrap: pretty;
 }
 
+.keep {
+  margin: var(--s2) 0 0 calc(var(--s2) * -1);
+}
+
 .section {
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));

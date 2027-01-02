@@ -155,6 +155,6 @@ test('the code, the facts and the links are there without JavaScript', async ({ 
   await expect(page.getByRole('heading', { name: 'Polarity switch' })).toBeVisible();
   await expect(page.locator('pre').first()).toContainText('export function PolaritySwitch');
   await expect(page.getByRole('cell', { name: 'How hard the spring pulls the knob to its end.' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Docs' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Components', exact: true })).toBeVisible();
   await context.close();
 });
