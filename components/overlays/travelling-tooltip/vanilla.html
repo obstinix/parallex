@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tooltip that moves between targets</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.tips {
+  position: relative;
+}
+.tips-tip {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  border-radius: 13px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font-size: 17px;
+  line-height: 1.3;
+  pointer-events: none;
+  visibility: hidden;
+}
+.tips-words {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: inherit;
+}
+.tips-words span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(250px, calc(100vw - 16px));
+  padding: 9px 15px 11px;
+  animation: tips-in 220ms both;
+}
+.tips-words span[data-gone] {
+  animation: tips-out 90ms both;
+}
+.tips-tip i {
+  position: absolute;
+  bottom: -6px;
+  width: 15px;
+  height: 15px;
+  margin-left: -7.5px;
+  border-radius: 3px;
+  background: inherit;
+  rotate: 45deg;
+}
+.tips-tip[data-under] i {
+  top: -6px;
+  bottom: auto;
+}
+@keyframes tips-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--side, 0) * 26px));
+  }
+}
+@keyframes tips-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--side, 0) * 26px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tips-words span {
+    animation: none;
+  }
+  .tips-words span[data-gone] {
+    visibility: hidden;
+  }
+}
+.lantern {
+  padding-top: 90px;
+}
+.lantern-row {
+  display: flex;
+  gap: clamp(7px, 2vw, 14px);
+  padding: clamp(12px, 3vw, 20px);
+  border-radius: 30px;
+  background: var(--card, #eef0f2);
+}
+.lantern-row button {
+  display: grid;
+  place-items: center;
+  width: clamp(50px, 14.5vw, 92px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  cursor: pointer;
+}
+.lantern-row button[aria-pressed='true'] {
+  background: var(--straw, #c9973a);
+  color: #14171c;
+}
+.lantern-row button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 2px;
+}
+.lantern-row svg {
+  width: 52%;
+  overflow: visible;
+}
+</style>
+</head>
+<body>
+
+<div class="lantern">
+  <div class="tips">
+    <div class="lantern-row" role="toolbar" aria-label="Lighthouse"></div>
+    <div class="tips-tip" aria-hidden="true"><div class="tips-words"></div><i></i></div>
+  </div>
+</div>
+
+<script type="module">
+const wait = 380;
+const linger = 240;
+const stiffness = 360;
+const damping = 27;
+const lean = 0.006;
+
+function createTip(root, read) {
+  const tip = root.querySelector('.tips-tip');
+  const words = tip.querySelector('.tips-words');
+  const point = tip.querySelector('i');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const springs = { x: { at: 0, speed: 0, goal: 0 }, y: { at: 0, speed: 0, goal: 0 }, wide: { at: 0, speed: 0, goal: 0 }, tall: { at: 0, speed: 0, goal: 0 }, point: { at: 0, speed: 0, goal: 0 }, seen: { at: 0, speed: 0, goal: 0 } };
+  let target = null;
+  let above = true;
+  let waiting;
+  let frame = 0;
+  let last = 0;
+
+  function show() {
+    const { x, y, wide, tall, point: nib, seen } = springs;
+    const turn = calm.matches ? 0 : Math.max(-8, Math.min(8, x.speed * read().lean));
+    tip.style.transform = `translate(${x.at.toFixed(1)}px, ${y.at.toFixed(1)}px) rotate(${turn.toFixed(2)}deg) scale(${(0.72 + 0.28 * Math.max(0, seen.at)).toFixed(3)})`;
+    tip.style.transformOrigin = `${nib.at.toFixed(1)}px ${above ? '100%' : '0%'}`;
+    tip.style.width = `${Math.max(0, wide.at).toFixed(1)}px`;
+    tip.style.height = `${Math.max(0, tall.at).toFixed(1)}px`;
+    tip.style.opacity = Math.min(1, Math.max(0, seen.at * 1.6)).toFixed(3);
+    tip.style.visibility = seen.at > 0.01 ? 'visible' : 'hidden';
+    tip.toggleAttribute('data-under', !above);
+    point.style.left = `${nib.at.toFixed(1)}px`;
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    let busy = false;
+    for (const spring of Object.values(springs)) {
+      spring.speed += ((spring.goal - spring.at) * stiffness - spring.speed * damping) * seconds;
+      spring.at += spring.speed * seconds;
+      const close = spring === springs.seen ? 0.004 : 0.15;
+      if (calm.matches || (Math.abs(spring.goal - spring.at) < close && Math.abs(spring.speed) < close * 20)) Object.assign(spring, { at: spring.goal, speed: 0 });
+      else busy = true;
+    }
+    show();
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function place() {
+    if (!target) return;
+    const mine = root.getBoundingClientRect();
+    const box = target.getBoundingClientRect();
+    const text = words.lastElementChild;
+    const [wide, tall] = [text.offsetWidth, text.offsetHeight];
+    const middle = box.left + box.width / 2;
+    const left = Math.min(innerWidth - wide - 8, Math.max(8, middle - wide / 2));
+    above = box.top - tall - 20 > 0;
+    Object.assign(springs.x, { goal: left - mine.left });
+    Object.assign(springs.y, { goal: (above ? box.top - tall - 13 : box.bottom + 13) - mine.top });
+    springs.wide.goal = wide;
+    springs.tall.goal = tall;
+    springs.point.goal = Math.min(wide - 16, Math.max(16, middle - left));
+  }
+
+  function aim(next) {
+    clearTimeout(waiting);
+    if (next === target && springs.seen.goal) return;
+    const go = () => {
+      const fresh = springs.seen.at < 0.05;
+      const side = target ? Math.sign(next.getBoundingClientRect().left - target.getBoundingClientRect().left) || 1 : 1;
+      target = next;
+      const text = Object.assign(document.createElement('span'), { textContent: next.dataset.tip });
+      text.style.setProperty('--side', String(fresh ? 0 : side));
+      for (const old of words.children) {
+        old.style.setProperty('--side', String(-side));
+        old.toggleAttribute('data-gone', true);
+      }
+      words.append(text);
+      while (words.children.length > 2 || (fresh && words.children.length > 1)) words.firstElementChild.remove();
+      place();
+      if (fresh) for (const key of ['x', 'y', 'wide', 'tall', 'point']) Object.assign(springs[key], { at: springs[key].goal, speed: 0 });
+      springs.seen.goal = 1;
+      wake();
+    };
+    if (springs.seen.goal || springs.seen.at > 0.05) go();
+    else waiting = setTimeout(go, read().wait);
+  }
+
+  function leave(now = false) {
+    clearTimeout(waiting);
+    const go = () => {
+      springs.seen.goal = 0;
+      wake();
+    };
+    if (now) go();
+    else waiting = setTimeout(go, read().linger);
+  }
+
+  const from = (event) => event.target.closest('[data-tip]');
+  root.addEventListener('pointerover', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    const next = from(event);
+    if (next) aim(next);
+    else leave();
+  }, { signal: quit.signal });
+  root.addEventListener('pointerleave', () => leave(), { signal: quit.signal });
+  root.addEventListener('focusin', (event) => {
+    const next = from(event);
+    if (next?.matches(':focus-visible')) aim(next);
+  }, { signal: quit.signal });
+  root.addEventListener('focusout', () => leave(), { signal: quit.signal });
+  root.addEventListener('pointerdown', () => leave(true), { signal: quit.signal });
+  document.addEventListener('keydown', (event) => event.key === 'Escape' && leave(true), { signal: quit.signal });
+  window.addEventListener('scroll', () => {
+    if (!springs.seen.goal) return;
+    place();
+    wake();
+  }, { capture: true, passive: true, signal: quit.signal });
+
+  return {
+    stop() {
+      cancelAnimationFrame(frame);
+      clearTimeout(waiting);
+      quit.abort();
+      words.replaceChildren();
+    },
+  };
+}
+
+const controls = [
+  ['Light', 'The light', '<path d="M12 21h16l-3-10H15ZM13 25h14v5H13Z" fill="currentColor"/><path d="M8 15 2 12M8 20H2M32 15l6-3M32 20h6M20 7V2" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'],
+  ['Brighter light', 'A brighter light, for when a ship does not take the hint', '<circle cx="20" cy="20" r="8" fill="currentColor"/><path d="M20 2v5M20 33v5M2 20h5M33 20h5M7 7l4 4M29 29l4 4M33 7l-4 4M11 29l-4 4" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>'],
+  ['Foghorn', 'The foghorn. Wake Piet first', '<path d="M4 16h8L30 6v28L12 24H4Z" fill="currentColor"/><path d="M35 14q5 6 0 12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'],
+  ['Kettle', 'The kettle', '<path d="M8 32h20l-3-16q-7-5-14 0Z" fill="currentColor"/><path d="M26 22q8 0 9-8M12 15q6-11 12 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'],
+  ['Unknown switch', 'We do not know. It has always been on', '<path d="M14 15q0-8 7-8t7 7q0 5-7 8v4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="21" cy="33" r="2.8" fill="currentColor"/>'],
+];
+
+const row = document.querySelector('.lantern-row');
+row.innerHTML = controls
+  .map(([name, tip, icon], index) => `<button type="button" aria-label="${name}" aria-description="${tip}" aria-pressed="${index % 4 === 0}" data-tip="${tip}"><svg viewBox="0 0 40 40" aria-hidden="true">${icon}</svg></button>`)
+  .join('');
+row.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (button) button.ariaPressed = button.ariaPressed !== 'true';
+});
+createTip(document.querySelector('.tips'), () => ({ wait, linger, stiffness, damping, lean }));
+</script>
+</body>
+</html>

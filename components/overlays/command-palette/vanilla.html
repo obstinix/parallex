@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command palette</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.palette-open {
+  min-height: 54px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.palette-open:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+.palette-box {
+  top: 9vh;
+  box-sizing: border-box;
+  width: min(540px, calc(100vw - 28px));
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--foreground, #14171c);
+  border-radius: 24px;
+  background: var(--card, #eef0f2);
+  color: var(--foreground, #14171c);
+  transform-origin: 50% 0;
+}
+.palette-box::backdrop {
+  background: color-mix(in srgb, var(--background, #dde1e5) 72%, transparent);
+}
+.palette-box input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 72px;
+  padding: 0 26px;
+  border: 0;
+  border-bottom: 2px solid var(--foreground, #14171c);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 23px;
+  font-weight: 500;
+  outline: none;
+}
+.palette-box input::placeholder {
+  color: var(--slate, #4c545e);
+  opacity: 1;
+}
+.palette-room {
+  position: relative;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+.palette-box ul {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.palette-box ul::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--row, 52px);
+  background: var(--foreground, #14171c);
+  transform: translateY(var(--mark, 0));
+  content: '';
+}
+.palette-box ul[data-none]::before {
+  content: none;
+}
+.palette-box li {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 26px;
+  font-size: 20px;
+  white-space: pre;
+  cursor: pointer;
+}
+.palette-box li[aria-selected='true'] {
+  color: var(--card, #eef0f2);
+}
+.palette-box li span {
+  font-weight: 400;
+  transition: font-weight 180ms;
+}
+.palette-box li span[data-hit] {
+  font-weight: 850;
+}
+.palette-none {
+  position: absolute;
+  top: 24px;
+  left: 26px;
+  margin: 0;
+  font-size: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .palette-box li span {
+    transition: none;
+  }
+}
+.hall-desk {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  width: min(520px, 90vw);
+  text-align: center;
+}
+.hall-desk p {
+  margin: 0;
+  min-height: 2.2em;
+  font-size: clamp(28px, 6vw, 46px);
+  font-weight: 640;
+  font-stretch: 82%;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+</style>
+</head>
+<body>
+
+<div class="hall-desk">
+  <p role="status">It is raining, and there is nothing to do.</p>
+  <div class="palette">
+    <button type="button" class="palette-open" aria-haspopup="dialog">Do something</button>
+    <dialog class="palette-box" aria-label="What shall we do?">
+      <input type="text" role="combobox" aria-expanded="true" aria-controls="orders" aria-autocomplete="list" aria-label="What shall we do?" placeholder="What shall we do?" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="palette-room"><ul id="orders" role="listbox" aria-label="What shall we do?"></ul><p class="palette-none" role="status"></p></div>
+    </dialog>
+  </div>
+</div>
+
+<script type="module">
+const row = 52;
+const most = 6;
+const stiffness = 340;
+const damping = 30;
+
+function match(words, name) {
+  const low = name.toLowerCase();
+  const hits = [];
+  let score = 0;
+  let from = 0;
+  for (const letter of words.toLowerCase().replace(/\s+/g, ' ').trim()) {
+    const starts = low.indexOf(` ${letter}`, Math.max(0, from - 1)) + 1;
+    const next = low.indexOf(letter, from);
+    if (next < 0) return null;
+    const at = next !== from && starts > from && !low.startsWith(words.toLowerCase().trim().slice(hits.length), next) ? starts : next;
+    score += at === from && hits.length ? 6 : at === 0 || low[at - 1] === ' ' ? 4 : 1;
+    score -= Math.min(3, (at - from) * 0.15);
+    hits.push(at);
+    from = at + 1;
+  }
+  return { hits, score };
+}
+
+function createPalette(root, read, run) {
+  const opener = root.querySelector('.palette-open');
+  const dialog = root.querySelector('dialog');
+  const input = root.querySelector('input');
+  const room = root.querySelector('.palette-room');
+  const list = root.querySelector('ul');
+  const none = root.querySelector('.palette-none');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const rows = [...list.querySelectorAll('li')].map((element) => ({ element, name: element.ariaLabel, letters: [...element.children], y: 0, speed: 0, goal: 0, seen: 1, here: true }));
+  const tall = { at: 0, speed: 0, goal: 0 };
+  const rise = { at: 1, speed: 0 };
+  const mark = { at: 0, speed: 0, goal: 0 };
+  let found = [...rows];
+  let at = 0;
+  let frame = 0;
+  let last = 0;
+
+  function show() {
+    const { row } = read();
+    for (const { element, y, seen } of rows) {
+      element.style.transform = `translateY(${y.toFixed(1)}px)`;
+      element.style.opacity = seen.toFixed(3);
+      element.style.visibility = seen > 0.01 ? '' : 'hidden';
+      element.style.height = `${row}px`;
+    }
+    room.style.height = `${Math.max(0, tall.at).toFixed(1)}px`;
+    list.style.setProperty('--mark', `${mark.at.toFixed(1)}px`);
+    list.style.setProperty('--row', `${row}px`);
+    list.style.height = `${found.length * row}px`;
+    dialog.style.transform = rise.at > 0.999 && !rise.speed ? '' : `scale(${(0.9 + rise.at * 0.1).toFixed(4)}) translateY(${((1 - rise.at) * -18).toFixed(1)}px)`;
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    let busy = false;
+    const pull = (spring, goal, close, haste = 1) => {
+      spring.speed += ((goal - spring.at) * stiffness * haste * haste - spring.speed * damping * haste) * seconds;
+      spring.at += spring.speed * seconds;
+      if (calm.matches || (Math.abs(goal - spring.at) < close && Math.abs(spring.speed) < close * 20)) Object.assign(spring, { at: goal, speed: 0 });
+      else busy = true;
+    };
+    for (const each of rows) {
+      const spring = { at: each.y, speed: each.speed };
+      pull(spring, each.goal, 0.2);
+      [each.y, each.speed] = [spring.at, spring.speed];
+      const light = each.here ? 1 : 0;
+      each.seen += (light - each.seen) * (1 - Math.exp(-22 * seconds));
+      if (calm.matches || Math.abs(light - each.seen) < 0.01) each.seen = light;
+      else busy = true;
+    }
+    pull(tall, tall.goal, 0.3);
+    pull(mark, mark.goal, 0.2, 2.2);
+    pull(rise, 1, 0.001);
+    show();
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function choose(next) {
+    const { row } = read();
+    at = found.length ? (next + found.length) % found.length : 0;
+    for (const each of rows) each.element.ariaSelected = String(each === found[at]);
+    input.setAttribute('aria-activedescendant', found[at]?.element.id ?? '');
+    mark.goal = at * row;
+    list.toggleAttribute('data-none', !found.length);
+    if (at * row < room.scrollTop) room.scrollTop = at * row;
+    else if ((at + 1) * row > room.scrollTop + tall.goal) room.scrollTop = (at + 1) * row - tall.goal;
+    wake();
+  }
+
+  function search() {
+    const { row, most } = read();
+    const words = input.value.trim();
+    const scored = rows.map((each, index) => ({ each, index, hit: match(words, each.name) }));
+    found = scored
+      .filter(({ hit }) => hit)
+      .sort((a, b) => (words ? b.hit.score - a.hit.score : 0) || a.index - b.index)
+      .map(({ each }) => each);
+    for (const { each, hit } of scored) {
+      each.here = Boolean(hit);
+      if (hit) {
+        const place = found.indexOf(each) * row;
+        if (each.seen < 0.05) Object.assign(each, { y: place + 14, speed: 0 });
+        each.goal = place;
+      }
+      each.letters.forEach((letter, index) => letter.toggleAttribute('data-hit', Boolean(words) && Boolean(hit?.hits.includes(index))));
+      each.element.ariaHidden = hit ? null : 'true';
+    }
+    none.textContent = found.length ? '' : `Nobody has ever wanted to ${words.toLowerCase()} here.`;
+    tall.goal = Math.max(found.length ? 0 : row * 1.6, Math.min(found.length, most) * row);
+    choose(0);
+  }
+
+  function open() {
+    if (dialog.open) return;
+    input.value = '';
+    dialog.showModal();
+    input.focus();
+    search();
+    for (const each of rows) Object.assign(each, { y: each.goal, speed: 0, seen: 1 });
+    Object.assign(mark, { at: 0, speed: 0 });
+    Object.assign(tall, { at: tall.goal, speed: 0 });
+    Object.assign(rise, { at: calm.matches ? 1 : 0, speed: 0 });
+    room.scrollTop = 0;
+    show();
+    wake();
+  }
+
+  function go(row) {
+    if (!row) return;
+    dialog.close();
+    run(row.name);
+  }
+
+  input.addEventListener('input', search, { signal: quit.signal });
+  dialog.addEventListener('keydown', (event) => {
+    const moves = { ArrowDown: () => choose(at + 1), ArrowUp: () => choose(at - 1), Enter: () => go(found[at]) };
+    if (!moves[event.key] || event.isComposing) return;
+    event.preventDefault();
+    moves[event.key]();
+  }, { signal: quit.signal });
+  list.addEventListener('pointermove', (event) => {
+    const over = found.findIndex(({ element }) => element.contains(event.target));
+    if (over >= 0 && over !== at) choose(over);
+  }, { signal: quit.signal });
+  list.addEventListener('click', (event) => go(found.find(({ element }) => element.contains(event.target))), { signal: quit.signal });
+  dialog.addEventListener('click', (event) => event.target === dialog && dialog.close(), { signal: quit.signal });
+  opener.addEventListener('click', open, { signal: quit.signal });
+  document.addEventListener('keydown', (event) => {
+    if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey)) return;
+    event.preventDefault();
+    if (dialog.open) dialog.close();
+    else open();
+  }, { signal: quit.signal });
+
+  return {
+    stop() {
+      cancelAnimationFrame(frame);
+      quit.abort();
+      if (dialog.open) dialog.close();
+    },
+  };
+}
+
+const orders = ['Open the window', 'Close the window', 'Open the other window', 'Put the kettle on', 'Ask Piet', 'Do not ask Piet', 'Find the key', 'Lose the key', 'Feed the dog', 'Feed the dog again', 'Tell Milo to come down', 'Go to bed'];
+const results = { 'Ask Piet': 'Piet has started to answer.', 'Lose the key': 'Done. Do not ask where.', 'Feed the dog again': 'He says nobody has fed him today.', 'Go to bed': 'It is ten past two. In the afternoon.', 'Tell Milo to come down': 'Milo says no.' };
+const reply = (order) => results[order] ?? `${order}. Done.`;
+
+document.querySelector('#orders').innerHTML = orders
+  .map((order, index) => `<li id="order-${index}" role="option" aria-selected="false" aria-label="${order}">${[...order].map((letter) => `<span aria-hidden="true">${letter}</span>`).join('')}</li>`)
+  .join('');
+createPalette(document.querySelector('.palette'), () => ({ row, most, stiffness, damping }), (order) => (document.querySelector('.hall-desk p').textContent = reply(order)));
+</script>
+</body>
+</html>

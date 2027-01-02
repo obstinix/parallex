@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu with a safe triangle</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.weather {
+  position: relative;
+  width: max-content;
+}
+.weather-button {
+  min-height: 54px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.weather-button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+.weather-menu {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 8px);
+  left: 0;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 190px;
+  padding: 7px;
+  border: 2px solid var(--foreground, #14171c);
+  border-radius: 20px;
+  background: var(--card, #eef0f2);
+  transform-origin: 20px 0;
+}
+.weather-menu[hidden] {
+  display: none;
+}
+.weather-row {
+  position: relative;
+}
+.weather-row > .weather-menu {
+  z-index: 3;
+  top: -9px;
+  left: calc(100% + 3px);
+  transform-origin: 0 30px;
+}
+.weather-row > .weather-menu[data-left] {
+  right: calc(100% + 3px);
+  left: auto;
+  transform-origin: 100% 30px;
+}
+.weather-row > .weather-menu[data-below] {
+  position: static;
+  width: auto;
+  min-width: 0;
+  margin: 3px 0 5px 16px;
+  padding: 0 0 0 4px;
+  border-width: 0 0 0 2px;
+  border-radius: 0;
+  transform-origin: 20px 0;
+}
+.weather-menu button[role] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 26px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: var(--foreground, #14171c);
+  font: inherit;
+  font-size: 18px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.weather-menu button[aria-haspopup]::after {
+  width: 8px;
+  height: 8px;
+  border: solid;
+  border-width: 2.4px 2.4px 0 0;
+  content: '';
+  rotate: 45deg;
+}
+.weather-menu button[role]:focus,
+.weather-menu button[aria-expanded='true'] {
+  outline: none;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+}
+.weather-safe {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+.weather-safe path {
+  fill: var(--peacock, #1d4e9e);
+}
+.office {
+  position: relative;
+  width: min(470px, 90vw);
+  height: min(440px, 82vh);
+}
+.office p {
+  margin: 0 0 20px;
+  min-height: 2.5em;
+  font-size: 20px;
+  line-height: 1.25;
+}
+</style>
+</head>
+<body>
+
+<div class="office">
+  <p role="status">What would you like for Sunday?</p>
+  <div class="weather">
+    <button type="button" class="weather-button" aria-haspopup="menu" aria-expanded="false">Order weather</button>
+    <div class="weather-menu" role="menu" hidden></div>
+    <svg class="weather-safe" aria-hidden="true"><path/></svg>
+  </div>
+</div>
+
+<script type="module">
+const patience = 320;
+const reveal = 0.16;
+const stiffness = 420;
+const damping = 30;
+
+function createGuide(root, read, calls) {
+  const button = root.querySelector('.weather-button');
+  const menu = root.querySelector('.weather-menu');
+  const wedge = root.querySelector('.weather-safe path');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const grown = new Map();
+  let open = false;
+  let branch = null;
+  let tip = { x: 0, y: 0 };
+  let strayed;
+  let frame = 0;
+  let last = 0;
+
+  const rowOf = (name) => [...menu.querySelectorAll(':scope > .weather-row')].find((row) => row.firstElementChild.getAttribute('data-name') === name);
+  const subOf = (name) => rowOf(name)?.querySelector('.weather-menu') ?? null;
+  const itemsOf = (within) => [...within.querySelectorAll(within === menu ? ':scope > .weather-row > button' : ':scope > button')];
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    let busy = false;
+    for (const [element, each] of grown) {
+      each.speed += ((1 - each.at) * stiffness - each.speed * damping) * seconds;
+      each.at += each.speed * seconds;
+      if (calm.matches || (Math.abs(1 - each.at) < 0.002 && Math.abs(each.speed) < 0.04)) {
+        grown.delete(element);
+        element.style.transform = '';
+      } else {
+        busy = true;
+        element.style.transform = `scale(${(0.6 + each.at * 0.4).toFixed(4)})`;
+      }
+    }
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  function grow(element) {
+    if (!element) return;
+    grown.set(element, { at: 0, speed: 0 });
+    element.style.transform = 'scale(0.6)';
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function fit(sub) {
+    if (!sub) return;
+    sub.toggleAttribute('data-below', false);
+    sub.toggleAttribute('data-left', false);
+    sub.style.top = '';
+    const box = sub.getBoundingClientRect();
+    const wide = sub.offsetWidth;
+    const row = sub.parentElement.getBoundingClientRect();
+    if (row.right + wide + 8 > innerWidth) {
+      if (row.left - wide - 8 > 0) sub.toggleAttribute('data-left', true);
+      else sub.toggleAttribute('data-below', true);
+    }
+    const over = row.top + sub.offsetHeight + 8 - innerHeight;
+    if (over > 0 && !sub.hasAttribute('data-below')) sub.style.top = `${-Math.min(over, row.top + box.height)}px`;
+  }
+
+  function corners() {
+    const sub = subOf(branch);
+    if (!sub || sub.hidden || sub.hasAttribute('data-below')) return null;
+    const box = sub.getBoundingClientRect();
+    const x = sub.hasAttribute('data-left') ? box.right : box.left;
+    return [{ x, y: box.top - 10 }, { x, y: box.bottom + 10 }];
+  }
+
+  function safe(x, y) {
+    const ends = corners();
+    if (!ends) return false;
+    const [a, b] = ends;
+    const side = (p, q) => (x - q.x) * (p.y - q.y) - (p.x - q.x) * (y - q.y);
+    const signs = [side(tip, a), side(a, b), side(b, tip)];
+    return signs.every((sign) => sign >= 0) || signs.every((sign) => sign <= 0);
+  }
+
+  function draw() {
+    const ends = corners();
+    const { reveal } = read();
+    wedge.style.opacity = String(reveal);
+    if (!ends || reveal < 0.02) return wedge.setAttribute('d', '');
+    const mine = root.getBoundingClientRect();
+    const at = ({ x, y }) => `${(x - mine.left).toFixed(1)} ${(y - mine.top).toFixed(1)}`;
+    wedge.setAttribute('d', `M${at(tip)}L${at(ends[0])}L${at(ends[1])}Z`);
+  }
+
+  function cramped() {
+    const box = menu.getBoundingClientRect();
+    return box.right + 200 > innerWidth && box.left < 200;
+  }
+
+  function enter(name) {
+    clearTimeout(strayed);
+    if (cramped()) return;
+    calls.branch(subOf(name) ? name : null);
+  }
+
+  function move(event) {
+    if (!open || event.pointerType !== 'mouse') return;
+    const over = event.target.closest('button');
+    const main = over?.parentElement?.classList.contains('weather-row') ? over : null;
+    const inside = event.target.closest('.weather-menu .weather-menu');
+    clearTimeout(strayed);
+    if (inside) {
+      wedge.setAttribute('d', '');
+      over?.focus({ preventScroll: true });
+      return;
+    }
+    if (!main) return;
+    const name = main.dataset.name;
+    if (name === branch || !branch) {
+      tip = { x: event.clientX, y: event.clientY };
+      main.focus({ preventScroll: true });
+      if (name !== branch) enter(name);
+      return draw();
+    }
+    if (safe(event.clientX, event.clientY)) {
+      strayed = setTimeout(() => {
+        main.focus({ preventScroll: true });
+        enter(name);
+      }, read().patience);
+      return;
+    }
+    tip = { x: event.clientX, y: event.clientY };
+    main.focus({ preventScroll: true });
+    enter(name);
+  }
+
+  function pick(item) {
+    const sub = item.closest('.weather-menu .weather-menu');
+    const name = item.dataset.name;
+    if (!sub && subOf(name)) return calls.branch(branch === name && cramped() ? null : name);
+    calls.pick(sub ? [branch, name] : [name]);
+    shut();
+  }
+
+  function shut() {
+    calls.open(false);
+    calls.branch(null);
+    button.focus({ preventScroll: true });
+  }
+
+  function press(event) {
+    const item = event.target;
+    if (item === button) {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      calls.open(true);
+      wanted = event.key === 'ArrowUp' ? -1 : 0;
+      return;
+    }
+    const sub = item.closest('.weather-menu .weather-menu');
+    const all = itemsOf(sub ?? menu);
+    const at = all.indexOf(item);
+    const go = (index) => all[(index + all.length) % all.length].focus({ preventScroll: true });
+    const moves = {
+      ArrowDown: () => go(at + 1),
+      ArrowUp: () => go(at - 1),
+      Home: () => go(0),
+      End: () => go(-1),
+      ArrowRight: () => {
+        if (sub || !subOf(item.dataset.name)) return;
+        into = true;
+        if (branch === item.dataset.name) into = (subOf(branch).querySelector('button').focus(), false);
+        else calls.branch(item.dataset.name);
+      },
+      ArrowLeft: () => {
+        if (!sub) return;
+        rowOf(branch).querySelector('button').focus();
+        calls.branch(null);
+      },
+      Escape: () => {
+        if (!sub) return shut();
+        rowOf(branch).querySelector('button').focus();
+        calls.branch(null);
+      },
+      Tab: () => shut(),
+      Enter: () => {
+        if (!sub && subOf(item.dataset.name)) moves.ArrowRight();
+        else pick(item);
+      },
+    };
+    moves[' '] = moves.Enter;
+    if (moves[event.key]) {
+      if (event.key !== 'Tab') event.preventDefault();
+      moves[event.key]();
+    } else if (event.key.length === 1) all.slice(at + 1).concat(all).find((each) => each.dataset.name.toLowerCase().startsWith(event.key.toLowerCase()))?.focus({ preventScroll: true });
+  }
+
+  let wanted = null;
+  let into = false;
+
+  button.addEventListener('click', () => {
+    if (!open) wanted = 0;
+    calls.open(!open);
+    calls.branch(null);
+  }, { signal: quit.signal });
+  root.addEventListener('pointermove', move, { signal: quit.signal });
+  root.addEventListener('pointerleave', () => clearTimeout(strayed), { signal: quit.signal });
+  root.addEventListener('keydown', press, { signal: quit.signal });
+  menu.addEventListener('click', (event) => {
+    const item = event.target.closest('button');
+    if (item) pick(item);
+  }, { signal: quit.signal });
+  document.addEventListener('pointerdown', (event) => {
+    if (!open || root.contains(event.target)) return;
+    calls.open(false);
+    calls.branch(null);
+  }, { signal: quit.signal });
+
+  return {
+    sync(nowOpen, nowBranch) {
+      if (nowOpen !== open) {
+        open = nowOpen;
+        if (open) grow(menu);
+        if (open && wanted !== null) itemsOf(menu).at(wanted).focus({ preventScroll: true });
+        wanted = null;
+      }
+      if (nowBranch !== branch) {
+        branch = nowBranch;
+        const sub = subOf(branch);
+        fit(sub);
+        grow(sub);
+        if (into && sub) sub.querySelector('button').focus({ preventScroll: true });
+        into = false;
+      }
+      draw();
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      clearTimeout(strayed);
+      quit.abort();
+    },
+  };
+}
+
+const forecast = [
+  { name: 'Sun', items: ['A little', 'Too much', 'Behind a cloud'] },
+  { name: 'Rain', items: ['Light', 'Steady', 'Sideways', 'Only on Piet'] },
+  { name: 'Wind', items: ['Enough for washing', 'Enough for hats', 'Enough for sheds'] },
+  { name: 'Fog', items: ['Romantic', 'Dangerous'] },
+  { name: 'Same as yesterday' },
+];
+const ordered = (path) => (path.length > 1 ? `${path[0]}: ${path[1][0].toLowerCase()}${path[1].slice(1)}. Allow two days.` : 'Same as yesterday. We can do that at once.');
+
+const root = document.querySelector('.weather');
+const menu = root.querySelector('.weather-menu');
+const item = (name, more = '') => `<button type="button" role="menuitem" tabindex="-1" data-name="${name}" ${more}>${name}</button>`;
+menu.innerHTML = forecast
+  .map(({ name, items }) => `<div class="weather-row" role="none">${item(name, items ? 'aria-haspopup="menu" aria-expanded="false"' : '')}${items ? `<div class="weather-menu" role="menu" aria-label="${name}" hidden>${items.map((each) => item(each)).join('')}</div>` : ''}</div>`)
+  .join('');
+
+let open = false;
+let branch = null;
+function sync() {
+  root.toggleAttribute('data-open', open);
+  root.querySelector('.weather-button').ariaExpanded = open;
+  menu.hidden = !open;
+  for (const row of menu.children) {
+    const [button, sub] = row.children;
+    if (!sub) continue;
+    button.ariaExpanded = button.dataset.name === branch;
+    sub.hidden = button.dataset.name !== branch;
+  }
+  guide.sync(open, branch);
+}
+const guide = createGuide(root, () => ({ patience, reveal, stiffness, damping }), {
+  open: (next) => {
+    open = next;
+    sync();
+  },
+  branch: (next) => {
+    branch = next;
+    sync();
+  },
+  pick: (path) => (document.querySelector('.office p').textContent = ordered(path)),
+});
+</script>
+</body>
+</html>

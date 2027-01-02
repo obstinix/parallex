@@ -46,6 +46,147 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  'toast-stack': {
+    async use(page) {
+      const lever = page.getByRole('button', { name: 'Push it down' });
+      for (let i = 0; i < 3; i++) {
+        await lever.click();
+        await pause(page, 1000);
+      }
+      const { x, y } = await middle(page.getByRole('listitem').last());
+      await page.mouse.move(x, y, { steps: 6 });
+      await pause(page, 900);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByText('Your toast is ready.')).toBeVisible();
+      await page.keyboard.press('Shift+Tab');
+      await expect(page.getByRole('button', { name: 'Dismiss: Your toast is ready.' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('listitem')).toHaveCount(0);
+    },
+  },
+  'safe-triangle-menu': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Order weather' }).click();
+      await pause(page, 500);
+      const rain = await middle(page.getByRole('menuitem', { name: 'Rain' }));
+      await page.mouse.move(rain.x, rain.y, { steps: 8 });
+      await pause(page, 500);
+      if (!(await page.getByRole('menuitem', { name: 'Only on Piet' }).isVisible())) await page.mouse.click(rain.x, rain.y);
+      await pause(page, 300);
+      const target = await middle(page.getByRole('menuitem', { name: 'Only on Piet' }));
+      await glide(page, [[target.x, target.y]], 34);
+      await pause(page, 500);
+      await page.mouse.click(target.x, target.y);
+      await pause(page, 400);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('menuitem', { name: 'Sun' })).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('menuitem', { name: 'Light' })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('menuitem', { name: 'Rain' })).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('End');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status')).toHaveText('Rain: only on Piet. Allow two days.');
+      await expect(page.getByRole('button', { name: 'Order weather' })).toBeFocused();
+    },
+  },
+  'travelling-tooltip': {
+    async use(page) {
+      for (const name of ['Light', 'Brighter light', 'Unknown switch', 'Kettle']) {
+        const { x, y } = await middle(page.getByRole('button', { name, exact: true }));
+        await page.mouse.move(x, y, { steps: 10 });
+        await pause(page, 750);
+      }
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await expect(page.locator('.tips-tip')).toHaveCSS('visibility', 'visible');
+      await expect(page.locator('.tips-words')).toHaveText('The light');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await expect(page.locator('.tips-words span').last()).toHaveText('The foghorn. Wake Piet first');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.tips-tip')).toHaveCSS('visibility', 'hidden');
+    },
+  },
+  lightbox: {
+    async use(page) {
+      await page.getByRole('button', { name: 'The sea, mostly' }).click();
+      await pause(page, 900);
+      await page.getByRole('button', { name: 'Next' }).click();
+      await pause(page, 800);
+      const { width, height } = page.viewportSize()!;
+      await drag(page, { x: width / 2, y: height * 0.45 }, { x: width * 0.55, y: height * 0.8 }, 18);
+      await pause(page, 900);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByText('2 of 6')).toBeVisible();
+      await page.keyboard.press('End');
+      await expect(page.getByText('6 of 6')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Whose is the other one?' })).toBeFocused();
+    },
+  },
+  'command-palette': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Do something' }).click();
+      await pause(page, 600);
+      for (const letter of 'otw') {
+        await page.keyboard.press(letter);
+        await pause(page, 420);
+      }
+      await page.keyboard.press('ArrowDown');
+      await pause(page, 500);
+      for (const key of ['Backspace', 'Backspace', 'Backspace', 'd', 'o', 'g']) {
+        await page.keyboard.press(key);
+        await pause(page, 130);
+      }
+      await pause(page, 700);
+    },
+    async keys(page) {
+      await page.keyboard.press('Control+k');
+      await expect(page.getByRole('combobox')).toBeFocused();
+      await page.keyboard.type('otw');
+      await expect(page.getByRole('option', { selected: true })).toHaveAccessibleName('Open the window');
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByRole('option', { selected: true })).toHaveAccessibleName('Open the other window');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status')).toHaveText('Open the other window. Done.');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+    },
+  },
+  'following-popover': {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('button'));
+      const { width, height } = page.viewportSize()!;
+      await drag(page, { x, y }, { x: width * 0.86, y: height * 0.42 }, 16, false);
+      await pause(page, 600);
+      await glide(page, [[width * 0.5, height * 0.14]], 12);
+      await pause(page, 500);
+      await glide(page, [[width * 0.16, height * 0.6]], 14);
+      await pause(page, 200);
+      await page.mouse.up();
+      await pause(page, 800);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      for (let i = 0; i < 9; i++) await page.keyboard.press('Shift+ArrowLeft');
+      await expect(page.getByRole('status')).toHaveText('I was here on Monday.');
+    },
+  },
   'hold-to-confirm': {
     async use(page) {
       const { x, y } = await middle(page.getByRole('button'));
