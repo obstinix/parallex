@@ -35,7 +35,12 @@ export async function generateMetadata({ params }: Given): Promise<Metadata> {
   const found = await find(params);
   if (!found) return {};
   const { meta } = found;
-  return { title: meta.name, description: meta.sentence, alternates: { canonical: `/components/${meta.id}/` } };
+  return {
+    title: meta.name,
+    description: meta.sentence,
+    alternates: { canonical: `/components/${meta.id}/` },
+    openGraph: { type: 'website', siteName: site.name, title: meta.name, description: meta.sentence, images: [{ url: `/share/${meta.id}.jpg`, width: 1200, height: 630, alt: meta.name }] },
+  };
 }
 
 export default async function ComponentPage({ params }: Given) {

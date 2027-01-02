@@ -2,10 +2,11 @@ import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import { FieldProvider } from '@/field/provider.tsx';
-import { site } from '@/site.ts';
+import { describe, site } from '@/site.ts';
 import { TrayLink } from '@/tray/tray-link.tsx';
 import { Bar } from '@/ui/bar.tsx';
 import { groundScript } from '@/ui/ground-script.ts';
+import { index } from '../../.generated/index.ts';
 import '@/styles/tokens.css';
 import '@/styles/base.css';
 
@@ -28,8 +29,9 @@ const mono = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: { default: 'Tuggernaut: interface motion you can pick up', template: '%s, Tuggernaut' },
-  description:
-    'Working interface motion for React and plain HTML. Try a component, change its numbers, then take it as code, as one install command, or as a prompt for your coding agent.',
+  description: describe(index.length),
+  openGraph: { type: 'website', siteName: site.name, images: [{ url: '/brand/share.jpg', width: 1200, height: 630, alt: 'A sheet of denim with the words: Interface motion you can pick up. It is torn open, and behind it is a yellow wall with real things on it.' }] },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = {

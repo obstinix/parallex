@@ -3,6 +3,7 @@ import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promi
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import sharp from 'sharp';
 import type { Meta } from '../components/meta.ts';
 import { rankOf } from '../src/catalogue/order.ts';
 import { readSource } from '../src/code/read.ts';
@@ -133,12 +134,30 @@ await write(
     .join('\n')}\n};\n`,
 );
 
+await rm(inRoot('public/share'), { recursive: true, force: true });
+await mkdir(inRoot('public/share'), { recursive: true });
+const [WIDE, TALL] = [1200, 630];
+const brand = await sharp(inRoot('public/brand/tuggernaut-lockup-light.svg')).resize({ height: 54 }).png().toBuffer();
+await Promise.all(
+  pieces.map(async ({ meta }) => {
+    const still = await sharp(inRoot('public/stills', `${meta.id}.wide.day.webp`)).trim({ threshold: 1 }).resize(WIDE - 160, TALL - 150, { fit: 'inside' }).png().toBuffer({ resolveWithObject: true });
+    await sharp({ create: { width: WIDE, height: TALL, channels: 3, background: '#eef0f2' } })
+      .composite([
+        { input: still.data, left: Math.round((WIDE - still.info.width) / 2), top: Math.round(88 + (TALL - 128 - still.info.height) / 2) },
+        { input: brand, left: 44, top: 36 },
+      ])
+      .jpeg({ quality: 84 })
+      .toFile(inRoot('public/share', `${meta.id}.jpg`));
+  }),
+);
+
 await copyFile(inRoot('src/stage/stage.css'), inRoot('public/stage/stage.css'));
 await copyFile(inRoot('src/styles/tokens.css'), inRoot('public/stage/tokens.css'));
 await copyFile(
   inRoot('node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-standard-normal.woff2'),
   inRoot('public/stage/sans.woff2'),
 );
+for (const font of ['mona-sans', 'sometype-mono']) await copyFile(inRoot('node_modules/@fontsource-variable', font, 'LICENSE'), inRoot('public/stage', `${font}-license.txt`));
 const shared = { bundle: true, minify: true, target: 'es2022', legalComments: 'none', logLevel: 'error' } as const;
 await Promise.all([
   build({ ...shared, entryPoints: [inRoot('src/stage/runtime.ts')], outfile: inRoot('public/stage/runtime.js'), format: 'iife' }),
