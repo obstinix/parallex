@@ -175,7 +175,7 @@ function createPassage(root, read) {
   }
 
   function bring(event) {
-    const target = (event.target).getBoundingClientRect();
+    const target = event.target.getBoundingClientRect();
     const view = stage.getBoundingClientRect();
     if (target.left >= view.left && target.right <= view.right) return;
     const middle = target.left + target.width / 2 - track.getBoundingClientRect().left;

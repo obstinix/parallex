@@ -12,13 +12,14 @@ export type Given = {
   parts: PartBox[];
   traced: string;
 };
-export type Recorded = { type: string; at: number; path: number[]; x: number; y: number; init: Record<string, unknown> };
+export type Recorded = { type: string; at: number; path: number[]; x: number; y: number; value?: string; init: Record<string, unknown> };
 
 const GESTURE_GAP = 500;
 const KEPT_GESTURES = 9;
 const MARK_EVERY = 15;
 const POINTER = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click'] as const;
 const KEYS = ['keydown', 'keyup'] as const;
+const WRITTEN = 'textarea, input:not([type]), input[type=text], input[type=password], input[type=search]';
 
 const readValue = (text: string) => (/^(0|[1-9]\d*)?(\.\d+)?$/.test(text) ? Number(text) : text);
 
@@ -212,6 +213,7 @@ function createStage() {
       path: pathOf(event.target as Element),
       x: mouse ? mouse.clientX - middle.x : 0,
       y: mouse ? mouse.clientY - middle.y : 0,
+      ...(event.type === 'input' && { value: (event.target as HTMLInputElement).value }),
       init: {
         bubbles: true,
         cancelable: true,
@@ -241,6 +243,7 @@ function createStage() {
 
   function record(event: Event) {
     if (!event.isTrusted || !(event.target instanceof Element)) return;
+    if (event.type === 'input' && !event.target.matches(WRITTEN)) return;
     if (act) endAct();
     if (replaying) return;
     const now = clock.now();
@@ -283,11 +286,17 @@ function createStage() {
     const init = { ...event.init, clientX: event.x + middle.x, clientY: event.y + middle.y };
     const keyed = event.type.startsWith('key');
     const target = elementAt(event.path);
+    if (event.value !== undefined) {
+      const kind = target instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
+      Object.getOwnPropertyDescriptor(kind.prototype, 'value')!.set!.call(target, event.value);
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
     if (!keyed) hover(target, init);
     target.dispatchEvent(new (keyed ? KeyboardEvent : PointerEvent)(event.type, init));
   }
 
-  for (const type of [...POINTER, ...KEYS]) given$.call(document, type, record as EventListener, true);
+  for (const type of [...POINTER, ...KEYS, 'input']) given$.call(document, type, record as EventListener, true);
 
   given$.call(document, 'pointermove', ((event: PointerEvent) => {
     let best: { name: string; area: number } | null = null;

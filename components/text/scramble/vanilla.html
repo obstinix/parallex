@@ -97,7 +97,7 @@ function createMixer(root, read) {
 
   function aim(jump = false) {
     const { hop, apart } = read();
-    const places = [...ghosts[at].children].map((each) => ({ sign: each.textContent, x: (each).offsetLeft }));
+    const places = [...ghosts[at].children].map((each) => ({ sign: each.textContent, x: each.offsetLeft }));
     const size = Number.parseFloat(getComputedStyle(root).fontSize);
     const free = [...letters].sort((a, b) => a.x - b.x);
     for (const place of places) {

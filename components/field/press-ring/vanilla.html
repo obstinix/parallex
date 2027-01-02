@@ -272,7 +272,7 @@ function createSheet(root, read) {
     'click',
     (event) => {
       const box = root.getBoundingClientRect();
-      const button = (event.target).closest ('button, a, [data-rings]');
+      const button = event.target.closest('button, a, [data-rings]');
       if (!button) return press(event.clientX - box.left, event.clientY - box.top, 1);
       const own = button.getBoundingClientRect();
       press(own.left + own.width / 2 - box.left, own.top + own.height / 2 - box.top, Number(button.dataset.rings ?? 1), Math.min(own.width, own.height) / 2);

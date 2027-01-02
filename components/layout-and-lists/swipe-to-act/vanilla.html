@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swipe to act</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.swipe {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+  list-style: none;
+  touch-action: pan-y;
+}
+.swipe-row {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.swipe-fold {
+  position: relative;
+  min-height: 0;
+  overflow: clip;
+}
+.swipe-face {
+  position: relative;
+  background: var(--card, #eef0f2);
+  cursor: grab;
+}
+.swipe[data-held] {
+  cursor: grabbing;
+  user-select: none;
+}
+.swipe-act {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0 26px;
+  border: 0;
+  background: color-mix(in srgb, var(--tint, #1d4e9e) 20%, var(--background, #dde1e5));
+  color: var(--foreground, #14171c);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.swipe-act[data-side='left'] {
+  justify-content: end;
+}
+.swipe-row:not([data-side='left']) .swipe-act[data-side='left'],
+.swipe-row[data-side='left'] .swipe-act[data-side='right'] {
+  opacity: 0;
+}
+.swipe-row[data-ready] .swipe-act {
+  background: var(--tint, #1d4e9e);
+  color: var(--on-tint, #eef0f2);
+}
+.swipe-act > * {
+  scale: calc(0.7 + 0.3 * var(--pull, 0));
+}
+.swipe-row[data-ready] .swipe-act > * {
+  scale: 1.18;
+}
+.swipe-act:focus-visible {
+  z-index: 1;
+  inset: 50% 14px auto auto;
+  width: auto;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 99px;
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 2px;
+  background: var(--tint, #1d4e9e);
+  color: var(--on-tint, #eef0f2);
+  opacity: 1 !important;
+  translate: 0 -50%;
+}
+.swipe-act:focus-visible > * {
+  scale: 1;
+}
+.mum {
+  align-self: start;
+  box-sizing: border-box;
+  width: min(460px, 100vw);
+  min-height: 100vh;
+  padding-top: clamp(14px, 11vh, 90px);
+}
+.mum-sign {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.mum-sign svg {
+  width: 25px;
+  height: 25px;
+}
+.mum header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  min-height: 60px;
+  padding: 0 24px 12px;
+}
+.mum h2 {
+  margin: 0;
+  font-size: 46px;
+  font-weight: 640;
+  font-stretch: 82%;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.mum header button {
+  padding: 8px 14px 9px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mum header button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 2px;
+}
+.mum-text {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  margin: 0;
+  padding: 19px 24px 20px;
+  border-top: 2px solid var(--background, #dde1e5);
+  font-size: 19px;
+  line-height: 1.3;
+}
+.mum-text time {
+  padding-top: 2px;
+  color: var(--slate, #4c545e);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.mum [data-side='right'].swipe-act {
+  --tint: var(--peacock, #1d4e9e);
+  --on-tint: var(--card, #eef0f2);
+}
+.mum [data-side='left'].swipe-act {
+  --tint: var(--straw, #c9973a);
+  --on-tint: #14171c;
+}
+.mum-done {
+  margin: 0;
+  padding: 26px 24px;
+  font-size: 19px;
+}
+</style>
+</head>
+<body>
+
+<div class="mum">
+  <header><h2>Mum</h2><button type="button" hidden></button></header>
+  <ul class="swipe" aria-label="Messages from Mum"></ul>
+  <p class="mum-done" hidden>That was all. She is typing.</p>
+</div>
+
+<script type="module">
+const reach = 0.34;
+const grip = 0.5;
+const stiffness = 340;
+const damping = 27;
+
+function createSwipe(root, read, told) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const rows = new Map();
+  let held = null;
+  let frame = 0;
+  let last = 0;
+
+  function of(element) {
+    const row = element.closest('.swipe-row');
+    if (!rows.has(row)) rows.set(row, { row, face: row.querySelector('.swipe-face'), at: 0, speed: 0, goal: 0, ready: false, jump: 0, gone: null, tall: 1 });
+    return rows.get(row);
+  }
+
+  function show({ row, face, at, ready, jump, tall }) {
+    const width = row.offsetWidth || 1;
+    const far = at + jump;
+    face.style.transform = far ? `translateX(${far.toFixed(1)}px)` : '';
+    row.toggleAttribute('data-ready', ready);
+    row.dataset.side = far > 0 ? 'right' : far < 0 ? 'left' : '';
+    row.style.setProperty('--pull', Math.min(1, Math.abs(far) / (width * read().reach)).toFixed(3));
+    row.style.gridTemplateRows = tall < 1 ? `${tall.toFixed(4)}fr` : '';
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    let busy = false;
+    for (const each of rows.values()) {
+      const hand = held?.moving && held.row === each;
+      if (!hand) {
+        each.speed += ((each.goal - each.at) * stiffness - each.speed * damping) * seconds;
+        each.at += each.speed * seconds;
+      }
+      each.jump *= Math.exp(-22 * seconds);
+      if (Math.abs(each.jump) < 0.2) each.jump = 0;
+      if (each.gone && Math.abs(each.at) > each.row.offsetWidth * 0.82) each.tall = Math.max(0, each.tall - seconds * 4.4);
+      const still = !hand && !each.jump && (each.gone ? each.tall === 0 : Math.abs(each.goal - each.at) < 0.3 && Math.abs(each.speed) < 6);
+      if (still && !each.gone) Object.assign(each, { at: each.goal, speed: 0, ready: false });
+      show(each);
+      if (still) {
+        rows.delete(each.row);
+        if (each.gone) told(each.row.dataset.id, each.gone);
+      } else busy = true;
+    }
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function act(row, side) {
+    if (row.gone) return;
+    row.gone = side;
+    row.ready = true;
+    const focused = row.row.contains(document.activeElement);
+    const next = row.row.nextElementSibling ?? row.row.previousElementSibling;
+    if (focused && next?.matches('.swipe-row')) next.querySelector(`[data-side="${side}"]`).focus({ preventScroll: true });
+    row.row.inert = true;
+    if (calm.matches) {
+      rows.delete(row.row);
+      return told(row.row.dataset.id, side);
+    }
+    row.goal = (side === 'right' ? 1 : -1) * row.row.offsetWidth * 1.08;
+    wake();
+  }
+
+  function grab(event) {
+    const face = event.target.closest('.swipe-face');
+    if (held || !face || event.button !== 0 || event.target.closest('a, button, input')) return;
+    const row = of(face);
+    if (row.gone) return;
+    held = { pointer: event.pointerId, x: event.clientX, y: event.clientY, row, from: row.at, at: event.timeStamp, moving: false };
+  }
+
+  function drag(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const { row, from } = held;
+    if (!held.moving) {
+      const far = event.clientX - held.x;
+      if (Math.abs(far) < 6 || Math.abs(far) < Math.abs(event.clientY - held.y)) return;
+      root.setPointerCapture(event.pointerId);
+      getSelection()?.removeAllRanges();
+      root.toggleAttribute('data-held', true);
+      Object.assign(held, { moving: true, x: event.clientX });
+      return wake();
+    }
+    const { reach, grip } = read();
+    const edge = row.row.offsetWidth * reach;
+    const far = from + event.clientX - held.x;
+    const ready = Math.abs(far) > edge;
+    const next = ready ? far : Math.sign(far) * edge * Math.pow(Math.abs(far) / edge, 1 + grip);
+    if (ready !== row.ready) row.jump = row.at + row.jump - next;
+    row.ready = ready;
+    const seconds = Math.max(0.001, (event.timeStamp - held.at) / 1000);
+    row.speed += ((next - row.at) / seconds - row.speed) * 0.4;
+    row.at = next;
+    held.at = event.timeStamp;
+  }
+
+  function letGo(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const { row, moving } = held;
+    held = null;
+    root.toggleAttribute('data-held', false);
+    if (!moving) return;
+    row.speed = Math.max(-3200, Math.min(3200, row.speed));
+    if (row.ready && event.type === 'pointerup' && row.speed * row.at > -400 * Math.abs(row.at)) act(row, row.at > 0 ? 'right' : 'left');
+    row.goal ||= 0;
+    wake();
+  }
+
+  function click(event) {
+    const button = event.target.closest('.swipe-act');
+    if (button) act(of(button), button.dataset.side);
+  }
+
+  root.addEventListener('pointerdown', grab, { signal: quit.signal });
+  root.addEventListener('pointermove', drag, { signal: quit.signal });
+  root.addEventListener('pointerup', letGo, { signal: quit.signal });
+  root.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  root.addEventListener('click', click, { signal: quit.signal });
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      quit.abort();
+    },
+  };
+}
+
+const texts = [
+  ['a', '07:12', 'Are you awake?'],
+  ['b', '07:14', 'You are not awake.'],
+  ['c', '09:40', 'Your father has found the ladder.'],
+  ['d', '10:05', 'Call me. It is not urgent.'],
+  ['e', '10:06', 'It is a bit urgent.'],
+  ['f', '10:31', 'We have found the rest of the ladder.'],
+];
+
+const signs = {
+  heart: '<path d="M12 20.5C5 15.2 2.5 11.8 2.5 8.4 2.5 5.6 4.6 3.6 7.1 3.6c2 0 3.7 1.1 4.9 3 1.2-1.9 2.9-3 4.9-3 2.5 0 4.6 2 4.6 4.8 0 3.4-2.5 6.8-9.5 12.1Z" fill="currentColor"/>',
+  clock: '<circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M12 7v5.4l3.6 2.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+};
+
+const sign = (of, word) => `<span class="mum-sign"><svg viewBox="0 0 24 24" aria-hidden="true">${signs[of]}</svg> ${word}</span>`;
+
+const root = document.querySelector('.swipe');
+const undo = document.querySelector('.mum header button');
+const gone = [];
+const row = ([id, time, text]) => `<li class="swipe-row" data-id="${id}"><div class="swipe-fold">
+  <button type="button" class="swipe-act" data-side="right">${sign('heart', 'Heart')}</button>
+  <button type="button" class="swipe-act" data-side="left">${sign('clock', 'Later')}</button>
+  <div class="swipe-face"><p class="mum-text">${text} <time>${time}</time></p></div>
+</div></li>`;
+
+function tidy() {
+  undo.hidden = !gone.length;
+  undo.textContent = gone.length ? `Undo ${gone.at(-1).side === 'right' ? 'heart' : 'later'}` : '';
+  document.querySelector('.mum-done').hidden = root.children.length > 0;
+}
+
+root.innerHTML = texts.map(row).join('');
+createSwipe(root, () => ({ reach, grip, stiffness, damping }), (id, side) => {
+  root.querySelector(`[data-id="${id}"]`).remove();
+  gone.push({ id, side });
+  tidy();
+});
+undo.addEventListener('click', () => {
+  const { id } = gone.pop();
+  const index = texts.findIndex((text) => text[0] === id);
+  const next = [...root.children].find((each) => texts.findIndex((text) => text[0] === each.dataset.id) > index);
+  if (next) next.insertAdjacentHTML('beforebegin', row(texts[index]));
+  else root.insertAdjacentHTML('beforeend', row(texts[index]));
+  tidy();
+});
+</script>
+</body>
+</html>

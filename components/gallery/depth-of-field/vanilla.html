@@ -137,7 +137,7 @@ function createLens(root, read, start, told) {
   root.addEventListener(
     'click',
     (event) => {
-      const layer = (event.target).closest ('.focus-layer');
+      const layer = event.target.closest('.focus-layer');
       if (layer) go(Number(layer.dataset.layer));
     },
     { signal: quit.signal },

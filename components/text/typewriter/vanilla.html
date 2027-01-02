@@ -178,7 +178,7 @@ function createMachine(root, read, told) {
   function place(seconds) {
     const letter = rows[row]?.[Math.min(column, rows[row].length - 1)];
     const width = letter?.offsetWidth ?? 10;
-    const goal = { x: typing ? -column * width : -paper.offsetWidth / 2, y: -row * (paper.firstElementChild).offsetHeight };
+    const goal = { x: typing ? -column * width : -paper.offsetWidth / 2, y: -row * paper.firstElementChild.offsetHeight };
     const back = goal.x - carriage.x > width * 3;
     const pull = back || !typing ? 90 : 2600;
     for (const [axis, fast] of [['x', 'vx'], ['y', 'vy']]) {

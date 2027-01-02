@@ -149,7 +149,7 @@ function createRelay(root, read) {
       const row = document.createElement('div');
       row.append(...words.flatMap((word) => [Object.assign(document.createElement('span'), { textContent: word }), ' ']));
       board.append(row);
-      const spots = [...row.children].map((span, index) => ({ x: (span).offsetLeft, y: (span).offsetTop, order: index / words.length }));
+      const spots = [...row.children].map((span, index) => ({ x: span.offsetLeft, y: span.offsetTop, order: index / words.length }));
       const high = row.offsetHeight;
       row.remove();
       return { spots, high };

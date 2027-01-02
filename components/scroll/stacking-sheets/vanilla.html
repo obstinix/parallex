@@ -142,7 +142,7 @@ function createPile(root, read) {
     const next = sheets[index + 1];
     if (!next) return;
     const view = viewOf(scroller);
-    const target = (event.target).getBoundingClientRect();
+    const target = event.target.getBoundingClientRect();
     if (next.getBoundingClientRect().top >= target.bottom) return;
     const before = sheets.slice(0, index).reduce((sum, sheet) => sum + sheet.offsetHeight, 0);
     scroller.scrollBy({ top: root.getBoundingClientRect().top - view.top + before - topOf(sheets[index]) });

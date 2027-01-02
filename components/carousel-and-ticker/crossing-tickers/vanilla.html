@@ -97,7 +97,7 @@ function createTapes(root, read) {
   function show() {
     const { rise, fall, link } = read();
     runs.forEach((run, tape) => {
-      const wide = (run.firstElementChild).offsetWidth || 1;
+      const wide = run.firstElementChild.offsetWidth || 1;
       const way = tape ? pulled : -pulled * link;
       run.style.transform = `translateX(${(((way % wide) + wide) % wide) - wide * 2}px) skewX(${((tape ? -1 : 1) * bend).toFixed(2)}deg)`;
       tapes[tape].style.rotate = `${tape ? -rise : fall}deg`;

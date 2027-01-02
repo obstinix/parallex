@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split panes</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.split {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--at) * 100%) 1fr;
+  height: 100%;
+  overflow: hidden;
+}
+.split[data-held] {
+  cursor: col-resize;
+  user-select: none;
+}
+.split-pane {
+  min-width: 0;
+  overflow: auto;
+}
+.split-string {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.split-string path {
+  fill: none;
+  stroke: var(--string, #b5302a);
+  stroke-width: 5;
+}
+.split-string path:first-child {
+  stroke: none;
+}
+.split-handle {
+  position: absolute;
+  top: 0;
+  left: -14px;
+  width: 28px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+.split-handle::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 11px;
+  height: 46px;
+  border-radius: 99px;
+  background: var(--string, #b5302a);
+  translate: -50% -50%;
+  content: '';
+}
+.split[data-held] .split-handle::after {
+  opacity: 0;
+}
+.split-handle:focus-visible {
+  outline: none;
+}
+.split-handle:focus-visible::after {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+.letter {
+  width: 100%;
+  height: 100vh;
+}
+.letter .split-pane {
+  background: var(--card, #eef0f2);
+}
+.letter .split-pane:nth-of-type(2) {
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+}
+.side {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: clamp(20px, 6vh, 56px) clamp(12px, 4.5vw, 60px);
+  overflow-wrap: break-word;
+}
+.side h2 {
+  margin: 0 0 clamp(14px, 3.5vh, 30px);
+  font-size: 17px;
+  font-weight: 600;
+}
+.side p {
+  margin: 0 0 0.55em;
+  font-size: clamp(17px, 2.1vw, 30px);
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.16;
+  hyphens: auto;
+}
+</style>
+</head>
+<body>
+
+<div class="letter" lang="en">
+  <div class="split" style="--at: 0.5">
+    <div class="split-pane"><div class="side"><h2>The letter</h2></div></div>
+    <div class="split-pane"><div class="side"><h2>What it says</h2></div></div>
+    <svg class="split-string" aria-hidden="true"><path/><path/></svg>
+    <div class="split-handle" role="separator" aria-orientation="vertical" aria-label="Width of the letter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0"></div>
+  </div>
+</div>
+
+<script type="module">
+const start = 0.5;
+const least = 0.2;
+const give = 46;
+const stiffness = 300;
+const damping = 9;
+
+function createDivider(root, read, start) {
+  const handle = root.querySelector('.split-handle');
+  const [far, string] = [...root.querySelectorAll('.split-string path')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const bow = { at: 0, speed: 0, y: 0 };
+  let share = start;
+  let goal = start;
+  let held = null;
+  let frame = 0;
+  let last = 0;
+
+  const edge = (next) => {
+    const least = Math.min(0.48, Math.max(read().least, 132 / (root.clientWidth || 1)));
+    return Math.min(1 - least, Math.max(least, next));
+  };
+
+  function show() {
+    const [width, height] = [root.clientWidth, root.clientHeight];
+    const x = share * width;
+    root.style.setProperty('--at', share.toFixed(5));
+    handle.ariaValueNow = String(Math.round(share * 100));
+    handle.style.transform = `translateX(${x.toFixed(1)}px)`;
+    const y = Math.min(height - 20, Math.max(20, bow.y || height / 2));
+    const tip = x + bow.at * 1.9;
+    const pulled = Math.abs(bow.at) > 0.05;
+    string.setAttribute('d', pulled ? `M${x.toFixed(1)} 0C${x.toFixed(1)} ${(y * 0.5).toFixed(1)} ${tip.toFixed(1)} ${(y * 0.7).toFixed(1)} ${tip.toFixed(1)} ${y.toFixed(1)}S${x.toFixed(1)} ${(y + (height - y) * 0.5).toFixed(1)} ${x.toFixed(1)} ${height}` : `M${x.toFixed(1)} 0V${height}`);
+    far.setAttribute('d', pulled ? `${string.getAttribute('d')}Z` : '');
+    far.dataset.way = bow.at > 0 ? 'right' : 'left';
+  }
+
+  function tick(now) {
+    const passed = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    if (!held) {
+      share += (goal - share) * (1 - Math.exp(-16 * passed));
+      if (calm.matches || Math.abs(goal - share) < 0.0004) share = goal;
+      for (let i = 0; i < 4; i++) {
+        bow.speed += (-bow.at * stiffness * 5 - bow.speed * damping) * (passed / 4);
+        bow.at += bow.speed * (passed / 4);
+      }
+      if (calm.matches || (Math.abs(bow.at) < 0.1 && Math.abs(bow.speed) < 3)) Object.assign(bow, { at: 0, speed: 0 });
+    }
+    show();
+    frame = !held && (share !== goal || bow.at) ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function grab(event) {
+    if (held || event.button !== 0) return;
+    handle.setPointerCapture(event.pointerId);
+    held = { pointer: event.pointerId, off: event.clientX - root.getBoundingClientRect().left - share * root.clientWidth };
+    root.toggleAttribute('data-held', true);
+  }
+
+  function drag(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const box = root.getBoundingClientRect();
+    const wanted = (event.clientX - box.left - held.off) / box.width;
+    share = goal = edge(wanted);
+    const over = (wanted - share) * box.width;
+    const { give } = read();
+    bow.at = calm.matches ? 0 : Math.sign(over) * give * (1 - Math.exp(-Math.abs(over) / (give * 2)));
+    bow.y = event.clientY - box.top;
+    bow.speed = 0;
+    wake();
+  }
+
+  function letGo(event) {
+    if (held?.pointer !== event.pointerId) return;
+    held = null;
+    root.toggleAttribute('data-held', false);
+    wake();
+  }
+
+  function press(event) {
+    const step = event.shiftKey ? 0.1 : 0.02;
+    const next = { ArrowLeft: goal - step, ArrowRight: goal + step, Home: 0, End: 1, Enter: start }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    goal = edge(next);
+    if (goal !== next && !calm.matches) Object.assign(bow, { y: root.clientHeight / 2, speed: Math.sign(next - goal) * 420 });
+    wake();
+  }
+
+  handle.addEventListener('pointerdown', grab, { signal: quit.signal });
+  handle.addEventListener('pointermove', drag, { signal: quit.signal });
+  handle.addEventListener('pointerup', letGo, { signal: quit.signal });
+  handle.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  handle.addEventListener('dblclick', () => {
+    goal = start;
+    wake();
+  }, { signal: quit.signal });
+  handle.addEventListener('keydown', press, { signal: quit.signal });
+  const resized = new ResizeObserver(show);
+  resized.observe(root);
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const letter = [
+  ['Dear neighbours,', 'You at number nine,'],
+  ['We were so glad to hear your party on Saturday.', 'We heard your party on Saturday.'],
+  ['What a wide taste in music you have!', 'You own one record.'],
+  ['We did wonder whether the trombone was live.', 'It was four in the morning.'],
+  ['Do let us know before the next one,', 'We will be away. Tell us when.'],
+  ['With warm regards, Ines and Piet', 'We have bought a drum kit for Milo.'],
+];
+
+document.querySelectorAll('.side').forEach((side, which) => side.insertAdjacentHTML('beforeend', letter.map((line) => `<p>${line[which]}</p>`).join('')));
+createDivider(document.querySelector('.split'), () => ({ least, give, stiffness, damping }), start);
+</script>
+</body>
+</html>

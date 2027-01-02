@@ -46,6 +46,123 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  'filtered-grid': {
+    async use(page) {
+      await page.getByText('Edible once').click();
+      await pause(page, 1100);
+      await page.getByText('All of them').click();
+      await pause(page, 1100);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('listitem')).toHaveCount(5);
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('listitem')).toHaveCount(4);
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('ArrowLeft');
+      await expect(page.getByRole('listitem')).toHaveCount(12);
+    },
+  },
+  'travelling-tabs': {
+    async use(page) {
+      await page.getByRole('tab', { name: 'After ten' }).click();
+      await pause(page, 800);
+      await page.getByRole('tab', { name: 'Lunch' }).click();
+      await pause(page, 800);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('tab', { selected: true })).toHaveText('Lunch');
+      await expect(page.getByRole('tab', { selected: true })).toBeFocused();
+      await page.keyboard.press('End');
+      await expect(page.getByRole('tabpanel')).toContainText('All sides');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('tabpanel')).toContainText('With an opinion');
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('tabpanel')).toBeFocused();
+    },
+  },
+  accordion: {
+    async use(page) {
+      await page.getByRole('button', { name: 'Can it be played quietly?' }).click();
+      await pause(page, 900);
+      await page.getByRole('button', { name: 'Why are you selling it?' }).click();
+      await pause(page, 900);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { expanded: true })).toHaveText('Can it be played quietly?');
+      await expect(page.getByText('Leave it in the case')).toBeInViewport();
+      await page.keyboard.press('Space');
+      await expect(page.getByRole('button', { expanded: true })).toHaveCount(0);
+    },
+  },
+  'swipe-to-act': {
+    async use(page) {
+      const third = await middle(page.getByText('found the ladder'));
+      await drag(page, { x: third.x - 60, y: third.y }, { x: third.x + 170, y: third.y }, 26);
+      await pause(page, 900);
+      const first = await middle(page.getByText('You are not awake'));
+      await drag(page, { x: first.x + 90, y: first.y }, { x: first.x - 150, y: first.y }, 22);
+      await pause(page, 700);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('listitem')).toHaveCount(5);
+      await expect(page.getByText('Are you awake?')).toHaveCount(0);
+      await expect(page.getByRole('listitem').first().getByRole('button', { name: 'Heart' })).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(page.getByRole('button', { name: 'Undo heart' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.getByText('Are you awake?')).toBeVisible();
+    },
+  },
+  'tree-that-unfolds': {
+    async use(page) {
+      await page.getByText('The car did not start').click();
+      await pause(page, 500);
+      await page.getByText('It was locked').click();
+      await pause(page, 500);
+      await page.getByText('Milo had the key').click();
+      await pause(page, 900);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('treeitem', { name: 'It was locked' })).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('ArrowLeft');
+      await expect(page.getByRole('treeitem', { name: 'The car did not start' })).toHaveAttribute('aria-expanded', 'false');
+      await page.keyboard.press('End');
+      await expect(page.getByRole('treeitem', { name: 'We were hoping it would be over' })).toBeFocused();
+    },
+  },
+  'split-panes': {
+    async use(page) {
+      const { box, y } = await middle(page.getByRole('separator'));
+      const { width } = page.viewportSize()!;
+      const x = box.x + box.width / 2;
+      await drag(page, { x, y }, { x: width * 0.06, y: y + 30 }, 26);
+      await pause(page, 900);
+    },
+    async keys(page) {
+      const divider = page.getByRole('separator');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(divider).toHaveAttribute('aria-valuenow', '52');
+      await page.keyboard.press('Home');
+      await expect(divider).toHaveAttribute('aria-valuenow', '20');
+      await page.keyboard.press('Enter');
+      await expect(divider).toHaveAttribute('aria-valuenow', '50');
+    },
+  },
   curtain: {
     async use(page) {
       await page.getByRole('button', { name: 'Curtain' }).click();

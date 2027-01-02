@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabs with a travelling mark</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.tabs {
+  width: 100%;
+}
+.tabs-list {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  padding: 0 30px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs-list button {
+  flex: none;
+  padding: 0 24px;
+  border: 0;
+  background: none;
+  color: var(--slate, #4c545e);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tabs-list button[aria-selected='true'] {
+  color: var(--foreground, #14171c);
+}
+.tabs-list button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -9px;
+  border-radius: 18px;
+}
+.tabs-sheet {
+  position: relative;
+}
+.tabs-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.tabs-line path {
+  fill: var(--card, #eef0f2);
+  stroke: var(--foreground, #14171c);
+  stroke-width: 2;
+}
+.tabs-panel {
+  position: relative;
+}
+.tabs-panel:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -8px;
+  border-radius: 18px;
+}
+.canteen {
+  width: min(640px, 92vw);
+}
+.meal-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 26px 20px;
+  padding: 30px 32px 34px;
+}
+.meal-card h3 {
+  margin: 0;
+  font-size: clamp(40px, 9vw, 74px);
+  font-weight: 640;
+  font-stretch: 80%;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+}
+.meal-card > span {
+  padding-top: 6px;
+  font-size: 16px;
+  color: var(--slate, #4c545e);
+}
+.meal-card dl {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr auto;
+  gap: 9px 20px;
+  margin: 0;
+  font-size: 18px;
+}
+.meal-card dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 560px) {
+  .tabs-list {
+    padding: 0 14px;
+  }
+  .tabs-list button {
+    padding: 0 14px;
+    font-size: 16px;
+  }
+  .meal-card {
+    padding: 24px 22px 26px;
+  }
+  .meal-card > span {
+    grid-row: 1;
+  }
+  .meal-card {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="canteen">
+  <div class="tabs">
+    <div class="tabs-list" role="tablist" aria-label="What there is today" style="height: 54px"></div>
+    <div class="tabs-sheet"><svg class="tabs-line" aria-hidden="true"><path/></svg></div>
+  </div>
+</div>
+
+<script type="module">
+const height = 54;
+const lead = 320;
+const trail = 130;
+const damping = 21;
+
+function createLine(root, read, told) {
+  const list = root.querySelector('.tabs-list');
+  const sheet = root.querySelector('.tabs-sheet');
+  const path = root.querySelector('.tabs-line path');
+  const tabs = [...list.querySelectorAll('[role="tab"]')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const left = { at: 0, speed: 0 };
+  const right = { at: 0, speed: 0 };
+  let at = Math.max(0, tabs.findIndex((tab) => tab.ariaSelected === 'true'));
+  let way = 1;
+  let frame = 0;
+  let last = 0;
+
+  const goals = () => {
+    const tab = tabs[at];
+    return [tab.offsetLeft - list.scrollLeft, tab.offsetLeft + tab.offsetWidth - list.scrollLeft];
+  };
+
+  function show() {
+    const { height } = read();
+    const width = sheet.clientWidth;
+    const pace = Math.min(1, (Math.abs(left.speed) + Math.abs(right.speed)) / 5200);
+    const top = -height * (1 - pace * 0.55) + 2;
+    const from = Math.max(1, left.at);
+    const to = Math.min(width - 1, right.at);
+    const slope = Math.min(26, (to - from) / 3) * (1 + pace * 1.5);
+    const corner = 18;
+    const foot = (x, side) => Math.min(width - 1, Math.max(1, x + side * slope * 0.55));
+    const a = foot(from, -1);
+    const b = foot(to, 1);
+    const inA = Math.min(from + slope * 0.45, to);
+    const inB = Math.max(to - slope * 0.45, from);
+    path.setAttribute(
+      'd',
+      `M1 ${corner}V${a > corner + 1 ? `${corner}Q1 1 ${corner} 1` : '1'}H${a.toFixed(1)}C${((a + inA) / 2).toFixed(1)} 1 ${((a + inA) / 2).toFixed(1)} ${top.toFixed(1)} ${(inA + 8).toFixed(1)} ${top.toFixed(1)}H${Math.max(inA + 8, inB - 8).toFixed(1)}C${((b + inB) / 2).toFixed(1)} ${top.toFixed(1)} ${((b + inB) / 2).toFixed(1)} 1 ${b.toFixed(1)} 1${b < width - corner - 1 ? `H${width - corner}Q${width - 1} 1 ${width - 1} ${corner}` : `H${width - 1}`}V${sheet.clientHeight - corner}Q${width - 1} ${sheet.clientHeight - 1} ${width - corner} ${sheet.clientHeight - 1}H${corner}Q1 ${sheet.clientHeight - 1} 1 ${sheet.clientHeight - corner}Z`,
+    );
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { lead, trail, damping } = read();
+    const [from, to] = goals();
+    let still = true;
+    for (const [end, goal, first] of [[left, from, way < 0], [right, to, way > 0]]) {
+      const pull = first ? lead : trail;
+      end.speed += ((goal - end.at) * pull - end.speed * damping * (first ? 1.25 : 0.95)) * seconds;
+      end.at += end.speed * seconds;
+      if (calm.matches || (Math.abs(goal - end.at) < 0.15 && Math.abs(end.speed) < 4)) Object.assign(end, { at: goal, speed: 0 });
+      else still = false;
+    }
+    if (left.at > right.at - 20) left.at = right.at - 20;
+    show();
+    frame = still ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function choose(next, focus = false) {
+    if (next !== at) way = Math.sign(next - at);
+    at = next;
+    told(at);
+    if (focus) tabs[at].focus();
+    tabs[at].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    wake();
+  }
+
+  function press(event) {
+    const next = { ArrowRight: (at + 1) % tabs.length, ArrowLeft: (at + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    choose(next, true);
+  }
+
+  list.addEventListener('click', (event) => {
+    const next = tabs.indexOf(event.target.closest('[role="tab"]'));
+    if (next >= 0) choose(next);
+  }, { signal: quit.signal });
+  list.addEventListener('keydown', press, { signal: quit.signal });
+  list.addEventListener('scroll', () => {
+    const [from, to] = goals();
+    Object.assign(left, { at: from, speed: 0 });
+    Object.assign(right, { at: to, speed: 0 });
+    show();
+  }, { signal: quit.signal });
+  const resized = new ResizeObserver(() => {
+    if (frame) return;
+    [left.at, right.at] = goals();
+    show();
+  });
+  resized.observe(sheet);
+  for (const tab of tabs) resized.observe(tab);
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const canteen = [
+  ['Breakfast', 'Porridge', 'Until nine', [['With milk', '2.10'], ['With an opinion', '2.10'], ['Plain', '1.80']]],
+  ['Lunch', 'Porridge, fried', 'Noon to two', [['With an egg', '4.60'], ['With two eggs', '5.40'], ['Without porridge', '5.40']]],
+  ['Supper', 'Soup', 'From six', [['Of the day', '3.90'], ['Of yesterday', '2.90'], ['Ask about the colour', '0.00']]],
+  ['After ten', 'Toast', 'Knock twice', [['One side', '1.20'], ['Both sides', '1.60'], ['All sides', '2.00']]],
+];
+
+const root = document.querySelector('.tabs');
+root.querySelector('.tabs-list').innerHTML = canteen
+  .map(([name], index) => `<button type="button" role="tab" id="tab-${index}" aria-controls="panel-${index}" aria-selected="${!index}" tabindex="${index ? -1 : 0}">${name}</button>`)
+  .join('');
+root.querySelector('.tabs-sheet').insertAdjacentHTML('beforeend', canteen
+  .map(([, dish, when, ways], index) => `<div class="tabs-panel" role="tabpanel" id="panel-${index}" aria-labelledby="tab-${index}" tabindex="0" ${index ? 'hidden' : ''}>
+    <div class="meal-card"><h3>${dish}</h3><span>${when}</span><dl>${ways.map(([way, price]) => `<dt>${way}</dt><dd>${price}</dd>`).join('')}</dl></div>
+  </div>`)
+  .join(''));
+
+const tabs = [...root.querySelectorAll('[role="tab"]')];
+const panels = [...root.querySelectorAll('[role="tabpanel"]')];
+createLine(root, () => ({ height, lead, trail, damping }), (at) => {
+  tabs.forEach((tab, index) => {
+    tab.ariaSelected = index === at;
+    tab.tabIndex = index === at ? 0 : -1;
+    panels[index].hidden = index !== at;
+  });
+});
+</script>
+</body>
+</html>

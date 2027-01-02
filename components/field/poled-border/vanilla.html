@@ -332,7 +332,7 @@ function createPoles(root, read) {
     'focusin',
     (event) => {
       const box = inside.getBoundingClientRect();
-      const own = (event.target).getBoundingClientRect();
+      const own = event.target.getBoundingClientRect();
       aim(own.left - box.left, own.top + own.height / 2 - box.top);
     },
     { signal: quit.signal },

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filtered grid</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.sift {
+  position: relative;
+  display: grid;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sift-item[hidden] {
+  display: none;
+}
+.sift-body {
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+.forage {
+  box-sizing: border-box;
+  display: grid;
+  align-content: start;
+  gap: 22px;
+  width: min(980px, 100vw);
+  min-height: 100vh;
+  padding: clamp(18px, 4vh, 40px) 20px;
+}
+.forage fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.forage label {
+  position: relative;
+  padding: 11px 18px 12px;
+  border-radius: 99px;
+  background: var(--card, #eef0f2);
+  font-size: 16px;
+  font-weight: 560;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.forage input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.forage label:has(:checked) {
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+}
+.forage label:has(:focus-visible) {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 2px;
+}
+.shroom {
+  margin: 0;
+  text-align: center;
+}
+.shroom svg {
+  display: block;
+  width: 78%;
+  margin: 0 auto;
+}
+.shroom span {
+  display: block;
+  padding-top: 5px;
+  font-size: 15px;
+}
+</style>
+</head>
+<body>
+
+<div class="forage">
+  <fieldset aria-label="Show"></fieldset>
+  <ul class="sift" aria-label="Mushrooms" style="grid-template-columns: repeat(auto-fill, minmax(min(150px, 46%), 1fr)); gap: 14px"></ul>
+</div>
+
+<script type="module">
+const stiffness = 190;
+const damping = 21;
+const sprout = 0.05;
+
+function createBed(root, read) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const plants = [...root.querySelectorAll('.sift-item')].map((item) => ({
+    item,
+    body: item.querySelector('.sift-body'),
+    here: true,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    grown: 1,
+    speed: 0,
+    wait: 0,
+    left: 0,
+    top: 0,
+  }));
+  let tall = { at: 0, speed: 0, goal: 0 };
+  let frame = 0;
+  let last = 0;
+
+  function place() {
+    for (const plant of plants) [plant.left, plant.top] = [plant.item.offsetLeft, plant.item.offsetTop];
+  }
+
+  function show(moving) {
+    for (const { item, body, here, x, y, grown } of plants) {
+      item.style.transform = x || y ? `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)` : '';
+      const up = Math.max(0, grown);
+      body.style.transform = up === 1 ? '' : `scale(${(0.35 + up * 0.65).toFixed(4)}, ${up.toFixed(4)})`;
+      body.style.visibility = up < 0.02 ? 'hidden' : '';
+      if (!here && !moving) item.hidden = true;
+    }
+    root.style.height = moving ? `${tall.at.toFixed(1)}px` : '';
+    root.toggleAttribute('data-moving', moving);
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    let busy = false;
+    const pull = (away, speed) => (away * stiffness - speed * damping) * seconds;
+    for (const plant of plants) {
+      plant.vx += pull(-plant.x, plant.vx);
+      plant.vy += pull(-plant.y, plant.vy);
+      plant.x += plant.vx * seconds;
+      plant.y += plant.vy * seconds;
+      plant.wait = Math.max(0, plant.wait - seconds);
+      const goal = plant.here ? 1 : 0;
+      if (!plant.wait) plant.speed += ((goal - plant.grown) * stiffness * (goal ? 1.2 : 2) - plant.speed * damping * (goal ? 0.72 : 1.5)) * seconds;
+      plant.grown += plant.speed * seconds;
+      const still = Math.hypot(plant.x, plant.y) < 0.15 && Math.hypot(plant.vx, plant.vy) < 3 && Math.abs(goal - plant.grown) < 0.004 && Math.abs(plant.speed) < 0.05;
+      if (still) Object.assign(plant, { x: 0, y: 0, vx: 0, vy: 0, grown: goal, speed: 0 });
+      else busy = true;
+    }
+    tall.speed += pull(tall.goal - tall.at, tall.speed);
+    tall.at += tall.speed * seconds;
+    if (Math.abs(tall.goal - tall.at) > 0.3) busy = true;
+    show(busy);
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  return {
+    sort(only) {
+      const before = root.offsetHeight;
+      const seen = new Map(plants.map((plant) => [plant, { left: plant.item.offsetLeft + plant.x, top: plant.item.offsetTop + plant.y, shown: !plant.item.hidden }]));
+      root.style.height = '';
+      let waiting = 0;
+      for (const plant of plants) {
+        const wanted = !only || plant.item.dataset.kind === only;
+        const { left, top, shown } = seen.get(plant);
+        if (!wanted && shown) Object.assign(plant.item.style, { position: 'absolute', left: `${left}px`, top: `${top}px`, width: `${plant.item.offsetWidth}px` });
+        if (wanted) Object.assign(plant.item.style, { position: '', left: '', top: '', width: '' });
+        if (wanted) plant.item.hidden = false;
+        plant.item.inert = !wanted;
+        plant.item.ariaHidden = wanted ? null : 'true';
+      }
+      place();
+      for (const plant of plants) {
+        const wanted = !only || plant.item.dataset.kind === only;
+        const { left, top, shown } = seen.get(plant);
+        if (wanted && shown && plant.grown > 0.05) Object.assign(plant, { x: left - plant.left, y: top - plant.top });
+        else Object.assign(plant, { x: 0, y: 0, vx: 0, vy: 0 });
+        if (wanted && !plant.here) plant.wait = waiting += read().sprout;
+        plant.here = wanted;
+      }
+      tall = { at: before, speed: tall.speed, goal: root.offsetHeight };
+      if (calm.matches) {
+        for (const plant of plants) Object.assign(plant, { x: 0, y: 0, grown: plant.here ? 1 : 0, speed: 0 });
+        return show(false);
+      }
+      show(true);
+      if (frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+    },
+  };
+}
+
+const kinds = [
+  ['', 'All of them'],
+  ['food', 'Edible'],
+  ['once', 'Edible once'],
+  ['unsure', 'Ask Piet'],
+];
+const mushrooms = [
+  ['Penny bun', 'food', 'M14 66Q16 22 60 22T106 66Q60 76 14 66Z', 'M44 68h32q14 30 4 52H40q-10-22 4-52Z', '#9a5a2e', ''],
+  ['Red liar', 'once', 'M10 62Q20 18 60 18T110 62Q60 76 10 62Z', 'M50 66h20l5 54H45Z', '#b5302a', '<path d="M30 46a7 6 0 1 1 1 0ZM56 34a8 7 0 1 1 1 0ZM84 50a8 6 0 1 1 1 0ZM60 58a5 4 0 1 1 1 0ZM38 32a4 4 0 1 1 1 0Z" fill="#eef0f2"/><path d="M42 82q18 10 36 0l2 10q-20 8-40 0Z" fill="#c4b18c"/>'],
+  ['Parson', 'unsure', 'M34 72Q28 16 60 10 92 16 86 72Q60 80 34 72Z', 'M53 72h14l3 48H50Z', '#4c545e', '<path d="M46 74q2-30 10-44M74 74q-2-30-10-44" fill="none" stroke="#14171c" stroke-width="3"/>'],
+  ['Egg cup', 'food', 'M16 30q44 18 88 0-4 38-34 46H50Q20 68 16 30Z', 'M50 72h20l6 48H44Z', '#d99a3a', '<path d="M30 46l20 28M46 50l8 26M74 50l-8 26M90 46L70 74" stroke="#a86e1c" stroke-width="3"/>'],
+  ['Aunt', 'once', 'M8 58Q40 20 60 30 84 18 112 58 60 70 8 58Z', 'M52 62h16l3 58H49Z', '#c9d0b4', '<path d="M42 78h36l-5 12H47Z" fill="#c4b18c"/><path d="M38 120q22-20 44 0Z" fill="#c4b18c"/>'],
+  ['Old boot', 'food', 'M20 70Q12 44 30 34 34 14 60 20 90 10 94 36 110 48 98 70 60 82 20 70Z', 'M46 72h28l4 48H42Z', '#6f4a35', ''],
+  ['Ladder', 'unsure', 'M30 30Q60 4 90 30L86 40H34Z', 'M56 38h8l4 82H52Z', '#1d4e9e', '<path d="M34 52q26-20 52 0l-4 9H38ZM30 76q30-22 60 0l-4 10H34Z" fill="#1d4e9e"/>'],
+  ['Sunday', 'food', 'M12 64Q14 30 60 28T108 64Q60 70 12 64Z', 'M49 64h22l3 56H46Z', '#e6d3b0', '<path d="M22 62q38 8 76 0l-4 7q-34 6-68 0Z" fill="#c98a7a"/>'],
+  ['Widow', 'once', 'M26 74Q24 20 60 12 96 20 94 74 60 84 26 74Z', 'M52 74h16l2 46H50Z', '#523a52', '<path d="M32 76q28 10 56 0" fill="none" stroke="#c9973a" stroke-width="4"/>'],
+  ['Cloud', 'food', 'M18 82Q6 62 22 50 22 26 46 28 62 10 80 28 104 28 102 54 114 72 98 84 58 96 18 82Z', 'M44 84h32l2 36H42Z', '#d08f86', ''],
+  ['Nine o’clock', 'unsure', 'M14 62Q16 16 60 14T106 62Q60 72 14 62Z', 'M55 60h10l3 60H52Z', '#6a2c63', '<path d="M60 42H45M60 42V26" stroke="#eef0f2" stroke-width="4" stroke-linecap="round"/>'],
+  ['Bailiff', 'once', 'M10 66Q24 34 60 40 96 34 110 66 60 84 10 66Z', 'M48 70h24l8 50H40Z', '#9a4f2b', '<path d="M34 58l6-10 6 10ZM56 54l6-10 6 10ZM78 58l6-10 6 10Z" fill="#14171c"/>'],
+];
+const growing = ([,, cap, stem, paint, extra]) => `<path d="${stem}" fill="#e6d8bd"/><path d="${cap}" fill="${paint}"/>${extra}<path d="M6 120q14-12 20 0 8-16 16 0 10-10 18 0 8-14 18 0 10-12 18 0 8-10 18 0v8H6Z" fill="var(--foreground, #14171c)"/>`;
+
+const choice = document.querySelector('.forage fieldset');
+const root = document.querySelector('.sift');
+choice.innerHTML = kinds.map(([kind, name]) => `<label><input type="radio" name="kind" value="${kind}" ${kind ? '' : 'checked'}>${name}</label>`).join('');
+root.innerHTML = mushrooms
+  .map((each) => `<li class="sift-item" data-kind="${each[1]}"><div class="sift-body"><p class="shroom"><svg viewBox="0 0 120 128" aria-hidden="true">${growing(each)}</svg><span>${each[0]}</span></p></div></li>`)
+  .join('');
+
+const bed = createBed(root, () => ({ stiffness, damping, sprout }));
+choice.addEventListener('change', (event) => bed.sort(event.target.value || null));
+</script>
+</body>
+</html>

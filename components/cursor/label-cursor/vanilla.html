@@ -204,7 +204,7 @@ function createTag(root, read) {
 
   function follow(event) {
     const box = root.getBoundingClientRect();
-    show((event.target).closest ('[data-label]'), event.clientX - box.left, event.clientY - box.top);
+    show(event.target.closest('[data-label]'), event.clientX - box.left, event.clientY - box.top);
   }
 
   root.addEventListener('pointermove', follow, { signal: quit.signal });
@@ -213,7 +213,7 @@ function createTag(root, read) {
   root.addEventListener(
     'focusin',
     (event) => {
-      const element = (event.target).closest ('[data-label]');
+      const element = event.target.closest('[data-label]');
       if (!element?.matches(':focus-visible')) return;
       const box = root.getBoundingClientRect();
       const own = element.getBoundingClientRect();

@@ -181,7 +181,7 @@ function createRoom(root, read) {
       if (raw || calm.matches) Object.assign(tag, { x, y, vx: 0, vy: 0 });
       element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       element.style.setProperty('--tag', `${(tag.x - x).toFixed(1)}px ${(tag.y - y).toFixed(1)}px`);
-      element.toggleAttribute('data-left', x + (element.lastElementChild).offsetWidth + 20 > width);
+      element.toggleAttribute('data-left', x + element.lastElementChild.offsetWidth + 20 > width);
       element.style.visibility = 'visible';
       busy ||= now - newest.at < peer.every * behind + 60 || Math.hypot(tag.x - x, tag.y - y) > 0.2 || Math.hypot(tag.vx, tag.vy) > 2;
     }

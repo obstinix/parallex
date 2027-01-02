@@ -79,6 +79,12 @@ export const arrangement: Record<string, Arrangement> = {
   'pixel-rows': { wide: [1, 5, 'high'], medium: [7, 6, 'high'], phone: 'high', boxed: true, moment: 0.62 },
   fold: { wide: [6, 7, 'high'], medium: [1, 12, 'mid'], phone: 'mid', boxed: true, moment: 0.62 },
   'push-with-depth': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'high', boxed: true, moment: 0.14 },
+  'filtered-grid': { wide: [1, 7, 'full'], medium: [1, 12, 'high'], phone: 'full', boxed: true, moment: 0.5 },
+  'swipe-to-act': { wide: [8, 5, 'full'], medium: [3, 8, 'high'], phone: 'high', moment: 0.14 },
+  accordion: { wide: [1, 5, 'high'], medium: [1, 6, 'high'], phone: 'high', moment: 0.16 },
+  'travelling-tabs': { wide: [6, 7, 'high'], medium: [7, 6, 'high'], phone: 'mid', moment: 0.1 },
+  'split-panes': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'mid', boxed: true, moment: 0.28 },
+  'tree-that-unfolds': { wide: [1, 7, 'high'], medium: [1, 12, 'high'], phone: 'high', moment: 0.95 },
 };
 
 export const groupOrder = [

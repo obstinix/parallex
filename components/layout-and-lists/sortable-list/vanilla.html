@@ -201,7 +201,7 @@ function createSorter(list, read, told) {
 
   function grab(event) {
     const target = event.target;
-    const row = target.closest ('.sortable-row');
+    const row = target.closest('.sortable-row');
     if (!row || held || event.button !== 0) return;
     if (event.pointerType === 'touch' && !target.closest('.sortable-grip')) return;
     row.setPointerCapture(event.pointerId);

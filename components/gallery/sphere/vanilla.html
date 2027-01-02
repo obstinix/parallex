@@ -231,7 +231,7 @@ function createGlobe(root, read, chosen) {
   on('click', (event) => {
     const held = root.hasAttribute('data-held');
     root.removeAttribute('data-held');
-    const index = tiles.indexOf((event.target).closest('button'));
+    const index = tiles.indexOf(event.target.closest('button'));
     if (!held || event.detail === 0) aim(index === aimed ? -1 : index);
   });
   on('keydown', (event) => {

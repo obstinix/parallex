@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree that unfolds</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.tree,
+.tree ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tree-label {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  height: var(--row, 44px);
+  transform-origin: 0 50%;
+  outline: none;
+}
+.tree-label[aria-expanded] {
+  cursor: pointer;
+}
+.tree-label:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -3px;
+  border-radius: 99px;
+}
+.tree-room {
+  position: relative;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+.tree-room > ul {
+  position: absolute;
+  top: 0;
+  left: var(--indent, 34px);
+  width: calc(100% - var(--indent, 34px));
+}
+.tree-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.tree-lines path {
+  fill: none;
+  stroke: var(--bronze, #9a4f2b);
+  stroke-width: 3;
+  stroke-dasharray: 1;
+}
+.excuses {
+  box-sizing: border-box;
+  width: min(560px, 100vw);
+  min-height: min(560px, 100vh);
+  padding: 20px 12px;
+}
+.excuses .tree {
+  font-size: clamp(16px, 4.4vw, 21px);
+}
+.excuses .tree-label {
+  padding: 0 clamp(13px, 3vw, 18px);
+}
+.excuses .tree-label::after {
+  width: 9px;
+  height: 9px;
+  margin-left: 12px;
+  border-radius: 50%;
+  background: var(--bronze, #9a4f2b);
+  content: '';
+}
+.excuses .tree-label[aria-expanded='true']::after {
+  background: none;
+  box-shadow: inset 0 0 0 2.5px var(--bronze, #9a4f2b);
+}
+.excuses .tree-label:not([aria-expanded])::after {
+  display: none;
+}
+.excuses [aria-level='1'] {
+  border-radius: 99px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font-weight: 640;
+}
+.excuses [aria-level='1']::after {
+  background: var(--straw, #c9973a);
+}
+.excuses [aria-level='1'][aria-expanded='true']::after {
+  background: none;
+  box-shadow: inset 0 0 0 2.5px var(--straw, #c9973a);
+}
+</style>
+</head>
+<body>
+
+<div class="excuses">
+  <ul class="tree" role="tree" aria-label="Why we are late"></ul>
+</div>
+
+<script type="module">
+const indent = 34;
+const row = 44;
+const stiffness = 130;
+const damping = 19;
+
+function createTree(root, read, told) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const limbs = [...root.querySelectorAll('.tree-room')].map((room) => {
+    const list = room.querySelector('[role="group"]');
+    const node = room.previousElementSibling;
+    return { node, room, list, children: [...list.children], lines: [...room.querySelectorAll(':scope > .tree-lines path')], at: node.ariaExpanded === 'true' ? 1 : 0, speed: 0, depth: Number(node.ariaLevel) };
+  });
+  const deepFirst = [...limbs].sort((a, b) => b.depth - a.depth);
+  let typed = '';
+  let forget;
+  let frame = 0;
+  let last = 0;
+
+  const spread = (node) => node.ariaExpanded === 'true';
+  const above = (node) => (node.closest('.tree-room')?.previousElementSibling ?? null);
+  const open = (node) => {
+    const from = above(node);
+    return !from || (spread(from) && open(from));
+  };
+  const items = () => [...root.querySelectorAll('.tree-label')].filter(open);
+
+  function show() {
+    const { indent, row } = read();
+    root.style.setProperty('--row', `${row}px`);
+    root.style.setProperty('--indent', `${indent}px`);
+    const tall = new Map();
+    const heightOf = (child) => tall.get(child.firstElementChild) ?? row;
+    for (const { node, room, list, children, lines, at } of deepFirst) {
+      const grown = Math.max(0, at);
+      let y = 0;
+      const count = children.length;
+      children.forEach((child, index) => {
+        const middle = y + row / 2;
+        const late = Math.min(1, Math.max(0, grown * (1 + count * 0.16) - index * 0.16));
+        const reach = Math.min(1, late * 1.7);
+        const pop = Math.min(1, Math.max(0, late * 1.9 - 0.7));
+        const bend = Math.min(18, indent * 0.6);
+        lines[index].setAttribute('d', `M${(indent * 0.42).toFixed(1)} 0V${Math.max(0, middle - bend).toFixed(1)}Q${(indent * 0.42).toFixed(1)} ${middle.toFixed(1)} ${(indent * 0.42 + bend).toFixed(1)} ${middle.toFixed(1)}H${(indent + 2).toFixed(1)}`);
+        lines[index].style.strokeDashoffset = (1 - reach).toFixed(3);
+        const label = child.firstElementChild;
+        label.style.transform = pop < 1 ? `translateX(${((1 - pop) * -16).toFixed(1)}px) scale(${(0.7 + pop * 0.3).toFixed(3)})` : '';
+        label.style.opacity = pop < 1 ? pop.toFixed(3) : '';
+        y += heightOf(child);
+      });
+      const height = y * Math.min(1.04, grown);
+      room.style.height = `${height.toFixed(1)}px`;
+      room.style.visibility = grown < 0.004 && !spread(node) ? 'hidden' : '';
+      list.inert = !spread(node);
+      tall.set(node, row + height);
+    }
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    let busy = false;
+    for (const limb of limbs) {
+      const goal = spread(limb.node) ? 1 : 0;
+      limb.speed += ((goal - limb.at) * stiffness - limb.speed * damping * (goal ? 1 : 1.25)) * seconds;
+      limb.at += limb.speed * seconds;
+      if (calm.matches || (Math.abs(goal - limb.at) < 0.001 && Math.abs(limb.speed) < 0.01)) Object.assign(limb, { at: goal, speed: 0 });
+      else busy = true;
+    }
+    show();
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function turn(node, to = !spread(node)) {
+    if (!node.ariaExpanded || spread(node) === to) return;
+    node.ariaExpanded = String(to);
+    told(node.dataset.name, to);
+    const limb = limbs.find((each) => each.node === node);
+    limb.list.inert = !to;
+    if (to) limb.room.style.visibility = '';
+    else if (node.nextElementSibling.contains(document.activeElement)) go(node);
+    wake();
+  }
+
+  function go(node) {
+    if (!node) return;
+    for (const each of root.querySelectorAll('.tree-label')) each.tabIndex = each === node ? 0 : -1;
+    node.focus({ preventScroll: true });
+    node.scrollIntoView({ block: 'nearest' });
+  }
+
+  function press(event) {
+    const node = event.target.closest('.tree-label');
+    if (!node || event.ctrlKey || event.metaKey || event.altKey) return;
+    const all = items();
+    const at = all.indexOf(node);
+    const moves = {
+      ArrowDown: () => go(all[at + 1]),
+      ArrowUp: () => go(all[at - 1]),
+      Home: () => go(all[0]),
+      End: () => go(all.at(-1)),
+      ArrowRight: () => (node.ariaExpanded === 'false' ? turn(node, true) : spread(node) && go(all[at + 1])),
+      ArrowLeft: () => (spread(node) ? turn(node, false) : go(above(node) ?? undefined)),
+      Enter: () => turn(node),
+      ' ': () => turn(node),
+      '*': () => [...node.parentElement.parentElement.children].forEach((each) => turn(each.firstElementChild, true)),
+    };
+    if (moves[event.key]) {
+      event.preventDefault();
+      moves[event.key]();
+    } else if (event.key.length === 1) {
+      typed += event.key.toLowerCase();
+      clearTimeout(forget);
+      forget = setTimeout(() => (typed = ''), 600);
+      const order = typed.length > 1 ? [...all.slice(at), ...all.slice(0, at)] : [...all.slice(at + 1), ...all.slice(0, at + 1)];
+      go(order.find((each) => each.dataset.name.toLowerCase().startsWith(typed)));
+    }
+  }
+
+  root.addEventListener('keydown', press, { signal: quit.signal });
+  root.addEventListener('click', (event) => {
+    const node = event.target.closest('.tree-label');
+    if (!node) return;
+    go(node);
+    turn(node);
+  }, { signal: quit.signal });
+  show();
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      clearTimeout(forget);
+      quit.abort();
+    },
+  };
+}
+
+const excuses = [
+  {
+    name: 'We are late',
+    children: [
+      {
+        name: 'The car did not start',
+        children: [{ name: 'It was locked', children: [{ name: 'Milo had the key', children: [{ name: 'Milo was up the tree' }, { name: 'So was the key' }] }] }, { name: 'It is not our car' }],
+      },
+      { name: 'The bus did start', children: [{ name: 'Early, for once' }, { name: 'Without us' }] },
+      { name: 'We were hoping it would be over' },
+    ],
+  },
+];
+
+const open = ['We are late'];
+const branch = ({ name, children }, level, place, size) => {
+  const own = `branch-${name.replaceAll(' ', '-')}`;
+  const wide = children ? `aria-owns="${own}" aria-expanded="${open.includes(name)}"` : '';
+  const room = children
+    ? `<div class="tree-room"><svg class="tree-lines" aria-hidden="true">${children.map(() => '<path pathLength="1"/>').join('')}</svg><ul role="group" id="${own}">${children.map((child, index) => branch(child, level + 1, index, children.length)).join('')}</ul></div>`
+    : '';
+  return `<li class="tree-node" role="none"><div class="tree-label" role="treeitem" data-name="${name}" aria-level="${level}" aria-posinset="${place + 1}" aria-setsize="${size}" aria-selected="false" ${wide} tabindex="${level === 1 && !place ? 0 : -1}">${name}</div>${room}</li>`;
+};
+
+const root = document.querySelector('.tree');
+root.innerHTML = excuses.map((each, index) => branch(each, 1, index, excuses.length)).join('');
+createTree(root, () => ({ indent, row, stiffness, damping }), () => {});
+</script>
+</body>
+</html>

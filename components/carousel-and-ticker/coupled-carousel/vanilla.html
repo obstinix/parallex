@@ -151,7 +151,7 @@ function createReels(root, read, arrived) {
     cancelAnimationFrame(frame);
     frame = 0;
     speed = 0;
-    const side = (event.target).closest ('.coupled-window')?.dataset.side;
+    const side = event.target.closest('.coupled-window')?.dataset.side;
     grip = { from: event.clientY, start: place, way: side === 'right' ? 1 : -1, at: performance.now() };
   });
   on('pointermove', (event) => {

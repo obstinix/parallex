@@ -264,7 +264,7 @@ function createExpander(root, read, told) {
   }
 
   function grab(event) {
-    if (!open || event.button !== 0 || (event.target).closest('a, input, select, button:not(.expanding-toggle)')) return;
+    if (!open || event.button !== 0 || event.target.closest('a, input, select, button:not(.expanding-toggle)')) return;
     pulled = { pointer: event.pointerId, y: event.clientY, from: share, at: event.timeStamp, lastY: event.clientY, moved: false };
   }
 
