@@ -1,0 +1,6 @@
+.outline {
+  position: absolute;
+  border: var(--focus-width) solid var(--peacock);
+  border-radius: var(--round);
+  pointer-events: none;
+}

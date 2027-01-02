@@ -9,7 +9,9 @@ import { readSource } from '../src/code/read.ts';
 import { site } from '../src/site.ts';
 import { registry, registryItem } from '../src/publish/registry.ts';
 import { componentPage, directory } from '../src/publish/plain.ts';
+import { standingModule } from '../src/stage/instrument.ts';
 import { stagePages } from '../src/stage/pages.ts';
+import { standing } from '../src/opening/standing.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const inRoot = (...path: string[]) => join(root, ...path);
@@ -61,6 +63,9 @@ for (const { folder, meta, react, html, demo } of pieces) {
   const reading = { react: await readSource(react, 'tsx'), html: await readSource(html, 'html') };
   const pages = stagePages(meta, { react, html }, { react: reading.react.values, html: reading.html.values }, demo !== undefined);
   await write(inRoot('.generated/stage', `${meta.id}.piece.tsx`), pages.piece);
+  if (standing.includes(meta.id)) {
+    await write(inRoot('.generated/standing', `${meta.id}.tsx`), standingModule(react, reading.react.values, meta.id));
+  }
   if (demo) await write(inRoot('.generated/stage', `${meta.id}.demo.tsx`), demo.replace("'./react.tsx'", `'./${meta.id}.piece.tsx'`));
   await write(inRoot('.generated/stage', `${meta.id}.tsx`), pages.entry);
   await write(inRoot('public/stage', meta.id, 'react.html'), pages.react);
@@ -102,6 +107,14 @@ const entriesInIndex = pieces.map(({ meta }) => ({
 await write(
   inRoot('.generated/index.ts'),
   `import type { Entry } from '../src/library/search.ts';\n\nexport const index: Entry[] = ${JSON.stringify(entriesInIndex, null, 2)};\n`,
+);
+
+const stood = standing.map((id) => pieces.find(({ meta }) => meta.id === id)!);
+await write(
+  inRoot('.generated/standing/sources.ts'),
+  `${stood.map(({ folder }, index) => `import { meta as meta${index} } from '../../${folder}/meta.ts';`).join('\n')}\n\nexport const sources = {\n${stood
+    .map(({ meta, react, html }, index) => `  '${meta.id}': { meta: meta${index}, react: ${JSON.stringify(react)}, html: ${JSON.stringify(html)} },`)
+    .join('\n')}\n};\n`,
 );
 
 await copyFile(inRoot('src/stage/stage.css'), inRoot('public/stage/stage.css'));

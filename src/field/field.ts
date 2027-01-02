@@ -435,6 +435,7 @@ export function createField(canvas: HTMLCanvasElement) {
   }
 
   function resize() {
+    if (root.clientWidth === width && window.innerHeight === height) return;
     if (root.clientWidth === width && Math.abs(window.innerHeight - height) < 90 && coarse.matches) return;
     fit();
     forgetLines(cleared);

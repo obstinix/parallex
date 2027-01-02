@@ -1,15 +1,17 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { PolaritySwitch } from '@library/buttons-and-switches/polarity-switch/react.tsx';
-import { SnapCarousel } from '@library/carousel-and-ticker/snap-carousel/react.tsx';
-import { Dial } from '@library/forms-and-numbers/dial/react.tsx';
-import { Volume } from '@library/forms-and-numbers/volume/react.tsx';
-import { SortableList } from '@library/layout-and-lists/sortable-list/react.tsx';
+import { Dial } from '../../.generated/standing/dial.tsx';
+import { PolaritySwitch } from '../../.generated/standing/polarity-switch.tsx';
+import { SnapCarousel } from '../../.generated/standing/snap-carousel.tsx';
+import { SortableList } from '../../.generated/standing/sortable-list.tsx';
+import { Volume } from '../../.generated/standing/volume.tsx';
 import type { Pole } from '@/field/field.ts';
 import type { Drawing } from '@/field/shapes.ts';
 import styles from './pieces.module.css';
 import { ToolCard, tools } from './tools.tsx';
+
+export type Given = Record<string, number>;
 
 export type Piece = {
   id: string;
@@ -18,10 +20,13 @@ export type Piece = {
   radius: number;
   drawing: Drawing;
   poles: (root: Element) => Pole[];
-  show: () => ReactNode;
+  taken: (root: Element) => Given;
+  show: (given: Given) => ReactNode;
 };
 
 const all = (root: Element, selector: string) => [...root.querySelectorAll(selector)];
+
+const sized = (root: Element, selector: string) => root.querySelector<HTMLElement>(selector)!;
 
 const temperName = (degrees: number) => {
   if (degrees < 225) return 'Still bright';
@@ -50,7 +55,8 @@ export const pieces: Piece[] = [
         { element: track, x: 1 - at, strength: -190 },
       ];
     },
-    show: () => <PolaritySwitch label="Reverse the field" size="clamp(118px, min(13.6vw, 23svh), 212px)" reach={0} />,
+    taken: (root) => ({ size: sized(root, '.polarity-track').offsetHeight, reach: 0 }),
+    show: (given) => <PolaritySwitch label="Reverse the field" size="clamp(118px, min(13.6vw, 23svh), 212px)" reach={0} {...given} />,
   },
   {
     id: 'dial',
@@ -69,9 +75,10 @@ export const pieces: Piece[] = [
         { element: dial, x: 1 - x, y: 1 - y, strength: -230 },
       ];
     },
-    show: () => (
-      <Dial label="Tempering oven" min={200} max={330} defaultValue={236} format={(value) => `${value} °C`} size="clamp(216px, min(24vw, 40svh), 380px)">
-        {(value) => (
+    taken: (root) => ({ max: 330, size: sized(root, '.dial').offsetWidth }),
+    show: (given) => (
+      <Dial label="Tempering oven" min={200} max={330} defaultValue={236} format={(value: number) => `${value} °C`} size="clamp(216px, min(24vw, 40svh), 380px)" {...given}>
+        {(value: number) => (
           <span className={styles.reading}>
             <strong>{value}°</strong>
             <span>{temperName(value)}</span>
@@ -96,13 +103,19 @@ export const pieces: Piece[] = [
         return inside ? [{ element: frame, x: at, strength: (index % 2 ? -170 : 170) * inside }] : [];
       });
     },
-    show: () => (
+    taken: (root) => ({
+      width: sized(root, '.snap').offsetWidth,
+      height: sized(root, '.snap').offsetHeight,
+      item: sized(root, '.snap-item').offsetWidth,
+    }),
+    show: (given) => (
       <SnapCarousel
         label="Tools by temper"
         defaultIndex={2}
         width="clamp(318px, 41vw, 640px)"
         height="clamp(212px, min(23vw, 40svh), 380px)"
         item="clamp(170px, 18.5vw, 288px)"
+        {...given}
       >
         {tools.map((tool) => (
           <ToolCard key={tool.name} {...tool} />
@@ -125,11 +138,13 @@ export const pieces: Piece[] = [
           { element, x: 0.97, strength: -92 * sign * held },
         ];
       }),
-    show: () => (
+    taken: (root) => ({ width: sized(root, '.sortable-box').offsetWidth }),
+    show: (given) => (
       <SortableList
         label="Hardening a chisel, in order"
         items={['Quench in oil', 'Forge the edge', 'Temper to straw', 'Heat to cherry red', 'Polish it bright']}
         width="clamp(300px, 29vw, 440px)"
+        {...given}
       />
     ),
   },
@@ -148,8 +163,16 @@ export const pieces: Piece[] = [
         { element: pill, y: 0.98, strength: -strength },
       ];
     },
-    show: () => (
-      <Volume label="Volume" defaultValue={62} width="clamp(112px, 11vw, 168px)" height="clamp(240px, min(29vw, 42svh), 430px)" />
+    taken: (root) => ({ width: sized(root, '.volume').offsetWidth, height: sized(root, '.volume').offsetHeight }),
+    show: (given) => (
+      <Volume
+        key={given.defaultValue}
+        label="Volume"
+        defaultValue={62}
+        width="clamp(112px, 11vw, 168px)"
+        height="clamp(240px, min(29vw, 42svh), 430px)"
+        {...given}
+      />
     ),
   },
 ];

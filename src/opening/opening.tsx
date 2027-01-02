@@ -10,7 +10,12 @@ import { ButtonLink } from '@/ui/button.tsx';
 import { CopyButton } from '@/ui/copy-button.tsx';
 import { Icon } from '@/ui/icons.tsx';
 import styles from './opening.module.css';
-import { pieces } from './pieces.tsx';
+import type { Excerpt } from './listing.ts';
+import { type Given, pieces } from './pieces.tsx';
+import { Source } from './source.tsx';
+import { put } from './live.ts';
+import { setInView } from './in-view.ts';
+import { Outline } from './outline.tsx';
 
 const CLOSE = 520;
 const DRAWN = 980;
@@ -19,8 +24,9 @@ const PAUSE = 9000;
 const AFTER_USE = 5200;
 
 type Show = { at: number; previous: number | null };
+type Changes = Record<string, Record<number, string>>;
 
-export function Opening() {
+export function Opening({ excerpts }: { excerpts: Excerpt[] }) {
   const field = useField();
   const [show, setShow] = useState<Show>({ at: 0, previous: null });
   const [running, setRunning] = useState(true);
@@ -31,7 +37,42 @@ export function Opening() {
   const used = useRef(0);
   const magnet = useRef<Magnet>(null);
   const piece = pieces[show.at]!;
-  useSheet();
+  const excerpt = excerpts.find(({ id }) => id === piece.id)!;
+  const whole = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(true);
+  const [docked, setDocked] = useState(false);
+  const [changes, setChanges] = useState<Changes>({});
+  const [lit, setLit] = useState<string | null>(null);
+  useSheet(near);
+
+  const givenTo = (id: string): Given => {
+    const { props } = excerpts.find((each) => each.id === id)!;
+    return Object.fromEntries(Object.entries(changes[id] ?? {}).flatMap(([index, text]) => (props[Number(index)] ? [[props[Number(index)], Number(text)]] : [])));
+  };
+
+  const write = (changed: Record<number, string>) => {
+    setChanges((now) => ({ ...now, [piece.id]: changed }));
+    put(piece.id, Object.fromEntries(excerpt.values.map(([index, text]) => [index, changed[index] ?? text])));
+  };
+
+  useEffect(() => {
+    const values = Object.entries(changes[piece.id] ?? {}).flatMap(([index, text]) => {
+      const dial = excerpt.dials.find((each) => each.index.react === Number(index));
+      return dial ? [[dial.prop, text]] : [];
+    });
+    setInView({ id: piece.id, values: Object.fromEntries(values) });
+  }, [piece, excerpt, changes]);
+
+  useEffect(() => {
+    const look = () => {
+      const end = whole.current!.getBoundingClientRect().bottom;
+      setNear(end > window.innerHeight * 0.35);
+      setDocked(window.scrollY > 24 && end > 0);
+    };
+    look();
+    window.addEventListener('scroll', look, { passive: true });
+    return () => window.removeEventListener('scroll', look);
+  }, []);
 
   const change = useCallback(
     (to: number) => {
@@ -116,7 +157,8 @@ export function Opening() {
     if (!running || show.previous !== null || !field || field.calm || !field.working) return;
     const arrived = performance.now();
     const timer = setInterval(() => {
-      const busy = stand.current?.matches(':hover, :focus-within') || document.hidden;
+      const away = window.scrollY > window.innerHeight * 0.3;
+      const busy = away || stand.current?.matches(':hover, :focus-within') || document.hidden;
       if (busy) used.current = performance.now();
       const now = performance.now();
       if (now - arrived > PAUSE && now - used.current > AFTER_USE) change((show.at + 1) % pieces.length);
@@ -136,8 +178,9 @@ export function Opening() {
   const shown = show.previous === null ? [show.at] : [show.previous, show.at];
 
   return (
-    <section className={styles.opening} aria-label="Opening">
-      <div ref={stand} className={styles.stand} onPointerDown={touched} onKeyDown={touched}>
+    <div ref={whole} className={styles.opening}>
+      <div className={styles.rail}>
+      <div ref={stand} className={styles.stand} data-docked={docked || undefined} onPointerDown={touched} onKeyDown={touched}>
         {shown.map((at) => {
           const each = pieces[at]!;
           const isIncoming = at === show.at;
@@ -153,10 +196,12 @@ export function Opening() {
               inert={show.previous !== null}
               style={{ '--open': isIncoming && show.previous !== null ? 0 : 1, '--round': `${each.radius}px` } as CSSProperties}
             >
-              {each.show()}
+              {each.show(givenTo(each.id))}
             </div>
           );
         })}
+        <Outline root={incoming} selector={show.previous === null ? excerpt.parts.find(({ name }) => name === lit)?.selector : undefined} />
+      </div>
       </div>
 
       <div className={styles.say}>
@@ -194,6 +239,17 @@ export function Opening() {
           <CopyButton text={installCommand(piece.id)} label="Copy the install command" />
         </div>
       </div>
-    </section>
+
+      <Source
+        key={piece.id}
+        excerpt={excerpt}
+        name={piece.name.toLowerCase()}
+        changed={changes[piece.id] ?? {}}
+        measure={() => (incoming.current ? piece.taken(incoming.current) : {})}
+        lit={lit}
+        onPart={setLit}
+        onChange={write}
+      />
+    </div>
   );
 }

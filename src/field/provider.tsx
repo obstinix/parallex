@@ -30,12 +30,13 @@ export function FieldProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useSheet() {
+export function useSheet(on = true) {
   const field = useField();
   useEffect(() => {
+    if (!on) return;
     field?.setSheet(true);
     return () => field?.setSheet(false);
-  }, [field]);
+  }, [field, on]);
 }
 
 export function useMagnet(root: RefObject<Element | null>, read: (root: Element) => Pole[], level = 1) {

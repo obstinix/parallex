@@ -41,3 +41,13 @@ export function styleText(source: string, values: readonly Value[], language: La
   parts.push(source.slice(cursor, range[1]));
   return parts;
 }
+
+export function standingModule(source: string, values: readonly Value[], id: string) {
+  const texts = values.map((value) => (value.kind === 'number' ? Number(value.text) : value.text));
+  const facts = [id, texts, styleText(source, values, 'tsx')].map((fact) => JSON.stringify(fact)).join(', ');
+  const body = instrument(source, values).replace(/^live\((\d+)\);$/gm, (_, index) => {
+    const { name } = values[Number(index)]!;
+    return `let ${name} = __v[${index}]!;\n__turns.push(() => {\n  ${name} = __v[${index}]!;\n});`;
+  });
+  return body.replace("'use client';\n", `'use client';\n\nimport { hold } from '../../src/opening/live.ts';\n\nconst { values: __v, turns: __turns } = hold(${facts});\n`);
+}
