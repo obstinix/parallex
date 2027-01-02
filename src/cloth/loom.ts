@@ -168,7 +168,7 @@ export function createLoom(canvas: HTMLCanvasElement) {
       if (gap < 1.5) continue;
       for (let n = 0; n < 2; n++) {
         const snap = 14 + wild(edge * 3.1 + n) ** 2 * 62;
-        if (wild(edge * 7.7 + n * 3) < 0.5 || gap > snap) continue;
+        if (wild(edge * 7.7 + n * 3) < 0.74 || gap > snap) continue;
         const s = (n + wild(edge + n)) / 2;
         const mix = (at: number, to: number, k: number) => P[at + k]! + (P[to + k]! - P[at + k]!) * s;
         const [x, y, z] = [mix(a0, b0, 0), mix(a0, b0, 1), mix(a0, b0, 2)];
@@ -246,6 +246,21 @@ export function createLoom(canvas: HTMLCanvasElement) {
       put(ax + 5, ay + 9, lift - 4, bx + 5, by + 9, lift - 4, 5, 2, dark, 0.35, -2, -2);
       put(ax, ay, lift, bx, by, lift, 3.6, 0.9, [0.93, 0.95, 0.97], 1, -1, -1);
     });
+  }
+
+  function dangle(weave: Weave, time: number) {
+    const rip = weave.rips[0];
+    if (!rip || weave.sewing || weave.drop !== 'none') return;
+    const v = rip.path[Math.round(rip.path.length * 0.3)]! * 3;
+    let [x, y, z] = [weave.P[v]!, weave.P[v + 1]! + 2, weave.P[v + 2]! + 5];
+    const wind = Math.sin(time * 0.0013) * 0.16 + Math.sin(time * 0.0031 + 1) * 0.07;
+    for (let n = 0; n < 15; n++) {
+      const turn = Math.PI / 2 + Math.sin(n * 0.62 + 0.6) * (0.75 - n * 0.02) + wind * (0.3 + n * 0.12);
+      const [u, w] = [x + Math.cos(turn) * 6.4, y + Math.sin(turn) * 6.4];
+      put(x + 3, y + 5, z - 3, u + 3, w + 5, z - 3, 2.4, 2.4, [0, 0, 0], 0.16, -2, -2);
+      put(x, y, z, u, w, z, 2.1 - n * 0.03, 2.1 - n * 0.03, dye.weft, 1, n * 6.4, (n + 1) * 6.4);
+      [x, y] = [u, w];
+    }
   }
 
   function scraps(weave: Weave) {
@@ -349,6 +364,7 @@ export function createLoom(canvas: HTMLCanvasElement) {
     if (!clear) {
       fringe(weave);
       seams(weave, time);
+      dangle(weave, time);
     }
     if (rims && !clear) {
       size(yarn);

@@ -122,7 +122,7 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
   function firstNick() {
     const [x, y] = isTall() ? [0.63, 0.165] : [0.78, 0.235];
     const long = isTall() ? width * 0.25 : width * 0.105;
-    weave.slit(x * width, y * height, long);
+    weave.slit(x * width, y * height, long, long * 0.5);
     nick = weave.torn;
   }
 

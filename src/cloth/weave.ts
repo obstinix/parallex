@@ -47,6 +47,7 @@ export function createWeave(width: number, height: number, cell: number, read: (
   const org = new Int32Array(most).fill(-1);
   const home = new Float32Array(places * 2);
   const touched = new Uint8Array(places);
+  const limp = new Uint8Array(places);
   const tacks: number[] = [];
   let count = places;
   let spare: number[] = [];
@@ -424,7 +425,7 @@ export function createWeave(width: number, height: number, cell: number, read: (
       Q[at + 1] = y;
       Q[at + 2] = z;
       const away = Math.abs(x - hx) + Math.abs(y - hy);
-      const pull = falling ? 0.62 : 0.035 + 0.2 * Math.min(1, Math.max(0, (away - 9) / 42));
+      const pull = falling ? 0.62 : limp[o] ? 0.46 : 0.035 + 0.2 * Math.min(1, Math.max(0, (away - 9) / 42));
       const i = (o % nx) * 3;
       const j = ((o / nx) | 0) * 3;
       const breath = waveX[i]! * waveY[j]! + waveX[i + 1]! * waveY[j + 1]! - waveX[i + 2]! * waveY[j + 2]!;
@@ -670,11 +671,11 @@ export function createWeave(width: number, height: number, cell: number, read: (
 
   function strainTacks() {
     const { strength } = read();
-    if (clock - lastPop < 7) return;
+    if (clock - lastPop < 11) return;
     for (const v of tacks) {
       if (!isPinned(v)) continue;
       const strain = Math.max(strainAcross(v, true), strainAcross(v, false)) - 1;
-      if (strain < 0.21 * strength) continue;
+      if (strain < 0.3 * strength) continue;
       popTack(v);
       lastPop = clock;
       return;
@@ -777,6 +778,7 @@ export function createWeave(width: number, height: number, cell: number, read: (
       start += path.length - 1;
     }
     lean.fill(0);
+    limp.fill(0);
     for (let v = 0; v < count; v++) {
       const o = org[v]!;
       if (o < 0 || !touched[o]) continue;
@@ -1009,13 +1011,14 @@ export function createWeave(width: number, height: number, cell: number, read: (
     hands = hands.filter((each) => each !== hand);
   };
 
-  function slit(x: number, y: number, length: number, flat = true) {
+  function slit(x: number, y: number, length: number, drop = 0) {
     const i = Math.round((x + BLEED) / stepX);
     const j = Math.round((y + BLEED) / stepY);
-    const steps = Math.max(2, Math.round(length / (flat ? stepX : stepY)));
-    const path: number[] = [];
-    for (let n = 0; n <= steps; n++) path.push(flat ? j * nx + i + n : (j + n) * nx + i);
+    const steps = Math.max(2, Math.round(length / stepX));
+    const path = Array.from({ length: steps + 1 }, (_, n) => j * nx + i + n);
+    for (let n = 1; n <= Math.round(drop / stepY); n++) path.push((j + n) * nx + i + steps);
     lay(path);
+    for (const v of flapOf(path)) limp[v] = 1;
   }
 
   function lay(path: number[]) {
@@ -1030,6 +1033,16 @@ export function createWeave(width: number, height: number, cell: number, read: (
       return { at, dx: Math.sign(i - (before % nx)), dy: Math.sign(j - Math.floor(before / nx)) };
     };
     rips.push({ path: [...path], heads: [headAt(path[0]!, path[1]!), headAt(path.at(-1)!, path.at(-2)!)] });
+  }
+
+  function flapOf(path: number[]) {
+    const across_ = path.map((v) => v % nx);
+    const low = Math.max(...path.map((v) => Math.floor(v / nx)));
+    const [left, right, top] = [Math.min(...across_), Math.max(...across_), Math.min(...path.map((v) => Math.floor(v / nx)))];
+    const found: number[] = [];
+    if (low === top) return found;
+    for (let j = top; j <= low; j++) for (let i = left; i <= right; i++) if ((j - top) / (low - top) <= (i - left) / (right - left)) found.push(j * nx + i);
+    return found;
   }
 
   function trace(points: [number, number][]) {
