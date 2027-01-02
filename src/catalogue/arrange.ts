@@ -85,6 +85,12 @@ export const arrangement: Record<string, Arrangement> = {
   'travelling-tabs': { wide: [6, 7, 'high'], medium: [7, 6, 'high'], phone: 'mid', moment: 0.1 },
   'split-panes': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'mid', boxed: true, moment: 0.28 },
   'tree-that-unfolds': { wide: [1, 7, 'high'], medium: [1, 12, 'high'], phone: 'high', moment: 0.95 },
+  'hold-to-confirm': { wide: [1, 5, 'full'], medium: [1, 6, 'high'], phone: 'high', moment: 0.58 },
+  'status-button': { wide: [6, 7, 'full'], medium: [7, 6, 'high'], phone: 'high', moment: 0.97 },
+  'segmented-control': { wide: [1, 7, 'high'], medium: [1, 12, 'high'], phone: 'mid', moment: 0.25 },
+  'split-action': { wide: [8, 5, 'high'], medium: [1, 6, 'mid'], phone: 'mid', moment: 0.3 },
+  'like-with-matter': { wide: [1, 5, 'high'], medium: [7, 6, 'mid'], phone: 'mid', moment: 0.42 },
+  'copy-with-proof': { wide: [6, 7, 'high'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.4 },
 };
 
 export const groupOrder = [

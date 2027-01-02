@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copy with proof</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.carbon {
+  position: relative;
+  width: 100%;
+}
+.carbon-sheet {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 20px 20px 20px 28px;
+  background: var(--card, #eef0f2);
+}
+.carbon-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.carbon button {
+  flex: none;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.carbon button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+.carbon-slip {
+  position: absolute;
+  right: 7%;
+  bottom: 0;
+  left: 3%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: end;
+  justify-content: space-between;
+  gap: 2px 16px;
+  box-sizing: border-box;
+  min-height: 92px;
+  padding: 14px 25px 15px;
+  background: #cfdcf2;
+  color: #1b459a;
+  visibility: hidden;
+  overflow-wrap: anywhere;
+}
+.carbon-slip small {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.carbon-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.wifi {
+  width: min(560px, 90vw);
+}
+.wifi h2 {
+  margin: 0 0 22px;
+  font-size: clamp(42px, 9vw, 76px);
+  font-weight: 640;
+  font-stretch: 80%;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+}
+.wifi .carbon {
+  margin-bottom: 92px;
+  font-size: clamp(21px, 4.6vw, 31px);
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+</style>
+</head>
+<body>
+
+<div class="wifi">
+  <h2>The password<br>is on the wall</h2>
+  <div class="carbon" data-state="rest">
+    <div class="carbon-sheet"><div class="carbon-text">ask-piet-not-me-42</div><button type="button">Copy</button></div>
+    <div class="carbon-slip" aria-hidden="true"><span>ask-piet-not-me-42</span><small>In your clipboard</small></div>
+    <span class="carbon-said" role="status"></span>
+  </div>
+</div>
+
+<script type="module">
+const stay = 4;
+const slip = 92;
+const stiffness = 120;
+const damping = 15;
+
+function createCarbon(root, read, told) {
+  const sheet = root.querySelector('.carbon-sheet');
+  const words = root.querySelector('.carbon-text');
+  const paper = root.querySelector('.carbon-slip');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let out = 0;
+  let speed = 0;
+  let goal = 0;
+  let press = 0;
+  let waiting;
+  let gone = false;
+  let frame = 0;
+  let last = 0;
+
+  function show() {
+    const { slip } = read();
+    paper.style.transform = `translateY(${(out * slip).toFixed(1)}px) rotate(${(out * 1.6 + speed * 0.3).toFixed(2)}deg)`;
+    paper.style.visibility = out > 0.01 ? 'visible' : 'hidden';
+    sheet.style.transform = press ? `translateY(${(press * 5).toFixed(2)}px)` : '';
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    press *= Math.exp(-9 * seconds);
+    if (press < 0.01) press = 0;
+    speed += ((goal - out) * stiffness - speed * damping) * seconds;
+    out += speed * seconds;
+    if (out < 0) [out, speed] = [0, 0];
+    const still = calm.matches || (Math.abs(goal - out) < 0.002 && Math.abs(speed) < 0.02 && !press);
+    if (still) [out, speed, press] = [goal, 0, 0];
+    show();
+    frame = still ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function select() {
+    const range = document.createRange();
+    range.selectNodeContents(words);
+    getSelection()?.removeAllRanges();
+    getSelection()?.addRange(range);
+  }
+
+  async function write(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const before = document.activeElement;
+      const box = Object.assign(document.createElement('textarea'), { value: text });
+      box.style.cssText = 'position: fixed; opacity: 0';
+      document.body.append(box);
+      box.select();
+      const done = document.execCommand('copy');
+      box.remove();
+      before?.focus({ preventScroll: true });
+      return done;
+    }
+  }
+
+  return {
+    async copy(text) {
+      clearTimeout(waiting);
+      const done = await write(text);
+      if (gone) return;
+      if (!done) {
+        select();
+        goal = 0;
+        told({ kind: 'failed' });
+        return wake();
+      }
+      told({ kind: 'done', proof: text });
+      press = 1;
+      if (out > 0.5) out *= 0.82;
+      goal = 1;
+      wake();
+      waiting = setTimeout(() => {
+        goal = 0;
+        told({ kind: 'rest' });
+        wake();
+      }, read().stay * 1000);
+    },
+    stop() {
+      gone = true;
+      cancelAnimationFrame(frame);
+      clearTimeout(waiting);
+    },
+  };
+}
+
+const root = document.querySelector('.carbon');
+const text = root.querySelector('.carbon-text').textContent;
+const carbon = createCarbon(root, () => ({ stay, slip, stiffness, damping }), ({ kind, proof }) => {
+  root.dataset.state = kind;
+  if (proof) root.querySelector('.carbon-slip span').textContent = proof;
+  root.querySelector('.carbon-said').textContent = { rest: '', done: `Copied: ${proof}`, failed: 'Not copied. The text is selected, press Control and C' }[kind];
+});
+root.querySelector('button').addEventListener('click', () => carbon.copy(text));
+</script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hold to confirm</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.hold {
+  position: relative;
+  min-height: 58px;
+  padding: 0 34px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 99px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.hold:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+.hold-fill {
+  position: absolute;
+  inset: 0;
+  background: #a32b25;
+  transform: scaleX(var(--held, 0));
+  transform-origin: 0 50%;
+}
+.hold-words {
+  position: relative;
+}
+.hold[data-down] .hold-words {
+  color: #fff;
+}
+.shredder {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: min(420px, 92vw);
+  text-align: center;
+}
+.shredder > svg {
+  display: block;
+  width: min(330px, 78vw, 42vh);
+  overflow: visible;
+}
+.shredder-paper {
+  transform: translateY(calc(var(--fed, 0) * 236px));
+}
+.shredder .hold {
+  margin-top: 22px;
+}
+.shredder output {
+  min-height: 1.3em;
+  margin-top: 16px;
+  font-size: 18px;
+}
+</style>
+</head>
+<body>
+
+<div class="shredder">
+  <svg viewBox="0 0 320 500" role="img">
+    <defs><clipPath id="above-the-slot"><path d="M0-60h320v312H0Z"/></clipPath></defs>
+    <g class="shredder-strips" fill="var(--card, #eef0f2)" stroke="var(--slate, #4c545e)" stroke-width="1"></g>
+    <g clip-path="url(#above-the-slot)">
+      <g class="shredder-paper">
+        <path d="M60 4h200v248H60Z" fill="var(--card, #eef0f2)" stroke="var(--slate, #4c545e)" stroke-width="1.5"/>
+        <text x="80" y="52" font-size="25" font-weight="680" fill="currentColor"></text>
+        <path d="M80 82h160M80 104h146M80 126h158M80 148h120M80 184h152M80 206h90" stroke="var(--slate, #4c545e)" stroke-width="6" stroke-linecap="round" opacity=".45"/>
+      </g>
+    </g>
+    <path d="M14 244h292q10 0 10 10v52q0 10-10 10H14q-10 0-10-10v-52q0-10 10-10Z" fill="var(--foreground, #14171c)"/>
+    <path d="M44 254h232" stroke="var(--slate, #4c545e)" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="288" cy="288" r="6" fill="#d8453c"/>
+  </svg>
+  <button type="button" class="hold"><span class="hold-fill" aria-hidden="true"></span><span class="hold-words"></span></button>
+  <output></output>
+</div>
+
+<script type="module">
+const time = 1.6;
+const back = 2.4;
+const tremble = 2.5;
+
+function createHold(root, read, calls) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let share = 0;
+  let down = false;
+  let spent = false;
+  let asked = false;
+  let forget;
+  let frame = 0;
+  let last = 0;
+
+  function show() {
+    const { tremble } = read();
+    root.style.setProperty('--held', share.toFixed(4));
+    root.toggleAttribute('data-down', down);
+    const shake = down && !calm.matches ? Math.sin(share * 190) * tremble * share * share : 0;
+    root.style.transform = shake ? `translateX(${shake.toFixed(2)}px)` : '';
+    calls.hold(share);
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { time, back } = read();
+    share = Math.min(1, Math.max(0, share + (down && !spent ? seconds / time : (-seconds / time) * back)));
+    if (share === 1 && !spent) {
+      spent = true;
+      down = false;
+      calls.confirm();
+    }
+    if (share === 0) spent = false;
+    show();
+    frame = share > 0 || down ? requestAnimationFrame(tick) : 0;
+  }
+
+  function press() {
+    if (spent) return;
+    down = true;
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function release() {
+    down = false;
+  }
+
+  function ask(next) {
+    asked = next;
+    calls.ask(next);
+    clearTimeout(forget);
+    if (next) forget = setTimeout(() => ask(false), 4000);
+  }
+
+  root.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    root.setPointerCapture(event.pointerId);
+    press();
+  }, { signal: quit.signal });
+  root.addEventListener('pointerup', release, { signal: quit.signal });
+  root.addEventListener('pointercancel', release, { signal: quit.signal });
+  root.addEventListener('contextmenu', (event) => event.preventDefault(), { signal: quit.signal });
+  root.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    press();
+  }, { signal: quit.signal });
+  root.addEventListener('keyup', release, { signal: quit.signal });
+  root.addEventListener('blur', release, { signal: quit.signal });
+  root.addEventListener('click', (event) => {
+    if (event.detail || share > 0) return;
+    if (!asked) return ask(true);
+    ask(false);
+    calls.confirm();
+  }, { signal: quit.signal });
+
+  return {
+    stop() {
+      cancelAnimationFrame(frame);
+      clearTimeout(forget);
+      quit.abort();
+    },
+  };
+}
+
+const strips = Array.from({ length: 15 }, (_, index) => index);
+const papers = [
+  ['The only copy', 'It was the photocopy.'],
+  ['The other copy', 'That was the real one.'],
+  ['The recipe', 'Ines knows it by heart.'],
+];
+function shred(share, done) {
+  const fed = done ? 1 : share;
+  return strips
+    .map((index) => {
+      const sway = Math.sin(index * 2.4 + fed * 9) * 5 * fed;
+      const late = Math.max(0, fed - Math.abs(Math.sin(index * 1.7)) * 0.05);
+      const long = late * 236;
+      const x = 62 + index * 13;
+      return `<path d="M${x} 262q${sway.toFixed(1)} ${(long / 2).toFixed(1)} ${(sway * 0.4).toFixed(1)} ${long.toFixed(1)}h10.4q${(sway * 0.6).toFixed(1)} -${(long / 2).toFixed(1)} ${(-sway * 0.4).toFixed(1)} -${long.toFixed(1)}Z"/>`;
+    })
+    .join('');
+}
+
+const scene = document.querySelector('.shredder > svg');
+const words = document.querySelector('.hold-words');
+let gone = 0;
+let done = false;
+
+function draw(share) {
+  scene.style.setProperty('--fed', share);
+  scene.querySelector('.shredder-strips').innerHTML = shred(share, done);
+}
+
+function label(asked) {
+  words.textContent = asked ? 'Press again to confirm' : done ? 'Hold for another' : 'Hold to shred';
+  scene.querySelector('text').textContent = papers[gone % 3][0];
+  scene.ariaLabel = `A paper that says: ${papers[gone % 3][0]}`;
+  document.querySelector('.shredder output').textContent = done ? papers[gone % 3][1] : '';
+}
+
+label(false);
+createHold(document.querySelector('.hold'), () => ({ time, back, tremble }), {
+  hold: (share) => done || draw(share),
+  ask: label,
+  confirm() {
+    if (done) gone++;
+    done = !done;
+    draw(done ? 1 : 0);
+    label(false);
+  },
+});
+</script>
+</body>
+</html>

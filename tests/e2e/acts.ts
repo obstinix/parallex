@@ -46,6 +46,114 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  'hold-to-confirm': {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('button'));
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await pause(page, 700);
+      await page.mouse.up();
+      await pause(page, 420);
+      await page.mouse.down();
+      await pause(page, 1800);
+      await page.mouse.up();
+      await pause(page, 500);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.down('Enter');
+      await expect(page.getByText('It was the photocopy.')).toBeVisible();
+      await page.keyboard.up('Enter');
+      await expect(page.getByRole('button')).toHaveText('Hold for another');
+      await page.keyboard.press('Enter');
+      await expect(page.getByText('It was the photocopy.')).toBeVisible();
+    },
+  },
+  'status-button': {
+    async use(page) {
+      await page.getByRole('button').click();
+      await pause(page, 3000);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status')).toHaveText('Floor 4');
+      await expect(page.getByRole('status')).toHaveText('It is full');
+      await expect(page.getByRole('button')).toBeFocused();
+      await expect(page.getByRole('status')).toHaveText('');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status')).toHaveText('Stuck. Take the stairs');
+    },
+  },
+  'segmented-control': {
+    async use(page) {
+      const { box, y } = await middle(page.getByRole('radiogroup'));
+      const one = box.width / 4;
+      await drag(page, { x: box.x + one * 1.5, y }, { x: box.x + one * 3.7, y }, 30);
+      await pause(page, 600);
+      await page.getByRole('radio', { name: 'No milk' }).check();
+      await pause(page, 700);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('radio', { name: 'A drop' })).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('radio', { name: 'Milk', exact: true })).toBeChecked();
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByText('This is not tea.')).toBeVisible();
+    },
+  },
+  'split-action': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Share it' }).click();
+      await pause(page, 1000);
+      await page.getByRole('button', { name: 'Also mine' }).click();
+      await pause(page, 700);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Yours' })).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('button', { name: 'Mine', exact: true })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('button', { name: 'Share it' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('End');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status')).toHaveText('It is later. Eaten.');
+    },
+  },
+  'like-with-matter': {
+    async use(page) {
+      await page.getByRole('button').click();
+      await pause(page, 1500);
+      await page.getByRole('button').click();
+      await pause(page, 900);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Space');
+      await expect(page.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.like-count')).toHaveText('42');
+      await page.keyboard.press('Space');
+      await expect(page.locator('.like-count')).toHaveText('41');
+    },
+  },
+  'copy-with-proof': {
+    async use(page) {
+      await page.getByRole('button').click();
+      await pause(page, 1300);
+      await page.getByRole('button').click();
+      await pause(page, 700);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status')).toHaveText('Copied: ask-piet-not-me-42');
+      await expect(page.getByRole('button')).toBeFocused();
+    },
+  },
   'filtered-grid': {
     async use(page) {
       await page.getByText('Edible once').click();
