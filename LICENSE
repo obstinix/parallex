@@ -1,21 +1,108 @@
-MIT License
+Tuggernaut License, version 1.0
 
-Copyright (c) 2026 Piyush Pandey
+Copyright (c) 2026-2027 Piyush Pandey (https://github.com/obstinix)
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+In short: take the components and use them anywhere, for free. Do not copy the
+website. If it inspired your own design, say so with a visible link.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The short version is a summary. The terms below are the license.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+
+1. THE COMPONENTS
+
+"Components" means the source code in the "components" folder of this
+repository, and the same code as the website hands it out through its copy
+buttons, install commands, registry, downloads and prompts.
+
+The Components are licensed under the MIT License:
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of the Components and associated documentation files (the
+    "Software"), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to permit
+    persons to whom the Software is furnished to do so, subject to the
+    following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+
+When you use Components in a finished website or app, you do not have to show
+any credit to your visitors.
+
+
+2. THE WEBSITE
+
+"Website" means everything in this repository that is not a Component, and the
+site built from it. This includes its visual design, page layouts, the
+composition of its home page, its navigation, illustrations, texts, images,
+recordings, and source code.
+
+All rights in the Website are reserved, except for the following.
+
+2.1 You may read and study the source code, run it on your own computer, and
+    fork it on GitHub in order to propose changes to this project.
+
+2.2 You may not copy, recreate or publish the Website or a substantial part of
+    it, under any name, without written permission from the copyright holder.
+    Rebuilding its pages out of the Components counts as recreating the
+    Website. Changing colors, fonts or texts does not make a copy a new work.
+
+2.3 You may make your own design that is inspired by the Website but does not
+    copy it. If you do, place this credit, with a working link, where visitors
+    can see it, and in the README if your source code is public:
+
+        Inspired by Tuggernaut (https://tuggernaut.vercel.app) by Piyush Pandey
+
+    Credit does not replace the permission required by 2.2.
+
+2.4 To ask for permission, open an issue at
+    https://github.com/obstinix/tuggernaut/issues and say what you want to use
+    and where. No answer means no permission.
+
+
+3. THE NAME AND THE LOGO
+
+This license gives no right to use the name "Tuggernaut" or its logo, except to
+refer to this project truthfully or to give the credit described in 2.3.
+
+
+4. OTHER PEOPLE'S WORK
+
+Fonts, packages and other third-party material keep their own licenses. Mona
+Sans and Sometype Mono are licensed under the SIL Open Font License 1.1.
+
+
+5. EARLIER VERSIONS
+
+Versions of this repository that were published under the MIT License, when the
+project was named Parallex, remain available under that license. This license
+applies to every version that contains it.
+
+
+6. CONTRIBUTIONS
+
+By submitting a change to this repository, you agree that it may be
+distributed under this license.
+
+
+7. NO WARRANTY
+
+The Website is provided "as is", without warranty of any kind, and the
+copyright holder is not liable for any damage that arises from its use, to the
+extent that the law allows.
+
+
+8. ENDING
+
+If you break section 2 or 3, the rights that section gives you end. They return
+if you fix the breach within 30 days of learning about it. Rights to the
+Components under section 1 are not affected.
