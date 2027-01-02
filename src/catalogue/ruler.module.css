@@ -1,5 +1,5 @@
 .ruler {
-  --tick-row: clamp(8px, calc((100svh - 400px) / var(--count)), 22px);
+  --tick-row: clamp(var(--tick-least), calc((100svh - var(--ruler-above)) / var(--count)), var(--tick-most));
 
   position: sticky;
   top: calc(var(--bar) + var(--s5));
