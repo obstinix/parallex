@@ -1,7 +1,7 @@
 export const site = {
   name: 'Tuggernaut',
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://parallex-v3.vercel.app',
-  repository: 'https://github.com/obstinix/parallex',
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://tuggernaut.vercel.app',
+  repository: 'https://github.com/obstinix/tuggernaut',
   author: 'Piyush Pandey',
   authorUrl: 'https://github.com/obstinix',
 } as const;
