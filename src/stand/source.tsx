@@ -24,6 +24,8 @@ export function Source({ excerpt, name, changed, measure, lit, onPart, onChange 
   const listing = useMemo(() => listingOf(excerpt), [excerpt]);
   const [measured, setMeasured] = useState<Record<number, string>>({});
 
+  const any = Object.keys(changed).length > 0;
+
   useEffect(() => {
     const read = () => {
       const found = measure();
@@ -33,11 +35,10 @@ export function Source({ excerpt, name, changed, measure, lit, onPart, onChange 
     read();
     window.addEventListener('resize', read);
     return () => window.removeEventListener('resize', read);
-  }, [excerpt]);
+  }, [excerpt, any]);
 
   const write = (value: Value, text: string) => onChange({ ...changed, [value.index]: text });
   const dials = excerpt.dials.map((dial) => ({ ...dial, max: Math.max(dial.max, Math.round(Number(measured[dial.index.react] ?? 0) * ROOM)) }));
-  const any = Object.keys(changed).length > 0;
 
   return (
     <section className={styles.source} data-section="As code">
