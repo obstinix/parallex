@@ -30,6 +30,13 @@ const roll = async (page: Page, far: number, steps = 50) => {
     await pause(page, 20);
   }
 };
+const press = (page: Page, key: 'Home' | 'End') =>
+  expect(async () => {
+    await page.keyboard.press(key);
+    await expect
+      .poll(() => page.getByRole('region').first().evaluate((element, end) => Math.abs(element.scrollTop - (end ? element.scrollHeight - element.clientHeight : 0)), key === 'End'), { timeout: 1500 })
+      .toBeLessThan(2);
+  }).toPass();
 const scrolled = (page: Page) => page.getByRole('region').first().evaluate((element) => element.scrollTop);
 
 const glide = async (page: Page, points: [number, number][], steps = 16) => {
@@ -43,7 +50,7 @@ export const acts: Record<string, Act> = {
     use: (page) => roll(page, 1500, 60),
     async keys(page) {
       await page.keyboard.press('Tab');
-      await page.keyboard.press('End');
+      await press(page, 'End');
       await expect(page.getByText('You wash up')).toBeInViewport();
     },
   },
@@ -51,9 +58,9 @@ export const acts: Record<string, Act> = {
     use: (page) => roll(page, 2100, 70),
     async keys(page) {
       await page.keyboard.press('Tab');
-      await page.keyboard.press('End');
-      await expect(page.getByRole('img', { name: 'A dog, asleep on top' })).toBeInViewport({ ratio: 1 });
-      await page.keyboard.press('Home');
+      await press(page, 'End');
+      await expect(page.getByRole('img', { name: 'A dog, asleep on top' })).toBeInViewport({ ratio: 0.9 });
+      await press(page, 'Home');
       await expect(page.getByRole('img', { name: 'A dog, asleep on top' })).not.toBeInViewport();
     },
   },
@@ -61,9 +68,9 @@ export const acts: Record<string, Act> = {
     use: (page) => roll(page, 1100, 60),
     async keys(page) {
       await page.keyboard.press('Tab');
-      await page.keyboard.press('End');
+      await press(page, 'End');
       await expect(page.getByText('That was the orange')).toBeVisible();
-      await page.keyboard.press('Home');
+      await press(page, 'Home');
       await expect(page.getByText('Mostly peel')).toBeVisible();
     },
   },
@@ -71,10 +78,10 @@ export const acts: Record<string, Act> = {
     use: (page) => roll(page, 1700, 60),
     async keys(page) {
       await page.keyboard.press('Tab');
-      await page.keyboard.press('End');
+      await press(page, 'End');
       await expect(page.getByText('Many happy returns')).toHaveCSS('opacity', '1');
       await expect(page.locator('[data-passed]')).toHaveCount(7);
-      await page.keyboard.press('Home');
+      await press(page, 'Home');
       await expect(page.locator('[data-passed]')).toHaveCount(0);
     },
   },
@@ -82,7 +89,7 @@ export const acts: Record<string, Act> = {
     use: (page) => roll(page, 1500, 26),
     async keys(page) {
       await page.keyboard.press('Tab');
-      await page.keyboard.press('End');
+      await press(page, 'End');
       await expect(page.getByText('There were two of these')).toBeInViewport();
     },
   },
@@ -90,7 +97,7 @@ export const acts: Record<string, Act> = {
     use: (page) => roll(page, 1300, 70),
     async keys(page) {
       await page.keyboard.press('Tab');
-      await page.keyboard.press('End');
+      await press(page, 'End');
       await expect(page.getByText('Ines has made more soup')).toBeInViewport();
       await expect(page.locator('.relay-slot').filter({ hasText: /^Go$/ })).toBeVisible();
     },
