@@ -212,13 +212,13 @@ uniform float lamp;
 out vec4 colour;
 
 float room(vec3 d) {
-  float light = mix(0.15, 0.46, smoothstep(-0.95, 0.9, d.y));
+  float light = mix(0.27, 0.46, smoothstep(-0.95, 0.9, d.y));
   float way = atan(d.x, d.z);
   light += 0.13 * sin(way * 2.0 + 0.9) + 0.05 * sin(way * 5.0);
   light += 1.15 * smoothstep(0.34, 0.24, abs(way + 0.95)) * smoothstep(-0.8, -0.5, d.y);
   light += 0.75 * smoothstep(0.16, 0.1, abs(way - 1.25)) * smoothstep(-0.7, -0.45, d.y);
   light += 0.9 * smoothstep(0.8, 0.96, d.y);
-  light -= 0.3 * smoothstep(0.16, 0.0, abs(d.y + 0.12));
+  light -= 0.24 * smoothstep(0.16, 0.0, abs(d.y + 0.12));
   return max(0.015, light);
 }
 

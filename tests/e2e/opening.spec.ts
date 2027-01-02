@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { listen, overflow } from './helpers.ts';
+import { listen, overflow, turnTo } from './helpers.ts';
 
 const canvas = 'canvas[aria-hidden="true"]';
 
@@ -13,10 +13,7 @@ test('the opening is quiet, fits every width and passes axe by day and night', a
     await expect.poll(() => overflow(page), { message: `${width} wide` }).toBeLessThanOrEqual(0);
   }
   for (const ground of ['day', 'night']) {
-    await page.evaluate((to) => {
-      document.documentElement.dataset.ground = to;
-    }, ground);
-    await page.waitForTimeout(350);
+    await turnTo(page, ground);
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map((each) => `${ground}: ${each.id} ${each.nodes[0]?.target}`)).toEqual([]);
   }

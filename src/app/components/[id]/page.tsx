@@ -7,6 +7,7 @@ import type { Form, Listing, Piece } from '@/bench/types.ts';
 import { readSource } from '@/code/read.ts';
 import { briefOf, litLines, renderCode } from '@/code/render.ts';
 import { type Language, valueAfter } from '@/code/values.ts';
+import { arrangementOf } from '@/catalogue/arrange.ts';
 import { StruckTitle } from '@/field/struck-title.tsx';
 import { usage } from '@/publish/plain.ts';
 import { installCommand, site } from '@/site.ts';
@@ -42,8 +43,13 @@ export default async function ComponentPage({ params }: Given) {
   if (!found) notFound();
   const { meta, folder, size } = found;
   const at = index.findIndex((entry) => entry.id === meta.id);
-  const beside = (step: number) => index[(at + step + index.length) % index.length]!;
-  const kin = meta.related.flatMap((id) => index.find((entry) => entry.id === id) ?? []);
+  const beside = (step: number) => {
+    const { id, name } = index[(at + step + index.length) % index.length]!;
+    return { id, name };
+  };
+  const kin = library
+    .filter((each) => meta.related.includes(each.meta.id))
+    .map(({ meta: { id, name, sentence } }) => ({ id, name, sentence, boxed: arrangementOf(id).boxed === true }));
 
   const list = async (form: Form): Promise<Listing> => {
     const [file, language] = files[form];

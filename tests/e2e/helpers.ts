@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -36,3 +36,17 @@ export const framesAsked = (page: Page) =>
     window.requestAnimationFrame = ask;
     return asked;
   });
+
+const patience = process.env.CI ? 6 : 1;
+
+export const rests = (page: Page) =>
+  expect.poll(() => framesAsked(page), { timeout: 12_000 * patience, intervals: [400] }).toBe(0);
+
+export async function turnTo(page: Page, ground: string) {
+  await page.evaluate((to) => {
+    if (window.stage) window.stage.ground(to as 'day' | 'night');
+    else document.documentElement.dataset.ground = to;
+  }, ground);
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  await page.waitForFunction(() => document.getAnimations().every((each) => each.playState !== 'running' || each.effect?.getComputedTiming().iterations === Infinity));
+}

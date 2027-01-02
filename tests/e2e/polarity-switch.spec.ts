@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { forms, settled } from './helpers.ts';
+import { forms, rests, settled } from './helpers.ts';
 
 const travel = (page: Page) =>
   page.evaluate(() => Number(document.querySelector<HTMLElement>('.polarity')!.style.getPropertyValue('--travel')));
@@ -91,20 +91,7 @@ for (const form of forms) {
 
     test('stops asking for frames once it is at rest', async ({ page }) => {
       await page.getByRole('switch').click();
-      await page.waitForTimeout(6500);
-      const frames = await page.evaluate(async () => {
-        const before = window.stage.clock.now();
-        let asked = 0;
-        const ask = window.requestAnimationFrame;
-        window.requestAnimationFrame = (run) => {
-          asked++;
-          return ask(run);
-        };
-        await new Promise((resolve) => window.stage.clock.real.setTimeout(resolve, 400));
-        return { asked, passed: window.stage.clock.now() - before };
-      });
-      expect(frames.passed).toBeGreaterThan(300);
-      expect(frames.asked).toBe(0);
+      await rests(page);
     });
   });
 

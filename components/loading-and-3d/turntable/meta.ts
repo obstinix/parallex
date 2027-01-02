@@ -29,7 +29,7 @@ function cup(make: Maker) {
     { name: 'tilt', type: 'number', standard: '17', does: 'How far down you look on it, in degrees.' },
     { name: 'friction', type: 'number', standard: '2.1', does: 'How quickly the spin dies. Smaller spins longer.' },
     { name: 'grip', type: 'number', standard: '0.42', does: 'Degrees it turns for each pixel you drag.' },
-    { name: 'size', type: 'number', standard: '1.9', does: 'How much room is shown around the middle. Smaller comes closer.' },
+    { name: 'size', type: 'number', standard: '2.1', does: 'How much room is shown around the middle. Smaller comes closer.' },
     { name: 'ticks', type: 'number', standard: '72', does: 'Marks round the table.' },
   ],
   options: [

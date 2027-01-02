@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { listen, overflow, root } from './helpers.ts';
+import { listen, overflow, root, turnTo } from './helpers.ts';
 
 const folder = join(root, 'components/buttons-and-switches/polarity-switch');
 const source = {
@@ -32,10 +32,7 @@ test('the page is quiet, fits every width and passes axe by day and night', asyn
     await expect.poll(() => overflow(page), { message: `${width} wide` }).toBeLessThanOrEqual(0);
   }
   for (const ground of ['day', 'night']) {
-    await page.evaluate((to) => {
-      document.documentElement.dataset.ground = to;
-    }, ground);
-    await page.waitForTimeout(350);
+    await turnTo(page, ground);
     const { violations } = await new AxeBuilder({ page }).exclude('iframe').analyze();
     expect(violations.map((each) => `${ground}: ${each.id} ${each.nodes[0]?.target}`)).toEqual([]);
   }
@@ -101,7 +98,7 @@ test('playback pauses, steps, slows down and repeats the last interaction', asyn
   await expect(page.getByRole('button', { name: 'Replay the last interaction' })).toBeDisabled();
   await page.getByRole('radio', { name: '0.1' }).check();
   await control.click();
-  await page.waitForTimeout(500);
+  await expect.poll(travel, { intervals: [30] }).toBeGreaterThan(0.01);
   await page.getByRole('button', { name: 'Pause' }).click();
   const held = await travel();
   expect(held).toBeGreaterThan(0);

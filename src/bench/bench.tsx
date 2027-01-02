@@ -7,12 +7,12 @@ import { Icon } from '@/ui/icons.tsx';
 import styles from './bench.module.css';
 import { CodeView } from './code-view.tsx';
 import { Dials } from './dials.tsx';
-import { Timing } from './timing.tsx';
 import { Transport, type Width } from './transport.tsx';
 import type { Changed, Dial, Form, Piece } from './types.ts';
 import { useStage } from './use-stage.ts';
 
 const Install = lazy(() => import('./install.tsx').then((module) => ({ default: module.Install })));
+const Timing = lazy(() => import('./timing.tsx').then((module) => ({ default: module.Timing })));
 const Prompts = lazy(() => import('./prompts.tsx').then((module) => ({ default: module.Prompts })));
 
 type Tab = Form | 'install' | 'prompt';
@@ -214,7 +214,7 @@ export function Bench({ piece, usage }: { piece: Piece; usage: string }) {
           onRate={setRate}
           onWidth={(next) => setWidth(pixels[next] && pixels[next]! < room() ? pixels[next] : null)}
         />
-        {tracing ? <Timing marks={marks} /> : null}
+        <Suspense>{tracing ? <Timing marks={marks} /> : null}</Suspense>
         <Dials dials={dials} valueOf={valueOf} onChange={turn} />
       </div>
 

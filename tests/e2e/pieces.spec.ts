@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { acts } from './acts.ts';
-import { forms, framesAsked, ids, listen, overflow, root, settled } from './helpers.ts';
+import { forms, ids, listen, overflow, rests, root, settled, turnTo } from './helpers.ts';
 
 const drawnByBlending = ['.volume-value'];
 const alwaysMoving = new Set(['draggable-ticker']);
@@ -33,8 +33,7 @@ for (const id of ids) {
       await page.goto(address);
       await settled(page);
       for (const ground of ['day', 'night']) {
-        await page.evaluate((to) => window.stage.ground(to), ground);
-        await page.waitForTimeout(300);
+        await turnTo(page, ground);
         const { violations } = await drawnByBlending.reduce((axe, each) => axe.exclude(each), new AxeBuilder({ page })).disableRules(['page-has-heading-one', 'landmark-one-main', 'region']).analyze();
         expect(violations.map((each) => `${ground}: ${each.id}`)).toEqual([]);
       }
@@ -55,7 +54,7 @@ for (const id of ids) {
       await settled(page);
       await acts[id]!.use(page);
       await page.mouse.move(1, 1);
-      await expect.poll(() => framesAsked(page), { timeout: 12_000, intervals: [400] }).toBe(0);
+      await rests(page);
       expect(faults).toEqual([]);
     });
 

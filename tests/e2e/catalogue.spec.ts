@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { ids, listen, overflow } from './helpers.ts';
+import { ids, listen, overflow, turnTo } from './helpers.ts';
 
 const plates = (page: Page) => page.locator('[data-plate]');
 const running = (page: Page) => page.locator('[data-plate] iframe').count();
@@ -15,10 +15,7 @@ test('the index is quiet, shows every piece, fits every width and passes axe by 
     await expect.poll(() => overflow(page), { message: `${width} wide` }).toBeLessThanOrEqual(0);
   }
   for (const ground of ['day', 'night']) {
-    await page.evaluate((to) => {
-      document.documentElement.dataset.ground = to;
-    }, ground);
-    await page.waitForTimeout(350);
+    await turnTo(page, ground);
     const { violations } = await new AxeBuilder({ page }).exclude('iframe').analyze();
     expect(violations.map((each) => `${ground}: ${each.id} ${each.nodes[0]?.target}`)).toEqual([]);
   }
