@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running stitch</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.seam {
+  --cloth: #c48d58;
+  --thread: #b3262e;
+  position: relative;
+  width: 100%;
+  height: var(--height);
+}
+.seam canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bear {
+  position: relative;
+  width: min(520px, 92vw);
+}
+.bear svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.bear-belly {
+  position: absolute;
+  left: 21.5%;
+  top: 58%;
+  width: 57%;
+  mask: linear-gradient(transparent, #000 30% 72%, transparent), linear-gradient(to right, transparent, #000 9% 91%, transparent);
+  mask-composite: intersect;
+}
+.bear-inside {
+  position: absolute;
+  inset: 15% 2%;
+}
+.bear-inside svg {
+  width: 100%;
+  height: 100%;
+}
+.bear-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 18px;
+  min-height: 52px;
+  margin-top: 10px;
+  font-size: 18px;
+}
+.bear-foot button {
+  min-height: 46px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bear-foot button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+</style>
+</head>
+<body>
+
+<div>
+  <div class="bear">
+    <svg viewBox="0 0 520 470" role="img" aria-label="Bruno, a felt bear, lying on his back with his arms out">
+      <filter id="felt" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".34 .2" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .2  0 0 0 0 .09  0 0 0 0 .02  1.5 0 0 0 -.62" result="dark"/><feTurbulence type="fractalNoise" baseFrequency=".22 .36" numOctaves="3" seed="9"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 .93  0 0 0 0 .8  1.5 0 0 0 -.62" result="pale"/><feMerge result="hair"><feMergeNode in="dark"/><feMergeNode in="pale"/></feMerge><feComposite in="hair" in2="SourceAlpha" operator="in" result="cut"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="cut"/></feMerge></filter>
+      <g filter="url(#felt)">
+      <g fill="#a9713f"><circle cx="152" cy="66" r="46"/><circle cx="368" cy="66" r="46"/><ellipse cx="62" cy="292" rx="58" ry="40" transform="rotate(-24 62 292)"/><ellipse cx="458" cy="292" rx="58" ry="40" transform="rotate(24 458 292)"/><ellipse cx="146" cy="440" rx="60" ry="34"/><ellipse cx="374" cy="440" rx="60" ry="34"/></g>
+      <g fill="#c48d58"><circle cx="152" cy="68" r="27"/><circle cx="368" cy="68" r="27"/><path d="M104 330c0-94 62-136 156-136s156 42 156 136c0 84-46 126-156 126S104 414 104 330Z"/><ellipse cx="260" cy="134" rx="132" ry="112"/></g>
+      <ellipse cx="260" cy="168" rx="58" ry="44" fill="#e3c39a"/>
+      </g>
+      <path fill="#14171c" d="M238 146q22-14 44 0q2 18-22 26-24-8-22-26Z"/>
+      <path d="M260 172v14q-16 18-34 6M260 186q16 18 34 6" fill="none" stroke="#14171c" stroke-width="5" stroke-linecap="round"/>
+      <g class="bear-eyes" fill="#14171c"><circle cx="206" cy="118" r="11"/><path d="m300 106 24 24m0-24-24 24" stroke="#14171c" stroke-width="6" stroke-linecap="round"/></g>
+      <circle cx="202" cy="114" r="3.6" fill="#eef0f2"/>
+    </svg>
+    <div class="bear-belly">
+      <div class="bear-inside"><svg viewBox="0 0 300 110" preserveAspectRatio="none" aria-hidden="true"><path fill="#eef0f2" d="M4 58c0-30 26-26 34-38 12-16 36-10 46-6 14-16 42-14 52-2 14-12 40-12 52 2 14-8 40-6 48 10 16-4 54 4 58 30 2 26-30 30-44 42-14 12-38 8-48 4-14 12-42 12-54 2-16 10-42 8-52-4-16 6-40 2-48-8C26 88 4 84 4 58Z"/><g fill="none" stroke="#c9d0d6" stroke-width="3" stroke-linecap="round"><path d="M46 44q12-12 26 0M112 36q14-10 24 4M214 40q14-10 24 2M70 78q12 8 24-2M232 76q12 6 20-4"/></g><g fill="none" stroke="#c9973a" stroke-width="8"><circle cx="150" cy="58" r="13"/><path d="M163 58h48M198 58v14M209 58v12"/></g></svg></div>
+      <div class="seam" role="progressbar" aria-label="Mending Bruno" aria-valuemin="0" aria-valuemax="100" aria-valuenow="16"><canvas aria-hidden="true"></canvas></div>
+    </div>
+  </div>
+  <div class="bear-foot"><span role="status">Bruno has swallowed the key.</span><button type="button">Mend him</button></div>
+</div>
+
+<script type="module">
+const height = 170;
+const stitches = 13;
+const gap = 74;
+const slack = 15;
+const stiffness = 62;
+const damping = 12;
+
+function createSeam(root, read, start) {
+  const canvas = root.querySelector('canvas');
+  const brush = canvas.getContext('2d');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let [width, height] = [0, 0];
+  let goal = start;
+  let front = start;
+  let speed = 0;
+  let shiver = 0;
+  let time = 0;
+  let frame = 0;
+  let last = 0;
+  let cloth = '';
+  let thread = '';
+  let felt = null;
+
+  const chance = (seed) => {
+    const wild = Math.sin(seed * 91.7 + 13.1) * 43758.5453;
+    return wild - Math.floor(wild);
+  };
+  const smooth = (t) => {
+    const s = Math.min(1, Math.max(0, t));
+    return s * s * (3 - 2 * s);
+  };
+
+  function card(colour) {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 180;
+    const pen = tile.getContext('2d');
+    pen.fillStyle = colour;
+    pen.fillRect(0, 0, 180, 180);
+    for (let n = 0; n < 2600; n++) {
+      const [x, y, turn] = [chance(n) * 180, chance(n + 0.3) * 180, chance(n + 0.6) * 7];
+      const long = 4 + chance(n + 0.8) * 11;
+      pen.strokeStyle = chance(n + 0.1) < 0.5 ? 'rgb(255 244 224 / 0.13)' : 'rgb(52 24 6 / 0.11)';
+      pen.lineWidth = 0.9;
+      pen.beginPath();
+      pen.moveTo(x, y);
+      pen.quadraticCurveTo(x + Math.cos(turn) * long, y + Math.sin(turn) * long, x + Math.cos(turn + 1.3) * long * 1.4, y + Math.sin(turn + 1.3) * long * 1.4);
+      pen.stroke();
+    }
+    return brush.createPattern(tile, 'repeat');
+  }
+
+  function open(x) {
+    const { gap } = read();
+    const s = x / width;
+    const lens = Math.sin(Math.PI * Math.min(1, Math.max(0, s))) ** 0.62;
+    const ahead = front >= 1 ? 0 : smooth((s - front * 1.02 + 0.03) / 0.24);
+    const tremble = Math.sin(s * 19 - time * 21) * shiver * ahead * 5;
+    return Math.max(0, gap * lens * ahead + tremble) / 2;
+  }
+
+  const sway = (x) => Math.sin((x / width) * 5.2 + 0.6) * height * 0.028;
+  const edge = (x, side) => [x, height / 2 + sway(x) + side * open(x)];
+
+  function flap(side) {
+    brush.beginPath();
+    brush.moveTo(-20, side < 0 ? -20 : height + 20);
+    for (let x = -20; x <= width + 20; x += 6) brush.lineTo(...edge(x, side));
+    brush.lineTo(width + 20, side < 0 ? -20 : height + 20);
+    brush.closePath();
+  }
+
+  function fuzz(side) {
+    brush.strokeStyle = cloth;
+    brush.lineWidth = 1.1;
+    brush.beginPath();
+    for (let n = 0; n < width * 0.9; n++) {
+      const [x, y] = edge(chance(n + side) * width, side);
+      const long = 2 + chance(n * 1.7) ** 3 * 9;
+      const lean = (chance(n * 2.3) - 0.5) * 9;
+      brush.moveTo(x, y + side);
+      brush.quadraticCurveTo(x + lean * 0.3, y - side * long * 0.7, x + lean, y - side * long);
+    }
+    brush.stroke();
+  }
+
+  function hole(index, side) {
+    const pace = (width - 56) / read().stitches;
+    const x = 22 + (index + (side < 0 ? 0 : 0.5)) * pace;
+    const [, y] = edge(x, side);
+    return [x, y + side * 11];
+  }
+
+  function cord(a, b, loose, dark) {
+    const [mx, my] = [(a[0] + b[0]) / 2 + loose, (a[1] + b[1]) / 2 + loose * 0.5];
+    for (const [shift, thick, colour] of [[2.2, 5, 'rgb(30 10 0 / 0.3)'], [0, 4.4, thread], [-0.9, 1.3, 'rgb(255 255 255 / 0.34)']]) {
+      if (dark && shift) continue;
+      brush.strokeStyle = colour;
+      brush.lineWidth = thick;
+      brush.beginPath();
+      brush.moveTo(a[0], a[1] + shift);
+      brush.quadraticCurveTo(mx, my + shift, b[0], b[1] + shift);
+      brush.stroke();
+    }
+  }
+
+  function along(u) {
+    const index = Math.floor(u);
+    const part = u - index;
+    const [a, b] = part < 0.5 ? [hole(index, -1), hole(index, 1)] : [hole(index, 1), hole(index + 1, -1)];
+    const s = smooth((part % 0.5) * 2);
+    return [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s];
+  }
+
+  function needle(u) {
+    const moving = Math.min(1, Math.abs(speed) * 5);
+    const at = along(u);
+    const next = along(u + 0.06);
+    const way = Math.atan2(next[1] - at[1], next[0] - at[0]);
+    const turn = way * moving + (-0.62 + Math.sin(time * 1.4) * 0.03) * (1 - moving);
+    const [x, y] = [at[0] + 26 * (1 - moving) + 12, at[1] - 12 * (1 - moving)];
+    brush.strokeStyle = thread;
+    brush.lineWidth = 4;
+    brush.beginPath();
+    brush.moveTo(...at);
+    brush.quadraticCurveTo(at[0] + 6, at[1] + 26 * (1 - moving), x, y);
+    brush.stroke();
+    brush.save();
+    brush.translate(x, y);
+    brush.rotate(turn);
+    brush.shadowColor = 'rgb(30 10 0 / 0.36)';
+    brush.shadowBlur = 5;
+    brush.shadowOffsetY = 4;
+    brush.fillStyle = '#dfe4e8';
+    brush.beginPath();
+    brush.moveTo(-5, -2.8);
+    brush.quadraticCurveTo(30, -3.6, 74, 0);
+    brush.quadraticCurveTo(30, 3.6, -5, 2.8);
+    brush.quadraticCurveTo(-9, 0, -5, -2.8);
+    brush.fill();
+    brush.shadowColor = 'transparent';
+    brush.fillStyle = '#4c545e';
+    brush.beginPath();
+    brush.ellipse(3, 0, 5.5, 1.1, 0, 0, 7);
+    brush.fill();
+    brush.restore();
+  }
+
+  function knot() {
+    const [x, y] = hole(read().stitches - 1, 1);
+    const grow = smooth((front - 0.97) / 0.03);
+    if (!grow) return;
+    brush.strokeStyle = thread;
+    brush.lineWidth = 4.4;
+    for (const [dx, dy] of [[19, -15], [22, 11]]) {
+      brush.beginPath();
+      brush.moveTo(x, y);
+      brush.bezierCurveTo(x + dx * 0.9 * grow, y + dy * 1.8 * grow, x + dx * 1.7 * grow, y + dy * 0.2 * grow, x + dx * 1.2 * grow, y + dy * grow);
+      brush.stroke();
+    }
+    brush.fillStyle = thread;
+    brush.beginPath();
+    brush.arc(x, y, 5.5 * grow, 0, 7);
+    brush.fill();
+  }
+
+  function draw() {
+    if (!width) return;
+    const { stitches, slack } = read();
+    const done = Math.min(stitches - 0.5, front * (stitches - 0.5));
+    brush.clearRect(0, 0, width, height);
+    brush.lineCap = 'round';
+    brush.lineJoin = 'round';
+    const loose = (index) => Math.max(0, 1 - (done - index) / 2.6) * slack * (front < 1 ? 1 : 0);
+
+    for (let index = 0; index < done - 0.5; index++) cord(hole(index, 1), hole(index + 1, -1), loose(index), true);
+    for (const side of [-1, 1]) {
+      brush.save();
+      brush.shadowColor = 'rgb(40 16 4 / 0.42)';
+      brush.shadowBlur = 11;
+      brush.shadowOffsetY = 4;
+      brush.fillStyle = felt ?? cloth;
+      flap(side);
+      brush.fill();
+      brush.restore();
+      fuzz(side);
+    }
+    brush.lineWidth = 1.5;
+    for (let index = 0; index < stitches; index++) {
+      for (const side of [-1, 1]) {
+        const [x, y] = hole(index, side);
+        const tight = smooth(done - index) * (1 - loose(index) / (slack || 1));
+        brush.strokeStyle = `rgb(60 28 8 / ${(0.26 * tight).toFixed(3)})`;
+        brush.beginPath();
+        brush.moveTo(x - 3, y + side * 3);
+        brush.quadraticCurveTo(x - 1, y + side * 12, x - 7, y + side * 22);
+        brush.moveTo(x + 4, y + side * 3);
+        brush.quadraticCurveTo(x + 3, y + side * 11, x + 8, y + side * 19);
+        brush.stroke();
+        brush.fillStyle = 'rgb(48 20 4 / 0.55)';
+        brush.beginPath();
+        brush.arc(x, y, 2.4, 0, 7);
+        brush.fill();
+      }
+    }
+    for (let index = 0; index < done; index++) {
+      const end = done - index >= 0.5 ? hole(index, 1) : along(done);
+      cord(hole(index, -1), end, loose(index), false);
+    }
+    if (front < 0.985) needle(done);
+    else knot();
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    time += seconds;
+    const { stiffness, damping } = read();
+    speed += ((goal - front) * stiffness - speed * damping * 1.3) * seconds;
+    front += speed * seconds;
+    shiver += (Math.min(1, Math.abs(speed) * 2.6) - shiver) * Math.min(1, seconds * 6);
+    const still = calm.matches || (Math.abs(goal - front) < 0.0006 && Math.abs(speed) < 0.002 && shiver < 0.01);
+    if (still) [front, speed, shiver] = [goal, 0, 0];
+    draw();
+    frame = still ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function dye() {
+    const style = getComputedStyle(root);
+    cloth = style.getPropertyValue('--cloth').trim();
+    thread = style.getPropertyValue('--thread').trim();
+    felt = card(cloth);
+  }
+
+  const resized = new ResizeObserver(() => {
+    const ratio = Math.min(2, devicePixelRatio || 1);
+    [width, height] = [canvas.clientWidth, canvas.clientHeight];
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    brush.setTransform(ratio, 0, 0, ratio, 0, 0);
+    dye();
+    draw();
+  });
+  resized.observe(root);
+  calm.addEventListener('change', wake, { signal: quit.signal });
+
+  return {
+    wake,
+    set(next) {
+      goal = Math.min(1, Math.max(0, next));
+      wake();
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const words = ['Bruno has swallowed the key.', 'Hold still, Bruno.', 'Good as new. The key is still in there.'];
+const bar = document.querySelector('.seam');
+const button = document.querySelector('.bear-foot button');
+const said = document.querySelector('.bear-foot span');
+let value = 0.16;
+let goal = value;
+let timer;
+bar.style.setProperty('--height', `${height}px`);
+const seam = createSeam(bar, () => ({ stitches, gap, slack, stiffness, damping }), value);
+
+function show() {
+  seam.set(value);
+  bar.ariaValueNow = Math.round(value * 100);
+  said.textContent = words[value >= 1 ? 2 : value !== goal ? 1 : 0];
+  button.textContent = value >= 1 ? 'Open him again' : 'Mend him';
+  button.ariaDisabled = String(value !== goal);
+}
+
+function work() {
+  show();
+  if (value === goal) return;
+  const pace = [0.05, 0.11, 0.03, 0.14, 0.07][Math.round(value * 100) % 5];
+  timer = setTimeout(() => {
+    value = goal > value ? Math.min(goal, value + pace) : Math.max(goal, value - pace * 2);
+    work();
+  }, 210);
+}
+
+button.addEventListener('click', () => {
+  if (value !== goal) return;
+  goal = value >= 1 ? 0.16 : 1;
+  clearTimeout(timer);
+  work();
+});
+</script>
+</body>
+</html>

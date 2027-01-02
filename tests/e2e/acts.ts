@@ -46,6 +46,46 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  'running-stitch': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Mend him' }).click();
+      await expect(page.getByText('Good as new.')).toBeVisible({ timeout: 15000 });
+      await pause(page, 1300);
+      await page.getByRole('button', { name: 'Open him again' }).click();
+      await pause(page, 1700);
+    },
+    async keys(page) {
+      const bar = page.getByRole('progressbar', { name: 'Mending Bruno' });
+      await expect(bar).toHaveAttribute('aria-valuenow', '16');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(bar).toHaveAttribute('aria-valuenow', '100', { timeout: 15000 });
+      await page.keyboard.press('Enter');
+      await expect(bar).toHaveAttribute('aria-valuenow', '16', { timeout: 15000 });
+    },
+  },
+  zip: {
+    async use(page) {
+      const { x, y, box } = await middle(page.getByRole('slider'));
+      const top = { x, y: y - box.height * 0.15 };
+      await drag(page, top, { x: x + 6, y: top.y + 190 }, 24);
+      await pause(page, 500);
+      const next = await middle(page.getByRole('slider'));
+      await drag(page, next, { x, y: next.y + 260 }, 16);
+      await pause(page, 1300);
+    },
+    async keys(page) {
+      const slider = page.getByRole('slider', { name: 'Door of the tent' });
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowDown');
+      await expect(slider).toHaveAttribute('aria-valuenow', '5');
+      await page.keyboard.press('End');
+      await expect(slider).toHaveAttribute('aria-valuetext', '100 % open');
+      await expect(page.getByRole('status')).toHaveText('It is only Berta.');
+      await page.keyboard.press('Home');
+      await expect(slider).toHaveAttribute('aria-valuenow', '0');
+    },
+  },
   'tearing-cloth': {
     async use(page) {
       const { box } = await middle(page.locator('.cloth'));

@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zip</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.zip {
+  --cloth: #74835a;
+  --tape: #39452f;
+  --metal: #d8b25c;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.zip-behind,
+.zip canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.zip canvas {
+  pointer-events: none;
+}
+.zip-slider {
+  position: absolute;
+  top: var(--at, 0);
+  left: 50%;
+  width: 64px;
+  height: 104px;
+  margin: -32px;
+  cursor: grab;
+  touch-action: none;
+}
+.zip[data-lying] .zip-slider {
+  top: 50%;
+  left: var(--at, 0);
+}
+.zip-slider[data-held] {
+  cursor: grabbing;
+}
+.zip-slider:focus-visible {
+  outline: 2px solid #eef0f2;
+  outline-offset: -3px;
+  border-radius: 14px;
+}
+.zip-slider svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--metal);
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.4));
+}
+.zip[data-lying] .zip-slider svg {
+  rotate: -90deg;
+  transform-origin: 50% 32px;
+}
+.zip-pull {
+  rotate: var(--swing, 0deg);
+}
+.zip-body {
+  stroke: rgb(0 0 0 / 0.28);
+  stroke-width: 1.5;
+}
+.zip-eye {
+  fill: rgb(0 0 0 / 0.5);
+}
+.zip-shine {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.7);
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+.tent {
+  display: grid;
+  gap: 16px;
+  width: min(560px, 92vw);
+}
+.tent-wall {
+  height: min(560px, 74vh);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.tent-night svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tent p {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<div class="tent">
+  <div class="tent-wall">
+    <div class="zip">
+      <div class="zip-behind" inert>
+        <div class="tent-night">
+          <svg viewBox="0 0 560 560" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Night. A cow stands very close, chewing grass, and looks at you.">
+            <path fill="#14233c" d="M0 0h560v560H0Z"/>
+            <g fill="#dfe6ee"><circle cx="60" cy="60" r="2.4"/><circle cx="128" cy="128" r="1.8"/><circle cx="212" cy="44" r="2"/><circle cx="346" cy="70" r="2.4"/><circle cx="500" cy="180" r="2"/><circle cx="40" cy="220" r="2"/><circle cx="420" cy="34" r="1.6"/></g>
+            <circle cx="452" cy="96" r="38" fill="#f1e3b4"/><circle cx="438" cy="86" r="36" fill="#14233c"/>
+            <path fill="#22402f" d="M0 412q140-52 280-22t280-14v184H0Z"/>
+            <g fill="#14171c"><path d="M84 560c-8-116 48-196 196-196s204 80 196 196Z"/></g>
+            <path fill="#eef0f2" d="M196 560c0-90 30-150 84-150s84 60 84 150Z"/>
+            <g fill="#d9cfa8"><path d="M188 176c-30-8-44-34-38-62 14 22 32 28 54 32ZM372 176c30-8 44-34 38-62-14 22-32 28-54 32Z"/></g>
+            <g fill="#14171c"><path d="M182 214c-40-26-88-20-112 8 34 34 84 36 118 20ZM378 214c40-26 88-20 112 8-34 34-84 36-118 20Z"/></g>
+            <path fill="#d98a8a" d="M166 222c-26-10-50-8-68 2 24 16 50 16 70 10ZM394 222c26-10 50-8 68 2-24 16-50 16-70 10Z"/>
+            <path fill="#e3ae3f" d="M440 228h38q6 0 6 6v34q0 6-6 6h-38q-6 0-6-6v-34q0-6 6-6Z"/><text x="459" y="260" font-size="25" font-weight="700" text-anchor="middle" fill="#14171c">27</text>
+            <path fill="#eef0f2" d="M178 196c10-40 54-58 102-58s92 18 102 58c8 40-6 84-18 124-8 30-32 46-84 46s-76-16-84-46c-12-40-26-84-18-124Z"/>
+            <path fill="#14171c" d="M178 196c10-40 48-56 84-58 6 30-4 62-16 84-14 26-34 44-56 44-10-24-16-48-12-70ZM382 196c-6-26-28-44-58-52-8 26 0 54 14 72 10 14 24 24 38 26 6-16 8-32 6-46Z"/>
+            <g class="cow-eyes"><ellipse cx="222" cy="226" rx="22" ry="21" fill="#eef0f2"/><ellipse cx="338" cy="226" rx="22" ry="21" fill="#eef0f2"/><circle cx="225" cy="230" r="13" fill="#14171c"/><circle cx="335" cy="230" r="13" fill="#14171c"/><circle cx="221" cy="225" r="4" fill="#eef0f2"/><circle cx="331" cy="225" r="4" fill="#eef0f2"/><path fill="#14171c" d="M198 222c4-20 44-22 50 0-14-8-36-8-50 0ZM312 222c6-22 46-20 50 0-14-8-36-8-50 0Z"/></g>
+            <path fill="#e7a7a4" d="M190 332c0-34 40-52 90-52s90 18 90 52c0 36-40 54-90 54s-90-18-90-54Z"/>
+            <g fill="#7d3e3c"><ellipse cx="248" cy="318" rx="13" ry="9" transform="rotate(-18 248 318)"/><ellipse cx="312" cy="318" rx="13" ry="9" transform="rotate(18 312 318)"/></g>
+            <path d="M226 352q54 22 108 0" fill="none" stroke="#7d3e3c" stroke-width="5" stroke-linecap="round"/>
+            <g fill="none" stroke="#7fa650" stroke-width="6" stroke-linecap="round"><path d="M300 360q34 8 52 42M312 358q36 0 66 24M292 362q20 20 22 50"/></g>
+          </svg>
+        </div>
+      </div>
+      <canvas aria-hidden="true"></canvas>
+      <div class="zip-slider" role="slider" tabindex="0" aria-label="Door of the tent" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 % open">
+        <svg viewBox="-28 -28 56 96" aria-hidden="true">
+          <g class="zip-pull">
+            <path d="M-4 2h8l3 14h-14Z"/>
+            <rect x="-8" y="14" width="16" height="42" rx="7"/>
+            <rect class="zip-eye" x="-3.5" y="42" width="7" height="8" rx="3.5"/>
+          </g>
+          <path class="zip-body" d="M-15-20q15-7 30 0l-3 30q-12 8-24 0Z"/>
+          <path class="zip-shine" d="M-9-15q9-3 18 0"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <p role="status">Something is breathing outside.</p>
+</div>
+
+<script type="module">
+const lying = false;
+const spread = 46;
+const tooth = 9;
+const flow = 62;
+const stiffness = 150;
+const damping = 13;
+
+function createZip(root, read, start, tell) {
+  const canvas = root.querySelector('canvas');
+  const slider = root.querySelector('.zip-slider');
+  const brush = canvas.getContext('2d');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const ends = 30;
+  const samples = 48;
+  const wide = new Float32Array(samples + 1);
+  const pace = new Float32Array(samples + 1);
+  let [long, across, ratio] = [0, 0, 1];
+  let value = start;
+  let at = start;
+  let grip = null;
+  let swing = 0;
+  let swinging = 0;
+  let frame = 0;
+  let last = 0;
+  let cloth = '';
+  let colours = { cloth: '', tape: '', metal: '' };
+
+  const place = (open) => ends + ((long - ends * 2) * open) / 100;
+  const chance = (seed) => {
+    const wild = Math.sin(seed * 78.23 + 4.7) * 43758.5453;
+    return wild - Math.floor(wild);
+  };
+
+  function weave(colour) {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 120;
+    const pen = tile.getContext('2d');
+    pen.fillStyle = colour;
+    pen.fillRect(0, 0, 120, 120);
+    for (let y = 0; y < 120; y += 3) {
+      for (let x = 0; x < 120; x += 3) {
+        const over = (x / 3 + y / 3) % 2 === 0;
+        pen.fillStyle = over ? `rgb(255 255 240 / ${(0.05 + chance(x * 7 + y) * 0.06).toFixed(3)})` : `rgb(0 10 0 / ${(0.07 + chance(x + y * 9) * 0.07).toFixed(3)})`;
+        pen.fillRect(x, y, over ? 3 : 2.4, over ? 2.4 : 3);
+      }
+    }
+    return brush.createPattern(tile, 'repeat');
+  }
+
+  function wanted(index) {
+    const { spread, flow } = read();
+    const here = (index / samples) * long;
+    const gone = place(at) - here;
+    if (gone <= 0) return 0;
+    const room = across * 0.5 * (spread / 50);
+    return room * (1 - Math.exp(-gone / (flow * 2.4))) * Math.min(1, 0.35 + gone / long + at / 160);
+  }
+
+  const halfAt = (s) => {
+    const u = Math.min(samples - 0.001, Math.max(0, (s / long) * samples));
+    const index = Math.floor(u);
+    return s >= place(at) ? 0 : Math.max(0, wide[index] + (wide[index + 1] - wide[index]) * (u - index));
+  };
+
+  function panel(side) {
+    const middle = across / 2;
+    const tip = place(at);
+    const outer = middle + side * (middle + 20);
+    const edge = new Path2D();
+    edge.moveTo(0, middle + side * halfAt(0));
+    for (let s = 0; s < tip; s += 7) edge.lineTo(s, middle + side * halfAt(s));
+    edge.lineTo(tip, middle);
+    edge.lineTo(long, middle);
+    const shape = new Path2D(edge);
+    shape.lineTo(long, outer);
+    shape.lineTo(0, outer);
+    shape.closePath();
+
+    brush.save();
+    brush.shadowColor = 'rgb(0 8 4 / 0.5)';
+    brush.shadowBlur = 22 * ratio;
+    brush.shadowOffsetY = 5 * ratio;
+    brush.fillStyle = cloth;
+    brush.fill(shape);
+    brush.restore();
+
+    brush.save();
+    brush.clip(shape);
+    brush.lineCap = 'round';
+    for (let fold = 1; fold < 9; fold++) {
+      const share = fold / 9;
+      const strength = Math.min(1, (at / 100) * 2.4 + 0.12);
+      brush.strokeStyle = fold % 2 ? `rgb(0 12 4 / ${(0.2 * strength * (1 - share * 0.6)).toFixed(3)})` : `rgb(255 255 235 / ${(0.13 * strength * (1 - share * 0.5)).toFixed(3)})`;
+      brush.lineWidth = 12 + share * 26;
+      brush.filter = `blur(${5 * ratio}px)`;
+      brush.beginPath();
+      for (let s = -10; s < tip + 90; s += 12) {
+        const half = halfAt(Math.max(0, s));
+        const reach = Math.max(0, 1 - Math.max(0, s - tip) / 90);
+        const y = middle + side * (half + (across / 2 - half) * share * (0.5 + 0.5 * reach) + 14 + Math.sin(s * 0.017 + fold * 1.9) * 5);
+        if (s < 0) brush.moveTo(s, y);
+        else brush.lineTo(s, y);
+      }
+      brush.stroke();
+    }
+    brush.filter = 'none';
+    brush.restore();
+
+    brush.strokeStyle = colours.tape;
+    brush.lineWidth = 21;
+    brush.lineJoin = 'round';
+    brush.save();
+    brush.clip(shape);
+    brush.stroke(edge);
+    brush.lineWidth = 1.6;
+    brush.setLineDash([7, 4]);
+    brush.strokeStyle = 'rgb(255 255 240 / 0.5)';
+    brush.translate(0, side * 15);
+    brush.stroke(edge);
+    brush.setLineDash([]);
+    brush.restore();
+  }
+
+  function teeth() {
+    const { tooth } = read();
+    const middle = across / 2;
+    const tip = place(at);
+    const number = Math.floor((long - 12) / tooth);
+    for (const side of [-1, 1]) {
+      for (let n = 0; n < number; n++) {
+        const s = 8 + (n + (side < 0 ? 0 : 0.5)) * tooth;
+        const half = halfAt(s);
+        const slope = s < tip ? (halfAt(s + 3) - halfAt(Math.max(0, s - 3))) / 6 : 0;
+        const apart = s < tip ? 1 : 0;
+        brush.save();
+        brush.translate(s, middle + side * (half + (apart ? 2 : -1)));
+        brush.rotate(Math.atan(slope) * side);
+        brush.fillStyle = 'rgb(0 0 0 / 0.34)';
+        brush.fillRect(-tooth * 0.24, side * 1.5 - 5.5 + 1.6, tooth * 0.56, 11);
+        brush.fillStyle = colours.metal;
+        brush.beginPath();
+        brush.roundRect(-tooth * 0.28, side * 1.5 - 5.5, tooth * 0.56, 11, 1.6);
+        brush.fill();
+        brush.fillStyle = 'rgb(255 255 255 / 0.42)';
+        brush.fillRect(-tooth * 0.28, side * 1.5 - 5.5, tooth * 0.16, 11);
+        brush.restore();
+      }
+    }
+  }
+
+  function draw() {
+    if (!long) return;
+    const { lying } = read();
+    brush.setTransform(1, 0, 0, 1, 0, 0);
+    brush.clearRect(0, 0, canvas.width, canvas.height);
+    if (lying) brush.setTransform(ratio, 0, 0, ratio, 0, 0);
+    else brush.setTransform(0, ratio, ratio, 0, 0, 0);
+    panel(-1);
+    panel(1);
+    teeth();
+    slider.style.setProperty('--at', `${place(at).toFixed(1)}px`);
+    slider.style.setProperty('--swing', `${swing.toFixed(2)}deg`);
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    const before = at;
+    at = calm.matches ? value : at + (value - at) * (1 - Math.exp(-(grip ? 40 : 13) * seconds));
+    let still = Math.abs(value - at) < 0.02;
+    if (still) at = value;
+    for (let index = 0; index <= samples; index++) {
+      const goal = wanted(index);
+      const give = 0.55 + 0.45 * (index / samples);
+      pace[index] = pace[index] + ((goal - wide[index]) * stiffness * give - pace[index] * damping * 0.8) * seconds;
+      wide[index] = wide[index] + pace[index] * seconds;
+      if (calm.matches) [wide[index], pace[index]] = [goal, 0];
+      else if (Math.abs(goal - wide[index]) > 0.15 || Math.abs(pace[index]) > 1.5) still = false;
+    }
+    const pushed = (at - before) / Math.max(seconds, 0.004);
+    swinging += (-swing * 130 - swinging * 7 - pushed * 9) * seconds;
+    swing = calm.matches ? 0 : Math.max(-74, Math.min(74, swing + swinging * seconds));
+    if (!calm.matches && (Math.abs(swing) > 0.3 || Math.abs(swinging) > 3)) still = false;
+    if (still) [swing, swinging] = [0, 0];
+    draw();
+    frame = still ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function choose(next) {
+    const clean = Math.min(100, Math.max(0, next));
+    if (clean === value) return;
+    value = clean;
+    tell(value);
+    wake();
+  }
+
+  function fit() {
+    const { lying } = read();
+    const [w, h] = [root.clientWidth, root.clientHeight];
+    [long, across, ratio] = [lying ? w : h, lying ? h : w, Math.min(2, devicePixelRatio || 1)];
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(h * ratio);
+    const style = getComputedStyle(root);
+    const of = (name) => style.getPropertyValue(name).trim();
+    colours = { cloth: of('--cloth'), tape: of('--tape'), metal: of('--metal') };
+    cloth = weave(colours.cloth);
+    for (let index = 0; index <= samples; index++) wide[index] = wanted(index);
+    draw();
+  }
+
+  const on = (type, run) =>
+    slider.addEventListener(type, run, { signal: quit.signal });
+  const spot = (event) => (read().lying ? event.clientX : event.clientY);
+  on('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    slider.setPointerCapture(event.pointerId);
+    slider.toggleAttribute('data-held', true);
+    grip = { from: spot(event), value, pointer: event.pointerId };
+  });
+  on('pointermove', (event) => {
+    if (!grip || event.pointerId !== grip.pointer) return;
+    choose(grip.value + ((spot(event) - grip.from) / (long - ends * 2)) * 100);
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    on(type, () => {
+      grip = null;
+      slider.toggleAttribute('data-held', false);
+    });
+  }
+  on('keydown', (event) => {
+    const keys = {
+      ArrowDown: value + 5,
+      ArrowRight: value + 5,
+      ArrowUp: value - 5,
+      ArrowLeft: value - 5,
+      PageDown: value + 20,
+      PageUp: value - 20,
+      Home: 0,
+      End: 100,
+    };
+    const next = keys[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    choose(next);
+  });
+  const resized = new ResizeObserver(fit);
+  resized.observe(root);
+
+  return {
+    wake,
+    set(next) {
+      if (grip || next === value) return;
+      value = Math.min(100, Math.max(0, next));
+      wake();
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const said = (open) => (open < 4 ? 'Something is breathing outside.' : open < 45 ? 'It has ears.' : open < 80 ? 'It is looking at you.' : 'It is only Berta.');
+
+const root = document.querySelector('.zip');
+const slider = root.querySelector('.zip-slider');
+const status = document.querySelector('.tent p');
+root.toggleAttribute('data-lying', lying);
+createZip(root, () => ({ lying, spread, tooth, flow, stiffness, damping }), 0, (open) => {
+  slider.ariaValueNow = Math.round(open);
+  slider.ariaValueText = `${Math.round(open)} % open`;
+  root.querySelector('.zip-behind').inert = open < 6;
+  status.textContent = said(open);
+});
+</script>
+</body>
+</html>
