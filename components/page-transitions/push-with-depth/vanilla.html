@@ -147,7 +147,7 @@ function createWalk(root, read, told) {
     const width = root.clientWidth;
     rooms.forEach(({ page, layers }, index) => {
       const away = index - place;
-      const near = Math.abs(away) < 1.02;
+      const near = Math.abs(away) < 1.02 || index === goal;
       page.style.visibility = near ? 'visible' : 'hidden';
       if (!near) return;
       page.style.transform = away ? `translateX(${(away * (width + wall)).toFixed(1)}px)` : '';
