@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carousel with peeking edges</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.peek {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.peek:active {
+  cursor: grabbing;
+}
+.peek:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -4px;
+}
+.peek-slide {
+  grid-area: 1 / 1;
+  width: calc(var(--wide) * 100%);
+  height: 86%;
+  overflow: hidden;
+  border-radius: 20px;
+}
+.peek-slide > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.coast {
+  width: 100%;
+  height: 100vh;
+}
+.poster {
+  position: relative;
+}
+.poster svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.poster p {
+  position: absolute;
+  top: 7%;
+  left: 6%;
+  margin: 0;
+  font-size: clamp(34px, 7vw, 84px);
+  font-weight: 640;
+  font-stretch: 80%;
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+}
+.poster span {
+  display: block;
+  margin-top: 0.5em;
+  font-size: 0.32em;
+  font-weight: 500;
+  font-stretch: 92%;
+  letter-spacing: -0.01em;
+}
+</style>
+</head>
+<body>
+
+<div class="coast">
+  <div class="peek" role="region" aria-roledescription="carousel" aria-label="Posters of the coast" tabindex="0"></div>
+</div>
+
+<script type="module">
+const start = 1;
+const wide = 0.66;
+const apart = 18;
+const curious = 0.13;
+const stiffness = 150;
+const damping = 21;
+
+function createRow(root, read, start, told) {
+  const slides = [...root.querySelectorAll('.peek-slide')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const last = slides.length - 1;
+  const lean = { to: 0, at: 0, speed: 0 };
+  let place = start;
+  let speed = 0;
+  let goal = start;
+  let held = null;
+  let frame = 0;
+  let before = 0;
+
+  const stride = () => root.clientWidth * read().wide + read().apart;
+
+  function show() {
+    const { curious } = read();
+    const width = root.clientWidth;
+    slides.forEach((slide, index) => {
+      const off = index - place;
+      const near = Math.max(0, 1 - Math.abs(Math.abs(off) - 1));
+      const pull = Math.sign(off) === Math.sign(lean.at) ? Math.abs(lean.at) * near : 0;
+      const shove = Math.abs(off) < 1 ? -lean.at * curious * 0.34 * (1 - Math.abs(off)) : 0;
+      const x = off * stride() - Math.sign(off) * pull * curious * width + shove * width;
+      const small = 1 - Math.min(1, Math.abs(off)) * 0.08 + pull * 0.05;
+      slide.style.transform = `translateX(${x.toFixed(1)}px) rotate(${(Math.sign(off) * -pull * 2.4).toFixed(2)}deg) scale(${small.toFixed(4)})`;
+      slide.style.zIndex = pull > 0.05 ? '2' : '1';
+    });
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - before) / 1000, 0.032));
+    before = now;
+    const { stiffness, damping } = read();
+    if (!held?.moved) {
+      speed += ((goal - place) * stiffness - speed * damping) * seconds;
+      place += speed * seconds;
+    }
+    lean.speed += ((lean.to - lean.at) * 130 - lean.speed * 15) * seconds;
+    lean.at += lean.speed * seconds;
+    const rest = Math.abs(goal - place) < 0.0005 && Math.abs(speed) < 0.004 && Math.abs(lean.to - lean.at) < 0.002 && Math.abs(lean.speed) < 0.01;
+    if (calm.matches && !held?.moved) Object.assign(lean, { at: 0, speed: 0 });
+    if ((rest || calm.matches) && !held?.moved) {
+      place = goal;
+      speed = 0;
+    }
+    show();
+    frame = rest || calm.matches ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    before = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function go(next) {
+    goal = Math.max(0, Math.min(last, next));
+    told(goal);
+    wake();
+  }
+
+  function grab(event) {
+    if (held || event.button !== 0) return;
+    held = { pointer: event.pointerId, x: event.clientX, from: place, at: event.timeStamp, lastX: event.clientX, moved: false };
+  }
+
+  function move(event) {
+    const box = root.getBoundingClientRect();
+    const share = ((event.clientX - box.left) / box.width - 0.5) * 2;
+    const edge = 1 - (1 - read().wide) * 1.5;
+    const side = Math.sign(share);
+    if (event.pointerType === 'mouse' && !held) {
+      const there = goal + side >= 0 && goal + side <= last;
+      lean.to = there ? side * Math.max(0, Math.min(1, (Math.abs(share) - edge) / (1 - edge))) : 0;
+      wake();
+    }
+    if (held?.pointer !== event.pointerId) return;
+    if (!held.moved) {
+      if (Math.abs(event.clientX - held.x) < 6) return;
+      Object.assign(held, { moved: true, x: event.clientX, lastX: event.clientX });
+      root.setPointerCapture(event.pointerId);
+      lean.to = 0;
+      return;
+    }
+    const wanted = held.from - (event.clientX - held.x) / stride();
+    const inside = Math.max(0, Math.min(last, wanted));
+    const seconds = Math.max(0.001, (event.timeStamp - held.at) / 1000);
+    speed += ((held.lastX - event.clientX) / stride() / seconds - speed) * 0.4;
+    place = inside + (wanted - inside) * 0.22;
+    Object.assign(held, { at: event.timeStamp, lastX: event.clientX });
+    if (calm.matches) show();
+    wake();
+  }
+
+  function letGo(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const { moved, at } = held;
+    held = null;
+    if (!moved) {
+      const index = slides.findIndex((slide) => slide.contains(event.target));
+      if (event.type === 'pointerup' && index >= 0 && index !== goal) {
+        lean.to = 0;
+        go(index);
+      }
+      return;
+    }
+    if (event.timeStamp - at > 70) speed = 0;
+    speed = Math.max(-9, Math.min(9, speed));
+    const next = Math.round(place + speed * 0.2);
+    go(Math.max(goal - 1, Math.min(goal + 1, next)));
+  }
+
+  function press(event) {
+    const moves = { ArrowLeft: goal - 1, ArrowRight: goal + 1, Home: 0, End: last };
+    const next = moves[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    go(next);
+  }
+
+  root.addEventListener('pointerdown', grab, { signal: quit.signal });
+  root.addEventListener('pointermove', move, { signal: quit.signal });
+  root.addEventListener('pointerup', letGo, { signal: quit.signal });
+  root.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  root.addEventListener(
+    'pointerleave',
+    () => {
+      lean.to = 0;
+      wake();
+    },
+    { signal: quit.signal },
+  );
+  root.addEventListener('keydown', press, { signal: quit.signal });
+  const resized = new ResizeObserver(show);
+  resized.observe(root);
+  show();
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const posters = [
+  {
+    name: 'Harlow Point',
+    words: 'Where the road ends',
+    ground: '#c9973a',
+    ink: '#14171c',
+    art: '<path d="M0 300Q180 262 330 300T800 288V500H0Z" fill="#9a4f2b"/><path d="M360 500Q372 400 430 352T470 290" fill="none" stroke="#dde1e5" stroke-width="26"/><path d="M362 500Q374 402 431 354T470 292" fill="none" stroke="#14171c" stroke-width="3" stroke-dasharray="16 14"/><path d="M470 292v-58m-26-2h60l12 12-12 12h-60Z" fill="#14171c" stroke="#14171c" stroke-width="5"/>',
+  },
+  {
+    name: 'Skerrow',
+    words: 'The light is on',
+    ground: '#14171c',
+    ink: '#eef0f2',
+    art: '<path d="M548 150L0 20v250Z" fill="#c9973a" opacity=".35"/><path d="M526 190h44l18 236H508ZM520 176h56v14h-56ZM532 138h32v38h-32ZM548 112l24 26h-48Z" fill="#eef0f2"/><path d="M518 268h60l5 52h-70ZM509 380h77l3 46h-83Z" fill="#9a4f2b"/><path d="M360 426Q480 384 640 408T800 440V500H320Z" fill="#4c545e"/>',
+  },
+  {
+    name: 'Ormsay',
+    words: 'Two pubs, one key',
+    ground: '#1d4e9e',
+    ink: '#eef0f2',
+    art: '<path d="M90 420Q200 190 330 232 420 130 520 250 620 236 720 420Z" fill="#14171c"/><path d="M0 420h800v80H0Z" fill="#5c8cc7"/><path d="M390 400v-54l34-26 34 26v54ZM478 400v-40l26-20 26 20v40Z" fill="#eef0f2"/><path d="M414 362h20v38h-20ZM496 372h16v14h-16Z" fill="#c9973a"/>',
+  },
+  {
+    name: 'Tern Rock',
+    words: 'Bring your own chair',
+    ground: '#dde1e5',
+    ink: '#14171c',
+    art: '<circle cx="600" cy="150" r="62" fill="#9a4f2b"/><path d="M300 430Q320 330 390 322q70-12 96 46 60 4 74 62Z" fill="#14171c"/><path d="M402 322v-34h44v34m-44-34l-8-46m52 46v34" fill="none" stroke="#14171c" stroke-width="8"/><path d="M0 428q50-16 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0V500H0Z" fill="#4c545e"/><path d="M180 140q18-20 34 0 16-20 34 0M250 196q12-14 24 0 12-14 24 0M120 220q10-12 20 0 10-12 20 0" fill="none" stroke="#14171c" stroke-width="6" stroke-linecap="round"/>',
+  },
+  {
+    name: 'Corran',
+    words: 'Ask for the other bay',
+    ground: '#6a2c63',
+    ink: '#eef0f2',
+    art: '<path d="M0 260Q260 200 430 330T800 372V500H0Z" fill="#9a4f2b"/><path d="M0 372Q240 330 420 420T800 440V500H0Z" fill="#c9973a"/><path d="M560 300l70-86 70 86Z" fill="#14171c"/><path d="M630 300v44M606 344h50" stroke="#14171c" stroke-width="7"/><path d="M630 214l-16 86h32Z" fill="#eef0f2"/>',
+  },
+];
+
+const root = document.querySelector('.peek');
+root.style.setProperty('--wide', wide);
+root.innerHTML = posters
+  .map(
+    ({ name, words, ground, ink, art }, index) => `<div class="peek-slide" role="group" aria-roledescription="slide" aria-label="${name}, ${index + 1} of ${posters.length}" aria-hidden="${index !== start}">
+      <div class="poster" style="background: ${ground}; color: ${ink}">
+        <svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${art}</svg>
+        <p>${name}<span>${words}</span></p>
+      </div>
+    </div>`,
+  )
+  .join('');
+
+createRow(root, () => ({ wide, apart, curious, stiffness, damping }), start, (at) => {
+  [...root.children].forEach((slide, index) => (slide.ariaHidden = index !== at));
+});
+</script>
+</body>
+</html>

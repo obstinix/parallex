@@ -39,6 +39,84 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  'peeking-carousel': {
+    async use(page) {
+      const { box, y } = await middle(page.getByRole('region'));
+      await glide(page, [[box.x + box.width * 0.55, y], [box.x + box.width * 0.96, y]], 24);
+      await pause(page, 700);
+      await page.mouse.click(box.x + box.width * 0.96, y);
+      await pause(page, 900);
+    },
+    async keys(page) {
+      const shown = page.locator('.peek-slide[aria-hidden="false"]');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(shown).toHaveAttribute('aria-label', 'Ormsay, 3 of 5');
+      await page.keyboard.press('End');
+      await expect(shown).toHaveAttribute('aria-label', 'Corran, 5 of 5');
+      await page.keyboard.press('ArrowRight');
+      await expect(shown).toHaveAttribute('aria-label', 'Corran, 5 of 5');
+    },
+  },
+  'vertical-wheel': {
+    async use(page) {
+      const hour = await middle(page.getByRole('spinbutton', { name: 'Hour' }));
+      const minute = await middle(page.getByRole('spinbutton', { name: 'Minute' }));
+      await drag(page, { x: hour.x, y: hour.y + 60 }, { x: hour.x, y: hour.y - 80 }, 7);
+      await pause(page, 500);
+      await drag(page, { x: minute.x, y: minute.y - 50 }, { x: minute.x, y: minute.y + 60 }, 9);
+      await pause(page, 900);
+    },
+    async keys(page) {
+      const hour = page.getByRole('spinbutton', { name: 'Hour' });
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowUp');
+      await expect(hour).toHaveAttribute('aria-valuetext', '07');
+      await page.keyboard.press('PageDown');
+      await expect(hour).toHaveAttribute('aria-valuetext', '02');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByRole('spinbutton', { name: 'Minute' })).toHaveAttribute('aria-valuetext', '35');
+    },
+  },
+  'thumbnail-scrubber': {
+    async use(page) {
+      const { box, y } = await middle(page.getByRole('slider'));
+      await drag(page, { x: box.x + box.width * 0.3, y }, { x: box.x + box.width * 0.86, y }, 60);
+      await pause(page, 300);
+    },
+    async keys(page) {
+      const strip = page.getByRole('slider');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('End');
+      await expect(strip).toHaveAttribute('aria-valuetext', '23:59');
+      await page.keyboard.press('Home');
+      await page.keyboard.press('PageUp');
+      await expect(strip).toHaveAttribute('aria-valuetext', '01:30');
+    },
+  },
+  'leaning-ticker': {
+    use: (page) => roll(page, 1500, 26),
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('End');
+      await expect.poll(() => scrolled(page)).toBeGreaterThan(600);
+    },
+  },
+  'crossing-tickers': {
+    async use(page) {
+      const { width, height } = page.viewportSize()!;
+      await drag(page, { x: width * 0.5, y: height * 0.5 }, { x: width * 0.76, y: height * 0.46 }, 9);
+      await pause(page, 900);
+    },
+    async keys(page) {
+      const run = page.locator('.tapes-run').first();
+      const before = await run.getAttribute('style');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(run).not.toHaveAttribute('style', before!);
+    },
+  },
   coverflow: {
     async use(page) {
       const { x, y } = await middle(page.getByRole('listbox'));

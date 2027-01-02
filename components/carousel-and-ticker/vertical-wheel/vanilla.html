@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vertical wheel</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.wheel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: max-content;
+  min-width: 1.5em;
+  height: calc(var(--row) * 4.6);
+  overflow: hidden;
+  perspective: 620px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.wheel:active {
+  cursor: grabbing;
+}
+.wheel:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+.wheel span {
+  grid-area: 1 / 1;
+  height: var(--row);
+  line-height: var(--row);
+  font-variant-numeric: tabular-nums;
+  backface-visibility: hidden;
+}
+.alarm {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+}
+.alarm-clock {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.12em;
+  padding: 0 0.5em;
+  border-radius: 26px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font-size: clamp(52px, 13vw, 74px);
+  font-weight: 620;
+  font-stretch: 84%;
+  letter-spacing: -0.03em;
+}
+.alarm-clock::before {
+  position: absolute;
+  inset: 50% 12px auto;
+  height: 78px;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--card, #eef0f2) 13%, transparent);
+  content: '';
+  translate: 0 -50%;
+}
+.alarm-clock b {
+  margin-top: -0.12em;
+  font-weight: inherit;
+}
+.alarm p {
+  margin: 0;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<div class="alarm">
+  <div class="alarm-clock" role="group" aria-label="Alarm">
+    <div class="wheel" role="spinbutton" tabindex="0" aria-label="Hour"></div>
+    <b aria-hidden="true">:</b>
+    <div class="wheel" role="spinbutton" tabindex="0" aria-label="Minute"></div>
+  </div>
+  <p></p>
+</div>
+
+<script type="module">
+const row = 78;
+const curve = 19;
+const friction = 2.6;
+const stiffness = 190;
+const damping = 22;
+
+function createWheel(root, read, start, told) {
+  const rows = [...root.querySelectorAll('span')];
+  const count = rows.length;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let place = start;
+  let speed = 0;
+  let goal = start;
+  let picked = start;
+  let held = null;
+  let frame = 0;
+  let last = 0;
+
+  const wrap = (value) => ((value % count) + count) % count;
+  const apart = (index) => wrap(index - place + count / 2) - count / 2;
+
+  function show() {
+    const { row, curve } = read();
+    const round = row / (2 * Math.tan((curve * Math.PI) / 360));
+    rows.forEach((each, index) => {
+      const off = apart(index);
+      const angle = -off * curve;
+      const seen = Math.abs(angle) < 88;
+      each.style.visibility = seen ? 'visible' : 'hidden';
+      if (!seen) return;
+      each.style.transform = `translateZ(${-round.toFixed(1)}px) rotateX(${angle.toFixed(2)}deg) translateZ(${round.toFixed(1)}px)`;
+      each.style.opacity = (0.16 + 0.84 * Math.max(0, 1 - Math.abs(off) * 0.9) + 0.3 * Math.max(0, 1 - Math.abs(off) / 3.4) ** 2).toFixed(3);
+    });
+    const now = wrap(Math.round(place));
+    if (now !== picked) told((picked = now));
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { friction, stiffness, damping } = read();
+    if (!held) {
+      if (goal === null) {
+        speed *= Math.exp(-friction * seconds);
+        place += speed * seconds;
+        if (Math.abs(speed) < 2.4) goal = Math.round(place + speed * 0.1);
+      } else {
+        speed += ((goal - place) * stiffness - speed * damping) * seconds;
+        place += speed * seconds;
+      }
+    }
+    const rest = !held && goal !== null && (calm.matches || (Math.abs(goal - place) < 0.001 && Math.abs(speed) < 0.01));
+    if (rest) {
+      place = goal = wrap(goal);
+      speed = 0;
+    }
+    show();
+    frame = rest ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function go(by) {
+    goal = Math.round(goal ?? place) + by;
+    wake();
+  }
+
+  function grab(event) {
+    if (held || event.button !== 0) return;
+    root.setPointerCapture(event.pointerId);
+    held = { pointer: event.pointerId, y: event.clientY, at: event.timeStamp, far: 0 };
+    goal = null;
+    speed = 0;
+    wake();
+  }
+
+  function drag(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const moved = (held.y - event.clientY) / read().row;
+    const seconds = Math.max(0.001, (event.timeStamp - held.at) / 1000);
+    place += moved;
+    speed += (moved / seconds - speed) * 0.4;
+    Object.assign(held, { y: event.clientY, at: event.timeStamp, far: held.far + Math.abs(moved) });
+  }
+
+  function letGo(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const { far, at } = held;
+    held = null;
+    if (event.timeStamp - at > 70 || calm.matches) speed = 0;
+    speed = Math.max(-46, Math.min(46, speed));
+    if (far < 0.12) {
+      const box = root.getBoundingClientRect();
+      goal = Math.round(place) + Math.round((event.clientY - box.top - box.height / 2) / (read().row * 0.86));
+      speed = 0;
+    } else if (Math.abs(speed) < 2.4) goal = Math.round(place);
+    wake();
+  }
+
+  function press(event) {
+    const steps = { ArrowUp: 1, ArrowDown: -1, PageUp: 5, PageDown: -5 };
+    if (event.key === 'Home' || event.key === 'End') goal = event.key === 'Home' ? 0 : count - 1;
+    else if (!steps[event.key]) return;
+    event.preventDefault();
+    if (steps[event.key]) go(steps[event.key]);
+    else wake();
+  }
+
+  root.addEventListener('pointerdown', grab, { signal: quit.signal });
+  root.addEventListener('pointermove', drag, { signal: quit.signal });
+  root.addEventListener('pointerup', letGo, { signal: quit.signal });
+  root.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  root.addEventListener('keydown', press, { signal: quit.signal });
+  show();
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      quit.abort();
+    },
+  };
+}
+
+const two = (value) => String(value).padStart(2, '0');
+const now = 23 * 60 + 15;
+const note = document.querySelector('.alarm p');
+const picked = [6, 8];
+
+function say() {
+  const left = (picked[0] * 60 + picked[1] * 5 - now + 1440) % 1440;
+  const words = left < 240 ? 'That is hardly worth lying down for.' : left > 660 ? 'Somebody will come and check on you.' : 'You have slept worse.';
+  note.innerHTML = `It is 23:15 now. ${Math.floor(left / 60)} h ${two(left % 60)} min of sleep.<br>${words}`;
+}
+
+document.querySelectorAll('.wheel').forEach((root, which) => {
+  const options = Array.from({ length: which ? 12 : 24 }, (_, i) => two(which ? i * 5 : i));
+  const tell = (at) => {
+    picked[which] = at;
+    Object.assign(root, { ariaValueMin: 0, ariaValueMax: options.length - 1, ariaValueNow: at, ariaValueText: options[at] });
+    say();
+  };
+  root.style.setProperty('--row', `${row}px`);
+  root.innerHTML = options.map((option) => `<span aria-hidden="true">${option}</span>`).join('');
+  tell(picked[which]);
+  createWheel(root, () => ({ row, curve, friction, stiffness, damping }), picked[which], tell);
+});
+</script>
+</body>
+</html>

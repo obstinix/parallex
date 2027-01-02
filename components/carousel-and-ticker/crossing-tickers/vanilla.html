@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crossing tickers</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.tapes {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+}
+.tapes:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -4px;
+}
+.tapes-tape {
+  grid-area: 1 / 1;
+  justify-self: start;
+  width: 130%;
+  margin-left: -15%;
+  padding-block: 0.22em 0.3em;
+  overflow: hidden;
+  background: var(--straw, #c9973a);
+  color: #14171c;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.tapes-tape[data-over] {
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  box-shadow: 0 0 0 7px var(--background, #dde1e5);
+}
+.tapes[data-held] .tapes-tape {
+  cursor: grabbing;
+}
+.tapes-run {
+  display: flex;
+  width: max-content;
+}
+.tapes-run span {
+  padding-right: 0.9em;
+}
+.paint {
+  width: 100%;
+  height: 100vh;
+  font-size: clamp(38px, 9vw, 104px);
+  font-weight: 640;
+  font-stretch: 82%;
+  letter-spacing: -0.04em;
+}
+</style>
+</head>
+<body>
+
+<div class="paint">
+  <div class="tapes" role="group" aria-label="Wet paint. We know, because Tomas touched it. Arrow keys pull the tape" tabindex="0">
+    <div class="tapes-tape" aria-hidden="true"><div class="tapes-run" data-text="Wet paint"></div></div>
+    <div class="tapes-tape" data-over aria-hidden="true"><div class="tapes-run" data-text="Tomas touched it"></div></div>
+  </div>
+</div>
+
+<script type="module">
+const rise = 11;
+const fall = 7;
+const friction = 1.5;
+const link = 0.8;
+const slant = 0.011;
+
+function createTapes(root, read) {
+  const tapes = [...root.querySelectorAll('.tapes-tape')];
+  const runs = tapes.map((tape) => tape.querySelector('.tapes-run'));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let pulled = 0;
+  let speed = 0;
+  let owed = 0;
+  let bend = 0;
+  let held = null;
+  let frame = 0;
+  let last = 0;
+
+  const angleOf = (tape) => ((tape ? -read().rise : read().fall) * Math.PI) / 180;
+
+  function show() {
+    const { rise, fall, link } = read();
+    runs.forEach((run, tape) => {
+      const wide = (run.firstElementChild).offsetWidth || 1;
+      const way = tape ? pulled : -pulled * link;
+      run.style.transform = `translateX(${(((way % wide) + wide) % wide) - wide * 2}px) skewX(${((tape ? -1 : 1) * bend).toFixed(2)}deg)`;
+      tapes[tape].style.rotate = `${tape ? -rise : fall}deg`;
+    });
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { friction, slant } = read();
+    if (!held) {
+      speed += owed;
+      owed = 0;
+      speed *= Math.exp(-friction * seconds);
+      speed = Math.sign(speed) * Math.max(0, Math.abs(speed) - 24 * seconds);
+      pulled += speed * seconds;
+    }
+    const lean = calm.matches ? 0 : Math.max(-24, Math.min(24, speed * slant));
+    bend += (lean - bend) * (1 - Math.exp(-12 * seconds));
+    if (!speed && Math.abs(bend) < 0.03) bend = 0;
+    show();
+    frame = held || speed || bend ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function grab(event) {
+    const tape = tapes.findIndex((each) => each.contains(event.target));
+    if (held || tape < 0 || event.button !== 0) return;
+    root.setPointerCapture(event.pointerId);
+    held = { pointer: event.pointerId, tape, x: event.clientX, y: event.clientY, at: event.timeStamp };
+    speed = 0;
+    root.toggleAttribute('data-held', true);
+    wake();
+  }
+
+  function drag(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const turn = angleOf(held.tape);
+    const moved = (event.clientX - held.x) * Math.cos(turn) + (event.clientY - held.y) * Math.sin(turn);
+    const much = held.tape ? moved : -moved / read().link;
+    const seconds = Math.max(0.001, (event.timeStamp - held.at) / 1000);
+    pulled += much;
+    speed += (much / seconds - speed) * 0.4;
+    Object.assign(held, { x: event.clientX, y: event.clientY, at: event.timeStamp });
+  }
+
+  function letGo(event) {
+    if (held?.pointer !== event.pointerId) return;
+    if (event.timeStamp - held.at > 70 || calm.matches) speed = 0;
+    speed = Math.max(-3800, Math.min(3800, speed));
+    held = null;
+    root.toggleAttribute('data-held', false);
+    wake();
+  }
+
+  function press(event) {
+    const side = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!side) return;
+    event.preventDefault();
+    if (calm.matches) pulled += side * 120;
+    else owed += side * 620;
+    wake();
+  }
+
+  root.addEventListener('pointerdown', grab, { signal: quit.signal });
+  root.addEventListener('pointermove', drag, { signal: quit.signal });
+  root.addEventListener('pointerup', letGo, { signal: quit.signal });
+  root.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  root.addEventListener('keydown', press, { signal: quit.signal });
+  const resized = new ResizeObserver(show);
+  resized.observe(root);
+  show();
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+for (const run of document.querySelectorAll('.tapes-run')) run.innerHTML = `<span>${run.dataset.text}</span>`.repeat(9);
+createTapes(document.querySelector('.tapes'), () => ({ rise, fall, friction, link, slant }));
+</script>
+</body>
+</html>

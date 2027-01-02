@@ -62,6 +62,11 @@ export const arrangement: Record<string, Arrangement> = {
   helix: { wide: [8, 5, 'fill', 2], medium: [1, 6, 'full'], phone: 'full', moment: 0.9 },
   stack: { wide: [1, 7, 'high'], medium: [7, 6, 'full'], phone: 'high', moment: 0.2 },
   'depth-of-field': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'mid', boxed: true, moment: 0.1 },
+  'peeking-carousel': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.62 },
+  'vertical-wheel': { wide: [1, 5, 'high'], medium: [1, 5, 'high'], phone: 'mid', moment: 0.3 },
+  'thumbnail-scrubber': { wide: [6, 7, 'high'], medium: [6, 7, 'high'], phone: 'mid', moment: 0.42 },
+  'leaning-ticker': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'mid', scrolls: true, moment: 0.3 },
+  'crossing-tickers': { wide: [1, 12, 'mid'], medium: [1, 12, 'mid'], phone: 'low', moment: 0.25 },
 };
 
 export const groupOrder = [

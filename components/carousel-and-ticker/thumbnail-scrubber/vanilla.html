@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thumbnail scrubber</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.scrub {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+.scrub-picture {
+  overflow: hidden;
+  border-radius: 18px;
+}
+.scrub-strip {
+  position: relative;
+  height: 62px;
+  overflow: hidden;
+  border-radius: 10px;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+.scrub-strip:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+.scrub-thumb {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  box-shadow: inset -1px 0 var(--background, #dde1e5);
+}
+.scrub-thumb > * {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  min-width: 100%;
+  height: 100%;
+  object-fit: cover;
+  translate: -50% 0;
+}
+.scrub-mark {
+  position: absolute;
+  inset: 0 auto 0 -2px;
+  width: 4px;
+  background: var(--card, #eef0f2);
+  box-shadow: 0 0 0 2px var(--foreground, #14171c);
+}
+.harlow {
+  position: relative;
+  width: min(760px, 92vw, 142vh);
+}
+.harlow .whole {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.harlow output {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  font-size: clamp(30px, 6vw, 52px);
+  font-weight: 600;
+  font-stretch: 84%;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+  mix-blend-mode: difference;
+}
+.scrub-thumb svg {
+  width: auto;
+}
+</style>
+</head>
+<body>
+
+<div class="harlow">
+  <div class="scrub">
+    <div class="scrub-picture">
+      <svg class="whole" viewBox="0 0 800 460" role="img" aria-label="A ferry, a quay and two houses"></svg>
+    </div>
+    <div class="scrub-strip" role="slider" tabindex="0" aria-label="Time of day at Harlow Point" aria-valuemin="0" aria-valuemax="100"></div>
+  </div>
+  <output aria-hidden="true"></output>
+</div>
+
+<script type="module">
+const start = 0.3;
+const bulge = 2.6;
+const reach = 0.1;
+const stiffness = 240;
+const damping = 28;
+
+function createStrip(root, read, start, told, scrub) {
+  const thumbs = [...root.querySelectorAll('.scrub-thumb')];
+  const mark = root.querySelector('.scrub-mark');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const open = { to: 0, at: 0, speed: 0 };
+  let place = start;
+  let speed = 0;
+  let goal = start;
+  let held = null;
+  let frame = 0;
+  let last = 0;
+
+  function show() {
+    const { bulge, reach } = read();
+    const width = root.clientWidth;
+    const count = thumbs.length;
+    const weight = (share) => 1 + bulge * open.at * Math.exp(-(((share - place) / reach) ** 2));
+    const fine = 6;
+    const sums = [0];
+    for (let i = 0; i < count * fine; i++) sums.push(sums[i] + weight((i + 0.5) / (count * fine)));
+    const sumAt = (share) => {
+      const along = Math.min(0.99999, Math.max(0, share)) * count * fine;
+      return sums[Math.floor(along)] + (sums[Math.floor(along) + 1] - sums[Math.floor(along)]) * (along % 1);
+    };
+    const here = sumAt(place);
+    const whole = sums.at(-1);
+    const spot = (share) => {
+      const sum = sumAt(share);
+      return share <= place ? (here ? (sum / here) * place * width : 0) : place * width + ((sum - here) / (whole - here || 1)) * (1 - place) * width;
+    };
+    thumbs.forEach((thumb, index) => {
+      const [from, to] = [spot(index / count), index === count - 1 ? width : spot((index + 1) / count)];
+      thumb.style.transform = `translateX(${from.toFixed(2)}px)`;
+      thumb.style.width = `${Math.max(1, to - from).toFixed(2)}px`;
+    });
+    mark.style.transform = `translateX(${(place * width).toFixed(2)}px)`;
+    scrub(Math.min(1, Math.max(0, place)));
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    speed += ((goal - place) * stiffness - speed * damping) * seconds;
+    place += speed * seconds;
+    open.speed += ((open.to - open.at) * 210 - open.speed * 24) * seconds;
+    open.at += open.speed * seconds;
+    const rest = calm.matches || (Math.abs(goal - place) < 0.0002 && Math.abs(speed) < 0.001 && Math.abs(open.to - open.at) < 0.002 && Math.abs(open.speed) < 0.01);
+    if (rest) {
+      place = goal;
+      speed = 0;
+      Object.assign(open, { at: open.to, speed: 0 });
+    }
+    show();
+    frame = rest ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function go(share) {
+    goal = Math.min(1, Math.max(0, share));
+    told(goal);
+    wake();
+  }
+
+  function point(event) {
+    const box = root.getBoundingClientRect();
+    go((event.clientX - box.left) / box.width);
+  }
+
+  function grab(event) {
+    if (held !== null || event.button !== 0) return;
+    root.setPointerCapture(event.pointerId);
+    held = event.pointerId;
+    open.to = 1;
+    point(event);
+  }
+
+  function letGo(event) {
+    if (held !== event.pointerId) return;
+    held = null;
+    open.to = event.pointerType === 'mouse' ? 0.35 : 0;
+    wake();
+  }
+
+  function hover(event) {
+    if (held !== null || event.pointerType !== 'mouse') return;
+    open.to = event.type === 'pointerleave' ? 0 : 0.35;
+    wake();
+  }
+
+  function press(event) {
+    const step = 1 / thumbs.length;
+    const moves = { ArrowLeft: goal - step / 4, ArrowDown: goal - step / 4, ArrowRight: goal + step / 4, ArrowUp: goal + step / 4, PageDown: goal - step, PageUp: goal + step, Home: 0, End: 1 };
+    const next = moves[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    go(next);
+  }
+
+  root.addEventListener('pointerdown', grab, { signal: quit.signal });
+  root.addEventListener('pointermove', (event) => held === event.pointerId && point(event), { signal: quit.signal });
+  root.addEventListener('pointerup', letGo, { signal: quit.signal });
+  root.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  root.addEventListener('pointerenter', hover, { signal: quit.signal });
+  root.addEventListener('pointerleave', hover, { signal: quit.signal });
+  root.addEventListener('keydown', press, { signal: quit.signal });
+  const resized = new ResizeObserver(show);
+  resized.observe(root);
+  show();
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const clockOf = (share) => {
+  const minutes = Math.min(1439, Math.round(share * 1440));
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+};
+const between = (from, to, at) => {
+  const t = Math.min(1, Math.max(0, (at - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
+const mixed = (a, b, share) => `color-mix(in oklab, ${a} ${(share * 100).toFixed(1)}%, ${b})`;
+
+function pointAt(share) {
+  const hour = share * 24;
+  const high = Math.sin(((hour - 6) / 12) * Math.PI);
+  const day = between(-0.22, 0.3, high);
+  const glow = Math.exp(-((high / 0.2) ** 2));
+  const sky = mixed('#c9d3dc', '#161a21', day);
+  const dark = (share) => mixed('#14171c', sky, share);
+  const level = 322 + Math.cos(((hour - 3) * 2 * Math.PI) / 12.4) * 17;
+  const evening = hour > 17.6 && hour < 23.2;
+  const lit = evening || (hour > 5.8 && hour < 7.4) ? '#e3b65c' : dark(0.86);
+  const lamp = day < 0.45 ? '#e3b65c' : dark(0.5);
+  const trips = [7.2, 10.33, 13.5, 16.6, 19.4];
+  const trip = trips.find((start) => hour > start && hour < start + 1.5);
+  const away = trip === undefined ? 0 : Math.sin(((hour - trip) / 1.5) * Math.PI);
+  const ferry = 470 - away * 560;
+  const way = trip !== undefined && hour > trip + 0.75 ? -1 : 1;
+  const sun = { x: 60 + ((hour - 5) / 14) * 680, y: 268 - high * 214 };
+  const moon = { x: 60 + (((hour + 7) % 24) / 14) * 680, y: 268 + high * 190 };
+  return `<path d="M0 0h800v460H0Z" fill="${sky}"/>
+    <path d="M0 196h800v130H0Z" fill="#9a4f2b" opacity="${(glow * 0.34).toFixed(3)}"/><path d="M0 246h800v80H0Z" fill="#c9973a" opacity="${(glow * 0.5).toFixed(3)}"/>
+    <circle cx="${sun.x.toFixed(1)}" cy="${sun.y.toFixed(1)}" r="27" fill="${mixed('#eef0f2', '#c9973a', between(0.1, 0.6, high))}"/>
+    <circle cx="${moon.x.toFixed(1)}" cy="${moon.y.toFixed(1)}" r="18" fill="#dde1e5" opacity="${(1 - day).toFixed(3)}"/>
+    <path d="M0 292q120-40 230-14t210-6 180 6 180 0v60H0Z" fill="${dark(0.3)}"/>
+    <path d="M0 ${level.toFixed(1)}h800V460H0Z" fill="${mixed(dark(0.5), '#1d4e9e', 0.78)}"/>
+    <g transform="translate(${ferry.toFixed(1)} ${(level + 3).toFixed(1)}) scale(${way} 1)"><path d="M-74 0H62l20-24H-74Z" fill="${dark(0.95)}"/><path d="M-62-24v-26H18l10 26ZM-44-50v-16h34v16Z" fill="${mixed('#eef0f2', dark(0.6), 0.3 + day * 0.7)}"/><path d="M-52-42h10v8h-10ZM-34-42h10v8h-10ZM-16-42H-6v8h-10Z" fill="${day < 0.5 ? '#e3b65c' : dark(0.8)}"/></g>
+    <path d="M540 460V304h260v156Z" fill="${dark(0.92)}"/><path d="M552 304v-9h236v9Z" fill="${dark(0.8)}"/>
+    <path d="M600 295v-72l42-30 42 30v72ZM700 295v-56h74v56Z" fill="${dark(0.88)}"/><path d="M614 238h16v20h-16ZM654 238h16v20h-16ZM718 254h16v18h-16Z" fill="${lit}"/>
+    <path d="M566 295V212m0 0h-16" stroke="${dark(0.92)}" stroke-width="5"/><circle cx="548" cy="218" r="8" fill="${lamp}"/>
+    <path d="M556 318v70M590 318v70" stroke="${dark(0.7)}" stroke-width="6"/><path d="M0 ${(level + 26).toFixed(1)}h800" stroke="${sky}" stroke-width="2" stroke-dasharray="60 46 22 90" opacity=".5"/>`;
+}
+
+const root = document.querySelector('.scrub-strip');
+const scene = document.querySelector('.whole');
+const clock = document.querySelector('.harlow output');
+
+root.innerHTML = `${Array.from({ length: 16 }, (_, index) => `<div class="scrub-thumb" aria-hidden="true"><svg viewBox="240 120 460 300" preserveAspectRatio="xMidYMid slice">${pointAt((index + 0.5) / 16)}</svg></div>`).join('')}<i class="scrub-mark"></i>`;
+
+const say = (share) => {
+  root.ariaValueNow = Math.round(share * 100);
+  root.ariaValueText = clockOf(share);
+};
+say(start);
+createStrip(root, () => ({ bulge, reach, stiffness, damping }), start, say, (share) => {
+  scene.innerHTML = pointAt(share);
+  clock.textContent = clockOf(share);
+});
+</script>
+</body>
+</html>
