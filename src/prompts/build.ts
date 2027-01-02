@@ -94,6 +94,8 @@ function facts(meta: Meta, order: Order) {
   }
   if (!meta.dependencies.length) fit.push('It needs no packages. Do not add any.');
 
+  fit.push('The component is under the MIT License, so it may be copied and changed.');
+
   const parts = meta.parts.map((part) => `${part.name}: \`${part.selector}\``);
   const options = meta.props.map((prop) => `\`${prop.name}\`${prop.standard ? ` (${prop.standard})` : ''}: ${prop.does}`);
   const keep = [...meta.mustNotBreak, meta.calm, meta.cleanUp];

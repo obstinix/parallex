@@ -27,6 +27,7 @@ function together(pieces: Kept[]) {
   }
   const packages = [...new Set(pieces.flatMap((piece) => piece.dependencies))];
   lines.push(packages.length ? `Packages they need: ${packages.join(', ')}. Add nothing else.` : 'None of them needs a package. Do not add any.');
+  lines.push('All of them are under the MIT License, so they may be copied and changed.');
   lines.push('None of them knows about the others. If one should react to another, pass plain values between them through props and callbacks.');
   return lines;
 }

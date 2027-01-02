@@ -12,7 +12,7 @@ const summary = (meta: Meta) => ({
   author: `${site.author} <${site.authorUrl}>`,
   dependencies: meta.dependencies,
   categories: [meta.group],
-  docs: `${meta.name}: ${site.url}/components/${meta.id}/`,
+  docs: `${meta.name}: ${site.url}/components/${meta.id}/ This component is under the MIT License: ${site.url}/license/`,
 });
 
 const file = (meta: Meta) => ({ path: `registry/tuggernaut/${meta.id}.tsx`, type: 'registry:component' as const });

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { CopyButton } from '@/ui/copy-button.tsx';
 import styles from './install.module.css';
 import type { Piece } from './types.ts';
@@ -23,6 +24,9 @@ export function Install({ piece, usage, onCopySource }: { piece: Piece; usage: s
           {meta.dependencies.length ? `It needs ${meta.dependencies.join(' and ')}.` : 'It needs React 19 and nothing else.'}
         </p>
         <CopyButton wide text={onCopySource} label="Copy the React file" />
+        <p className={styles.free}>
+          This component is under the <Link href="/license/">MIT License</Link>. Copy it, change it and use it, also in paid work.
+        </p>
       </div>
       <Step title="Use the short name" text={registries(namespace)} label="Copy the setting">
         Add this to <code>components.json</code> once. After that <code>npx shadcn@latest add @tuggernaut/{meta.id}</code> is

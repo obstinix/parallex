@@ -147,6 +147,20 @@
   scale: 1;
 }
 
+.free {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding-inline: var(--s3);
+  color: var(--slate);
+  font-size: var(--small-size);
+  font-weight: var(--small-weight);
+}
+
+.free:hover {
+  color: var(--ink);
+}
+
 .reset {
   display: inline-flex;
   align-items: center;
@@ -298,5 +312,11 @@
 
   .tabs [role='tablist'] {
     margin-left: calc(var(--s1) * -1);
+  }
+}
+
+@media (width < 760px) {
+  .free {
+    display: none;
   }
 }

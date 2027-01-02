@@ -25,7 +25,7 @@ async function readLabel() {
     const { message, first } = writePrompt(meta, { tool: id, model: '', project: 'react', task: 'add', change: '', values: {} }, { react, html });
     return { id, name, message, first };
   });
-  const facts = { id: meta.id, name: meta.name, version, licence: 'MIT', dependencies: meta.dependencies.length, size: `${(size.react / 1000).toFixed(1)} KB` };
+  const facts = { id: meta.id, name: meta.name, version, license: 'MIT', dependencies: meta.dependencies.length, size: `${(size.react / 1000).toFixed(1)} KB` };
   return { sides, facts };
 }
 

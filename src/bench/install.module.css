@@ -22,6 +22,17 @@
   color: var(--slate);
 }
 
+.install .free {
+  margin-block: var(--s4) 0;
+}
+
+.free a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: 0.25em;
+}
+
 .command {
   display: flex;
   align-items: start;

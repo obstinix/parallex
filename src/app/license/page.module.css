@@ -1,0 +1,85 @@
+.terms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s6);
+  max-width: calc(var(--content) + var(--edge) * 2);
+  margin: var(--s8) auto 0;
+  padding-inline: var(--edge);
+}
+
+.terms table {
+  width: min(100%, var(--dialog));
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+}
+
+.terms th,
+.terms td {
+  width: 33%;
+  padding: var(--s3) var(--s5) var(--s3) 0;
+  border-bottom: var(--hairline) solid var(--rule);
+  vertical-align: baseline;
+}
+
+.terms thead th {
+  font-weight: var(--strong-weight);
+}
+
+.terms tbody th {
+  color: var(--slate);
+  font-weight: var(--small-weight);
+}
+
+.terms th,
+.terms td {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.terms a {
+  text-decoration: underline;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: 0.25em;
+}
+
+.terms section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  margin-top: var(--s7);
+}
+
+.terms section p,
+.terms > p {
+  overflow-wrap: anywhere;
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+
+.terms h2 {
+  margin-top: var(--s6);
+  font-size: var(--heading-size);
+  font-weight: var(--heading-weight);
+  font-stretch: var(--heading-width);
+  line-height: var(--heading-line);
+  letter-spacing: var(--heading-track);
+}
+
+.terms [data-quoted] {
+  padding-left: var(--s5);
+  border-left: var(--hairline) solid var(--rule);
+  color: var(--slate);
+}
+
+@media (width < 760px) {
+  .terms table {
+    font-size: var(--small-size);
+    line-height: var(--small-line);
+  }
+
+  .terms th,
+  .terms td {
+    padding-right: var(--s3);
+  }
+}

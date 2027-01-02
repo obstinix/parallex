@@ -17,7 +17,7 @@ const MOST_THREADS = 260;
 
 const columns = [
   { name: 'Take', links: [['/components/', 'All components'], ['/tray/', 'Tray'], ['/field/', 'The iron filings']] },
-  { name: 'Read', links: [['/llms.txt', 'Plain text for machines'], [`${site.repository}#readme`, 'Read me'], [`${site.repository}/blob/main/LICENSE`, 'Licence']] },
+  { name: 'Read', links: [['/llms.txt', 'Plain text for machines'], [`${site.repository}#readme`, 'Read me'], ['/license/', 'License']] },
   { name: 'Code', links: [[site.repository, 'GitHub'], [`${site.repository}/issues`, 'Say what is broken'], ['/r/registry.json', 'Registry']] },
 ] as const;
 
@@ -79,7 +79,9 @@ export function Footer({ version }: { version: string }) {
         ))}
         <div className={styles.made}>
           <p>Built by <a href={site.authorUrl}>{site.author}</a>.</p>
-          <p>Version {version}. Components under MIT, the website under its own licence.</p>
+          <p>
+            Version {version}. <Link href="/license/">Components are free to use. The design is not.</Link>
+          </p>
         </div>
       </div>
       <div className={styles.say}>

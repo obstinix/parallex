@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { type CSSProperties, type KeyboardEvent, lazy, type PointerEvent, Suspense, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { type Value, writeValues } from '@/code/values.ts';
 import { CopyButton } from '@/ui/copy-button.tsx';
@@ -242,7 +243,12 @@ export function Bench({ piece, usage }: { piece: Piece; usage: string }) {
               <span>Reset values</span>
             </button>
           ) : null}
-          {shownForm ? <CopyButton wide brief text={() => copied(form)} label="Copy" /> : null}
+          {shownForm ? (
+            <>
+              <Link href="/license/" className={styles.free} title="This component is free to copy and use">MIT</Link>
+              <CopyButton wide brief text={() => copied(form)} label="Copy" />
+            </>
+          ) : null}
         </div>
         <div id="taken" role="tabpanel" aria-labelledby={`tab-${tab}`} className={styles.panel}>
           {shownForm ? (

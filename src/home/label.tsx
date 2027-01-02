@@ -8,7 +8,7 @@ import { CopyButton } from '@/ui/copy-button.tsx';
 import styles from './label.module.css';
 
 export type Side = { id: Tool; name: string; message: string; first: string };
-type Facts = { id: string; name: string; version: string; licence: string; dependencies: number; size: string };
+type Facts = { id: string; name: string; version: string; license: string; dependencies: number; size: string };
 
 const TURN = 300;
 const SHORT = 26;
@@ -102,7 +102,7 @@ export function Label({ sides, facts }: { sides: Side[]; facts: Facts }) {
             ) : null}
             <dl className={styles.care}>
               <div><Symbol shape="tub">{facts.version.split('.')[0]!}</Symbol><dt>Version</dt><dd>{facts.version}</dd></div>
-              <div><Symbol shape="circle">{facts.licence[0]!}</Symbol><dt>Licence</dt><dd>{facts.licence}</dd></div>
+              <div><Symbol shape="circle">{facts.license[0]!}</Symbol><dt>License</dt><dd>{facts.license}</dd></div>
               <div><Symbol shape="square">{String(facts.dependencies)}</Symbol><dt>Dependencies</dt><dd>{facts.dependencies || 'None'}</dd></div>
               <div><Symbol shape="iron" /><dt>Size</dt><dd>{facts.size}</dd></div>
             </dl>

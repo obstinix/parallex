@@ -26,6 +26,7 @@ ${meta.sentence}
 
 Page: ${site.url}/components/${meta.id}/
 Dependencies: ${meta.dependencies.join(', ') || 'none beyond React'}
+License: MIT for this component, see ${site.url}/license/
 
 ## Install
 
@@ -70,6 +71,7 @@ export const directory = (metas: readonly Meta[]) => `# ${site.name}
 
 Install any component with \`npx shadcn@latest add ${site.url}/r/<id>.json\`.
 The registry list is at ${site.url}/r/registry.json.
+The components are under the MIT License. The website and its design are not: ${site.url}/license/
 
 ## Components
 
