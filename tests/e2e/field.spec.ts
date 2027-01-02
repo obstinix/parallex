@@ -6,7 +6,7 @@ const canvas = 'canvas[aria-hidden="true"]';
 
 test('the opening is quiet, fits every width and passes axe by day and night', async ({ page }) => {
   const faults = listen(page);
-  await page.goto('/');
+  await page.goto('/field/');
   await expect(page.locator(canvas).first()).toHaveAttribute('data-mover', /gpu|cpu/);
   for (const width of [320, 390, 820, 1440]) {
     await page.setViewportSize({ width, height: 844 });
@@ -21,7 +21,7 @@ test('the opening is quiet, fits every width and passes axe by day and night', a
 });
 
 test('each piece in the field is a working control', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/field/');
   const show = async (name: string) => {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(page.locator('[data-moving]')).toHaveCount(0, { timeout: 6000 });
@@ -44,7 +44,7 @@ test('each piece in the field is a working control', async ({ page }) => {
 });
 
 test('a choice made during a change wins', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/field/');
   await page.getByRole('button', { name: 'Dial', exact: true }).click();
   await page.waitForTimeout(700);
   await page.getByRole('button', { name: 'Volume', exact: true }).click();
@@ -54,7 +54,7 @@ test('a choice made during a change wins', async ({ page }) => {
 });
 
 test('the field sleeps when nothing happens and wakes for the pointer', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/field/');
   await page.getByRole('button', { name: 'Stop changing by itself' }).click();
   await page.mouse.move(2, 2);
   await expect(page.locator(canvas).first()).toHaveAttribute('data-state', 'asleep', { timeout: 15000 });
@@ -64,7 +64,7 @@ test('the field sleeps when nothing happens and wakes for the pointer', async ({
 
 test('the field survives a change of page and a lost context', async ({ page }) => {
   const faults = listen(page);
-  await page.goto('/');
+  await page.goto('/field/');
   const field = page.locator(canvas).first();
   await expect(field).toHaveAttribute('data-mover', /gpu|cpu/);
   await field.evaluate((element) => element.setAttribute('data-same', ''));
@@ -78,7 +78,7 @@ test('the field survives a change of page and a lost context', async ({ page }) 
     lose.restoreContext();
   });
   await page.waitForTimeout(800);
-  await page.getByRole('link', { name: 'Parallex, home' }).click();
+  await page.getByRole('link', { name: 'Field', exact: true }).click();
   await expect(field).toHaveAttribute('data-state', 'awake');
   expect(faults).toEqual([]);
 });
@@ -91,7 +91,7 @@ test('without float targets the field runs on the processor with fewer slivers',
     } as typeof ask;
   });
   const faults = listen(page);
-  await page.goto('/');
+  await page.goto('/field/');
   const field = page.locator(canvas).first();
   await expect(field).toHaveAttribute('data-mover', 'cpu');
   expect(Number(await field.getAttribute('data-slivers'))).toBeLessThanOrEqual(6000);
@@ -103,7 +103,7 @@ test('without float targets the field runs on the processor with fewer slivers',
 test('with reduced motion the field is a still drawing that changes at once', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
-  await page.goto('/');
+  await page.goto('/field/');
   const field = page.locator(canvas).first();
   await expect(field).toHaveAttribute('data-state', 'still');
   await page.getByRole('button', { name: 'Dial', exact: true }).click();
@@ -113,10 +113,25 @@ test('with reduced motion the field is a still drawing that changes at once', as
   await context.close();
 });
 
+test('the source beside the piece changes it, and a line outlines its part', async ({ page }) => {
+  await page.goto('/field/');
+  const size = page.getByLabel('React source', { exact: false }).getByRole('spinbutton').first();
+  await size.scrollIntoViewIfNeeded();
+  await size.focus();
+  const before = Number(await size.textContent());
+  await size.press('Shift+ArrowDown');
+  await expect(size).toHaveText(String(before - 10));
+  await expect.poll(() => page.locator('.polarity-track').evaluate((element) => (element as HTMLElement).offsetHeight)).toBe(before - 10);
+  await page.locator('[data-part="Knob"]').first().hover();
+  await expect(page.locator('[class*="outline"]')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Reset values' }).click();
+  await expect(size).toHaveText(String(before));
+});
+
 test('without JavaScript the headline, the control and the links are there', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  await page.goto('/');
+  await page.goto('/field/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Interface motion\s*you can pick up\./);
   await expect(page.getByRole('link', { name: 'Browse components' })).toBeVisible();
   await context.close();

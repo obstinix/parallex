@@ -18,6 +18,8 @@ type Props = {
   onChange: (changed: Record<number, string>) => void;
 };
 
+const ROOM = 1.25;
+
 export function Source({ excerpt, name, changed, measure, lit, onPart, onChange }: Props) {
   const listing = useMemo(() => listingOf(excerpt), [excerpt]);
   const [measured, setMeasured] = useState<Record<number, string>>({});
@@ -34,6 +36,7 @@ export function Source({ excerpt, name, changed, measure, lit, onPart, onChange 
   }, [excerpt]);
 
   const write = (value: Value, text: string) => onChange({ ...changed, [value.index]: text });
+  const dials = excerpt.dials.map((dial) => ({ ...dial, max: Math.max(dial.max, Math.round(Number(measured[dial.index.react] ?? 0) * ROOM)) }));
   const any = Object.keys(changed).length > 0;
 
   return (
@@ -46,7 +49,7 @@ export function Source({ excerpt, name, changed, measure, lit, onPart, onChange 
         <CodeView
           form="react"
           listing={listing}
-          dials={excerpt.dials}
+          dials={dials}
           {...(excerpt.spring && { spring: excerpt.spring })}
           changed={{ ...measured, ...changed }}
           lit={lit}

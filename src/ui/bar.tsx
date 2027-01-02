@@ -38,7 +38,8 @@ export function Bar() {
   const [searches, setSearches] = useState(0);
   const [menus, setMenus] = useState(0);
   const home = path === '/';
-  const solid = moved && !home;
+  const bare = home || path === '/field/';
+  const solid = moved && !bare;
 
   useEffect(() => {
     field?.raise(solid);
@@ -164,7 +165,7 @@ export function Bar() {
         ref={bar}
         className={styles.bar}
         data-away={(away && !open) || undefined}
-        data-solid={solid || (open && !home) || undefined}
+        data-solid={solid || (open && !bare) || undefined}
         onFocus={() => setAway(false)}
       >
         <Link

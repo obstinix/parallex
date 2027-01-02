@@ -1,5 +1,5 @@
-import { excerpts } from '@/opening/excerpt.ts';
-import { Opening } from '@/opening/opening.tsx';
+import { excerpts } from '@/stand/excerpt.ts';
+import { Opening } from '@/stand/opening.tsx';
 
 export default async function Home() {
   return (

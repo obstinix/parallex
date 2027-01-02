@@ -11,7 +11,7 @@ import { registry, registryItem } from '../src/publish/registry.ts';
 import { componentPage, directory } from '../src/publish/plain.ts';
 import { standingModule } from '../src/stage/instrument.ts';
 import { stagePages } from '../src/stage/pages.ts';
-import { standing } from '../src/opening/standing.ts';
+import { standing } from '../src/stand/standing.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const inRoot = (...path: string[]) => join(root, ...path);

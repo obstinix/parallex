@@ -49,5 +49,5 @@ export function standingModule(source: string, values: readonly Value[], id: str
     const { name } = values[Number(index)]!;
     return `let ${name} = __v[${index}]!;\n__turns.push(() => {\n  ${name} = __v[${index}]!;\n});`;
   });
-  return body.replace("'use client';\n", `'use client';\n\nimport { hold } from '../../src/opening/live.ts';\n\nconst { values: __v, turns: __turns } = hold(${facts});\n`);
+  return body.replace("'use client';\n", `'use client';\n\nimport { hold } from '../../src/stand/live.ts';\n\nconst { values: __v, turns: __turns } = hold(${facts});\n`);
 }
