@@ -86,9 +86,9 @@
   --ruler-foot: 64px;
   --tick: 44px;
   --tick-line: 1.5px;
-  --tick-least: 8px;
+  --tick-least: 3.4px;
   --tick-most: 22px;
-  --ruler-above: 400px;
+  --ruler-above: 364px;
   --show-strip: 190px;
   --show-low: 300px;
   --show-mid: 430px;

@@ -48,7 +48,7 @@
   top: 50%;
   left: 0;
   width: var(--tick);
-  height: var(--tick-line);
+  height: min(var(--tick-line), calc(var(--tick-row) * 0.34));
   background: var(--slate);
   content: '';
   transform: scaleX(calc(0.2 + var(--near, 0) * 0.8));

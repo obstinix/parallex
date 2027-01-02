@@ -99,6 +99,7 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   opacity: 0;
   transition: opacity var(--quick);

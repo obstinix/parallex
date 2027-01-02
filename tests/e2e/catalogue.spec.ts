@@ -10,7 +10,7 @@ test('the index is quiet, shows every piece, fits every width and passes axe by 
   await page.goto('/components/');
   await expect(plates(page)).toHaveCount(ids.length);
   await expect(page.getByText(`${ids.length} pieces.`)).toBeVisible();
-  for (const width of [320, 390, 820, 1440]) {
+  for (const width of [320, 390, 820, 1080, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect.poll(() => overflow(page), { message: `${width} wide` }).toBeLessThanOrEqual(0);
   }

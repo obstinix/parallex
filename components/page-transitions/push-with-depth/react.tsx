@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 
 export function PushWithDepth({
   pages,
@@ -28,7 +28,7 @@ export function PushWithDepth({
     return () => made.stop();
   }, []);
 
-  useEffect(() => walk.current?.go(at), [at]);
+  useLayoutEffect(() => walk.current?.go(at), [at]);
 
   return (
     <div ref={root} className="walk">
