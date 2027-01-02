@@ -1,7 +1,6 @@
-import { drawArt, type Lettering } from '@/cloth/print.ts';
-import { createLoom } from '@/cloth/loom.ts';
-import { createWeave, type Hand, type Memory, type Traits, type Weave } from '@/cloth/weave.ts';
+import { createLoom, createWeave, type Hand, type Memory, type Traits, type Weave } from '@library/cloth/tearing-cloth/react.tsx';
 import type { Run } from '@/machine/run.ts';
+import { drawArt, type Lettering } from './print.ts';
 
 export type Phase = 'whole' | 'torn' | 'open' | 'sewing';
 export type Show = NonNullable<ReturnType<typeof createShow>>;
@@ -9,7 +8,7 @@ type Hooks = { phase: (phase: Phase) => void; covered: (on: boolean) => void; un
 type Point = readonly [number, number];
 
 const FRAME = 1000 / 60;
-const TRAITS: Traits = { strength: 1, weight: 1, wind: 1, slack: 0.012 };
+const TRAITS: Traits = { strength: 1, weave: 2.1, weight: 1, wind: 1, fray: 1, slack: 0.012 };
 const WIDE: Point[] = [[0.845, 0.29], [0.7, 0.5], [0.36, 1.03]];
 const TALL: Point[] = [[0.78, 0.2], [0.56, 0.52], [0.24, 1.02]];
 const ENOUGH = 0.42;
@@ -110,7 +109,7 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
     const style = getComputedStyle(scene);
     const of = (name: string) => style.getPropertyValue(name).trim();
     made.wear({ indigo: of('--indigo'), weft: of('--weft'), topstitch: of('--topstitch') }, document.documentElement.dataset.ground === 'night');
-    made.printed(drawArt(art, { width, height, ratio, ink: of('--lettering'), stitch: of('--topstitch'), dark: of('--machine'), letters: letters() }));
+    made.printed(drawArt(art, { width, height, ratio, ink: of('--lettering'), stitch: of('--topstitch'), letters: letters() }));
   }
 
   function spin(memory: Memory | null) {

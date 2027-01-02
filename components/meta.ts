@@ -1,5 +1,6 @@
 export type Group =
   | 'Field'
+  | 'Cloth'
   | 'Text'
   | 'Cursor'
   | 'Gallery'

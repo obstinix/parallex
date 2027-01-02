@@ -46,6 +46,26 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  'tearing-cloth': {
+    async use(page) {
+      const { box } = await middle(page.locator('.cloth'));
+      const at = (x: number, y: number) => ({ x: box.x + box.width * x, y: box.y + box.height * y });
+      await drag(page, at(0.82, 0.38), at(0.42, 0.84), 70);
+      await pause(page, 700);
+      await page.getByRole('button', { name: 'Sew it up' }).click();
+      await expect(page.getByRole('button', { name: 'Tear it for me' })).toBeVisible({ timeout: 15000 });
+      await pause(page, 300);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      const back = page.getByRole('button', { name: 'Sew it up' });
+      await expect(back).toBeFocused();
+      await expect(page.getByRole('img', { name: /A black cat/ })).toBeVisible();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Tear it for me' })).toBeFocused({ timeout: 15000 });
+    },
+  },
   'honest-progress': {
     async use(page) {
       await page.getByRole('button', { name: 'Load the van' }).click();

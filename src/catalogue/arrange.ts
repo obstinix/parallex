@@ -109,10 +109,12 @@ export const arrangement: Record<string, Arrangement> = {
   'split-action': { wide: [8, 5, 'high'], medium: [1, 6, 'mid'], phone: 'mid', moment: 0.3 },
   'like-with-matter': { wide: [1, 5, 'high'], medium: [7, 6, 'mid'], phone: 'mid', moment: 0.42 },
   'copy-with-proof': { wide: [6, 7, 'high'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.4 },
+  'tearing-cloth': { wide: [1, 12, 'full'], medium: [1, 12, 'high'], phone: 'high', moment: 0.62 },
 };
 
 export const groupOrder = [
   'Field',
+  'Cloth',
   'Text',
   'Cursor',
   'Gallery',
