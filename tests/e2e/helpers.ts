@@ -1,12 +1,20 @@
 import { expect, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { Meta } from '../../components/meta.ts';
 
 export const root = join(import.meta.dirname, '../..');
 
 type Registry = { items: { name: string }[] };
 
 export const ids = (JSON.parse(readFileSync(join(root, 'public/r/registry.json'), 'utf8')) as Registry).items.map((item) => item.name);
+
+const metas = await Promise.all(
+  globSync('components/*/*/meta.ts', { cwd: root }).map(async (file) => ((await import(pathToFileURL(join(root, file)).href)) as { meta: Meta }).meta),
+);
+
+export const pieces = ids.map((id) => metas.find((meta) => meta.id === id)!);
 
 export const forms = ['react', 'html'] as const;
 

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { ids, listen, overflow, turnTo } from './helpers.ts';
+import { ids, listen, overflow, pieces, turnTo } from './helpers.ts';
 
 const plates = (page: Page) => page.locator('[data-plate]');
 const running = (page: Page) => page.locator('[data-plate] iframe').count();
@@ -53,8 +53,9 @@ test('filters live in the address and survive a reload', async ({ page }) => {
   await expect.poll(() => running(page)).toBeGreaterThan(0);
   await page.getByRole('radio', { name: 'Scroll' }).click();
   await expect(page).toHaveURL(/\?input=scroll$/);
-  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Pinned story', 'Opening mask']);
-  await expect(page.getByRole('status').filter({ hasText: `2 of ${ids.length}` })).toBeVisible();
+  const scrolled = pieces.filter((piece) => piece.inputs.includes('scroll')).map((piece) => piece.name);
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(scrolled);
+  await expect(page.getByRole('status').filter({ hasText: `${scrolled.length} of ${ids.length}` })).toBeVisible();
   await page.getByLabel('Group').selectOption('Text');
   await expect(page.getByText('Nothing here is both.')).toBeVisible();
   await page.getByRole('button', { name: 'Show every way to move it' }).click();
