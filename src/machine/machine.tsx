@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { type CSSProperties, type KeyboardEvent, type RefObject, useEffect, useMemo, useRef, useState } from 'react';
+import type { BellHandle } from '@library/buttons-and-switches/bell/react.tsx';
 import { codeOf } from '@/library/code.ts';
 import { copyText } from '@/ui/copy-button.tsx';
 import { useGround } from '@/ui/ground.ts';
@@ -27,6 +28,7 @@ const WARM = 1500;
 
 export function Machine({ run, sound, phone, size, open, onMoved, onReady }: Props) {
   const root = useRef<HTMLDivElement>(null);
+  const bell = useRef<BellHandle>(null);
   const share = phone ? Math.round((size.width / size.height) * 40) / 40 : 2;
   const layout = useMemo(() => layoutFor(share, 1), [share]);
   const live = useMemo(createLive, [layout]);
@@ -40,6 +42,7 @@ export function Machine({ run, sound, phone, size, open, onMoved, onReady }: Pro
     const made = createRun(root.current!, layout, {
       live,
       sound,
+      bell,
       point: setSpot,
       moved: onMoved,
       say(id, words, where) {
@@ -92,7 +95,7 @@ export function Machine({ run, sound, phone, size, open, onMoved, onReady }: Pro
             style={{ width: part.wide * k, height: part.tall * k } as CSSProperties}
           >
             <div className={styles.inner} inert aria-hidden="true">
-              <Show live={live} k={k} phone={phone} wide={part.wide * k} tall={part.tall * k} />
+              <Show live={live} k={k} phone={phone} wide={part.wide * k} tall={part.tall * k} bell={bell} />
             </div>
             <button
               type="button"

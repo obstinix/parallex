@@ -117,6 +117,10 @@ export const arrangement: Record<string, Arrangement> = {
   'buttoned-flap': { wide: [8, 5, 'full'], medium: [7, 6, 'full'], phone: 'full', moment: 0.33 },
   'running-stitch': { wide: [1, 6, 'high'], medium: [1, 6, 'high'], phone: 'high', moment: 0.3 },
   'embroidered-word': { wide: [7, 6, 'high'], medium: [7, 6, 'high'], phone: 'high', moment: 0.5 },
+  bell: { wide: [1, 5, 'high'], medium: [1, 6, 'high'], phone: 'high', moment: 0.42 },
+  checkbox: { wide: [6, 7, 'high'], medium: [7, 6, 'high'], phone: 'high', moment: 0.5 },
+  rating: { wide: [3, 8, 'high'], medium: [2, 10, 'high'], phone: 'mid', moment: 0.3 },
+  'marble-machine': { wide: [1, 12, 'full'], medium: [1, 12, 'full'], phone: 'full', moment: 0.45 },
 };
 
 export const groupOrder = [

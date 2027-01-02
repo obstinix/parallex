@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkbox</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.check {
+  --box: #fff;
+  --ink: #2340b8;
+  --edge: #14171c;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7em;
+  min-height: 44px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.check input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+.check svg {
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  overflow: visible;
+  transition: scale 120ms;
+}
+.check:active svg {
+  scale: 0.93;
+}
+.check rect {
+  fill: var(--box);
+  stroke: var(--edge);
+  stroke-width: 2.4;
+}
+.check-ink,
+.check-trace,
+.check-crumbs {
+  fill: var(--ink);
+}
+.check-trace {
+  opacity: 0;
+}
+.check input:focus-visible ~ svg {
+  outline: 3px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+  border-radius: 9px;
+}
+.check:has(input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pad {
+  position: relative;
+  box-sizing: border-box;
+  width: min(430px, 92vw);
+  padding: 74px 30px 26px 62px;
+  border-radius: 6px 6px 20px 6px;
+  background: repeating-linear-gradient(transparent 0 55px, #a9c3d6 55px 57px) 0 62px, #fbf7ea;
+  box-shadow: 0 2px 0 #e3dcc4, 0 16px 34px rgb(40 30 10 / .2);
+  color: #14171c;
+}
+.pad::before {
+  position: absolute;
+  inset: 0 auto 0 46px;
+  width: 2px;
+  background: #e08a84;
+  content: '';
+}
+.pad h3 {
+  position: absolute;
+  top: 12px;
+  left: 62px;
+  margin: 0;
+  font-size: 30px;
+  font-weight: 680;
+  font-stretch: 84%;
+  letter-spacing: -.03em;
+}
+.pad ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pad li {
+  display: grid;
+  align-items: center;
+  height: 57px;
+  font-size: 19px;
+  font-weight: 540;
+}
+.pad li:first-child {
+  font-weight: 680;
+}
+.pad .check {
+  width: 100%;
+}
+.pad p {
+  margin: 14px 0 0;
+  font-size: 16px;
+}
+</style>
+</head>
+<body>
+
+<div class="pad">
+  <h3>Today</h3>
+  <ul>
+    <li>
+      <label class="check">
+        <input type="checkbox">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="2" y="2" width="36" height="36" rx="9"/>
+          <path class="check-trace"/>
+          <path class="check-trace"/>
+          <path class="check-trace"/>
+          <path class="check-ink"/>
+          <path class="check-crumbs"/>
+        </svg>
+        <span>Everything</span>
+      </label>
+    </li>
+    <li>
+      <label class="check">
+        <input type="checkbox" checked>
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="2" y="2" width="36" height="36" rx="9"/>
+          <path class="check-trace"/>
+          <path class="check-trace"/>
+          <path class="check-trace"/>
+          <path class="check-ink"/>
+          <path class="check-crumbs"/>
+        </svg>
+        <span>Make a list</span>
+      </label>
+    </li>
+    <li>
+      <label class="check">
+        <input type="checkbox">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="2" y="2" width="36" height="36" rx="9"/>
+          <path class="check-trace"/>
+          <path class="check-trace"/>
+          <path class="check-trace"/>
+          <path class="check-ink"/>
+          <path class="check-crumbs"/>
+        </svg>
+        <span>Tick something</span>
+      </label>
+    </li>
+    <li>
+      <label class="check">
+        <input type="checkbox">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="2" y="2" width="36" height="36" rx="9"/>
+          <path class="check-trace"/>
+          <path class="check-trace"/>
+          <path class="check-trace"/>
+          <path class="check-ink"/>
+          <path class="check-crumbs"/>
+        </svg>
+        <span>Rub it out again</span>
+      </label>
+    </li>
+    <li>
+      <label class="check">
+        <input type="checkbox">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="2" y="2" width="36" height="36" rx="9"/>
+          <path class="check-trace"/>
+          <path class="check-trace"/>
+          <path class="check-trace"/>
+          <path class="check-ink"/>
+          <path class="check-crumbs"/>
+        </svg>
+        <span>Lie down</span>
+      </label>
+    </li>
+  </ul>
+  <p role="status">1 of 4 done</p>
+</div>
+
+<script type="module">
+const size = 38;
+const pace = 300;
+const wobble = 34;
+const trace = 16;
+
+function createPen(root, read, start) {
+  const ink = root.querySelector('.check-ink');
+  const dust = root.querySelector('.check-crumbs');
+  const traces = [...root.querySelectorAll('.check-trace')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const many = 40;
+  let mark = '';
+  let stroke = [];
+  let drawn = 0;
+  let rubbed = 0;
+  let next = start;
+  let turn = 0;
+  let crumbs = [];
+  let frame = 0;
+  let last = 0;
+
+  const off = (much) => ((Math.random() - 0.5) * much * read().wobble) / 25;
+
+  function write(kind) {
+    const [a, b, c] = kind === 'tick'
+      ? [[9 + off(3), 19.5 + off(4)], [16.4 + off(3), 29 + off(2.4)], [34.5 + off(6), 5 + off(7)]]
+      : [[9 + off(3), 20.5 + off(3)], [20 + off(4), 19.5 + off(3)], [31.5 + off(3), 19.5 + off(4)]];
+    const [bow, sweep] = [off(3) + 0.8, 2.6 + off(3)];
+    const corner = kind === 'tick' ? 0.3 : 0.5;
+    const spots = Array.from({ length: many + 1 }, (_, n) => {
+      const t = n / many;
+      const first = t < corner;
+      const s = first ? t / corner : (t - corner) / (1 - corner);
+      const [p, q] = first ? [a, b] : [b, c];
+      const bend = Math.sin(Math.PI * s) * (kind === 'tick' ? (first ? bow : sweep) : bow);
+      const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const press = kind === 'tick' ? (first ? 1.5 + s * 1.9 : 3.4 - 2.7 * s ** 1.3) : 2.9 - Math.abs(t - 0.4) * 2;
+      return { x: p[0] + (q[0] - p[0]) * s - ((q[1] - p[1]) / long) * -bend, y: p[1] + (q[1] - p[1]) * s + ((q[0] - p[0]) / long) * bend, wide: press / 2 + 0.45 };
+    });
+    return spots.map((spot, n) => {
+      const [p, q] = [spots[Math.max(0, n - 1)], spots[Math.min(many, n + 1)]];
+      const long = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+      return { ...spot, nx: -(q.y - p.y) / long, ny: (q.x - p.x) / long };
+    });
+  }
+
+  function outline(from, to) {
+    const part = stroke.slice(Math.round(from * many), Math.round(to * many) + 1);
+    if (part.length < 2) return '';
+    const side = (dots, way) => dots.map(({ x, y, wide, nx, ny }) => `${(x + nx * wide * way).toFixed(2)} ${(y + ny * wide * way).toFixed(2)}`);
+    const [head, tail] = [part[part.length - 1], part[0]];
+    const round = (dot) => `A${dot.wide.toFixed(2)} ${dot.wide.toFixed(2)} 0 0 0 `;
+    const back = side([...part].reverse(), -1);
+    return `M${side(part, 1).join('L')}${round(head)}${back.join('L')}${round(tail)}${side([tail], 1)[0]}Z`;
+  }
+
+  function draw() {
+    ink.setAttribute('d', mark ? outline(Math.max(0, Math.min(1, rubbed + (rubbed ? Math.sin(rubbed * 30) * 0.07 : 0))), drawn) : '');
+    dust.setAttribute('d', crumbs.map(({ x, y, size }) => `M${x.toFixed(1)} ${y.toFixed(1)}h${size}v${(size * 0.6).toFixed(1)}h-${size}Z`).join(''));
+    dust.style.opacity = crumbs.length ? String(Math.max(0, 1 - Math.max(...crumbs.map(({ age }) => age)) / 0.6)) : '0';
+  }
+
+  function leave() {
+    const old = traces[turn % traces.length];
+    old.setAttribute('d', outline(0, 1));
+    turn++;
+    traces.forEach((path, n) => {
+      const ago = (turn - 1 - n + traces.length * 9) % traces.length;
+      path.style.opacity = String((read().trace / 100) * (1 - ago * 0.3));
+    });
+    mark = '';
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0.001, Math.min((now - last) / 1000, 0.034));
+    last = now;
+    const step = (seconds * 1000) / read().pace;
+    if (mark !== next && mark) {
+      rubbed = Math.min(1, rubbed + step * 0.95);
+      const dot = stroke[Math.min(many, Math.round(rubbed * many))];
+      if (crumbs.length < 9) crumbs.push({ x: dot.x, y: dot.y, vx: 8 + Math.random() * 26, vy: -14 - Math.random() * 18, size: 0.8 + Math.random() * 1.1, age: 0 });
+      if (rubbed === 1) leave();
+    } else if (mark !== next) {
+      mark = next;
+      stroke = write(mark);
+      [drawn, rubbed] = [0, 0];
+    } else if (mark && drawn < 1) drawn = Math.min(1, drawn + step * (mark === 'tick' && drawn > 0.26 && drawn < 0.34 ? 0.4 : 0.8 + drawn));
+    for (const crumb of crumbs) {
+      crumb.vy += 190 * seconds;
+      crumb.x += crumb.vx * seconds;
+      crumb.y += crumb.vy * seconds;
+      crumb.age += seconds;
+    }
+    if (crumbs.every(({ age }) => age > 0.6)) crumbs = [];
+    draw();
+    frame = mark !== next || (mark && drawn < 1) || crumbs.length ? requestAnimationFrame(tick) : 0;
+  }
+
+  function set(wanted) {
+    next = wanted;
+    if (mark === next && !rubbed) return;
+    if (calm.matches) {
+      if (mark) leave();
+      mark = next;
+      if (mark) stroke = write(mark);
+      [drawn, rubbed] = [1, 0];
+      return draw();
+    }
+    if (mark === next) {
+      rubbed = 0;
+      draw();
+      return;
+    }
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  if (start) {
+    mark = start;
+    stroke = write(start);
+    drawn = 1;
+    draw();
+  }
+
+  return {
+    set,
+    wake() {
+      if (mark && !frame) {
+        stroke = write(mark);
+        draw();
+      }
+    },
+    stop: () => cancelAnimationFrame(frame),
+  };
+}
+
+const labels = [...document.querySelectorAll('.check')];
+const [all, ...inputs] = labels.map((label) => label.querySelector('input'));
+const status = document.querySelector('.pad p');
+all.indeterminate = true;
+
+const pens = labels.map((label) => {
+  label.style.setProperty('--size', `${size}px`);
+  const input = label.querySelector('input');
+  return createPen(label, () => ({ pace, wobble, trace }), input.indeterminate ? 'line' : input.checked ? 'tick' : '');
+});
+
+function show() {
+  const many = inputs.filter((input) => input.checked).length;
+  all.checked = many === inputs.length;
+  all.indeterminate = many > 0 && many < inputs.length;
+  [all, ...inputs].forEach((input, index) => pens[index].set(input.indeterminate ? 'line' : input.checked ? 'tick' : ''));
+  status.textContent = all.checked ? 'Done. Now what?' : `${many} of ${inputs.length} done`;
+}
+
+all.addEventListener('change', () => {
+  const on = !inputs.every((input) => input.checked);
+  for (const input of inputs) input.checked = on;
+  show();
+});
+for (const input of inputs) input.addEventListener('change', show);
+</script>
+</body>
+</html>

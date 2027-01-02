@@ -46,6 +46,95 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  'marble-machine': {
+    async use(page) {
+      await pause(page, 2600);
+      const clock = await middle(page.getByRole('button', { name: /Clock/ }));
+      await drag(page, clock, { x: clock.x + 30, y: clock.y - 70 }, 24);
+      await pause(page, 1500);
+      await page.getByRole('button', { name: 'Send the marbles home' }).click();
+      await pause(page, 400);
+    },
+    async keys(page) {
+      const lunch = page.getByRole('switch', { name: 'Lunch' });
+      await page.getByRole('button', { name: 'Send the marbles home' }).focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Back to work' })).toBeFocused();
+      await lunch.focus();
+      const before = (await lunch.boundingBox())!;
+      await page.keyboard.press('Alt+ArrowDown');
+      await expect.poll(async () => Math.round((await lunch.boundingBox())!.y - before.y)).toBe(12);
+    },
+  },
+  bell: {
+    async use(page) {
+      const bell = page.getByRole('button', { name: 'Ring for service' });
+      const { x, y, box } = await middle(bell);
+      await page.mouse.move(x - 30, y + 20);
+      await page.mouse.down();
+      await page.mouse.up();
+      await pause(page, 1100);
+      const low = { x, y: box.y + box.height * 0.72 };
+      await drag(page, low, { x: x + 96, y: low.y - 20 }, 18);
+      await pause(page, 1900);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'Ring for service' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status')).toHaveText('Somebody is coming.');
+      await page.keyboard.press('Space');
+      await expect(page.getByRole('status')).toHaveText('They heard you.');
+    },
+  },
+  checkbox: {
+    async use(page) {
+      for (const name of ['Tick something', 'Rub it out again', 'Tick something', 'Everything', 'Everything']) {
+        await page.getByText(name, { exact: true }).click();
+        await pause(page, 620);
+      }
+      await pause(page, 700);
+    },
+    async keys(page) {
+      const box = page.getByRole('checkbox', { name: 'Everything' });
+      await page.keyboard.press('Tab');
+      await expect(box).toBeFocused();
+      await expect(box).toHaveJSProperty('indeterminate', true);
+      await page.keyboard.press('Space');
+      await expect(page.getByRole('checkbox', { name: 'Lie down' })).toBeChecked();
+      await expect(page.getByRole('status')).toHaveText('Done. Now what?');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Space');
+      await expect(page.getByRole('checkbox', { name: 'Make a list' })).not.toBeChecked();
+    },
+  },
+  rating: {
+    async use(page) {
+      const box = (await page.locator('.stars').boundingBox())!;
+      const at = (n: number) => ({ x: box.x + (box.width * (n - 0.5)) / 5, y: box.y + box.height / 2 });
+      await page.mouse.move(at(1).x, at(1).y);
+      await page.mouse.move(at(5).x, at(5).y, { steps: 26 });
+      await pause(page, 300);
+      await page.mouse.down();
+      await page.mouse.up();
+      await pause(page, 500);
+      await page.mouse.move(at(2).x, at(2).y, { steps: 14 });
+      await page.mouse.down();
+      await page.mouse.up();
+      await page.mouse.move(box.x - 20, box.y + 190, { steps: 4 });
+      await pause(page, 1100);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Space');
+      await expect(page.getByRole('radio', { name: '1 of 5' })).toBeChecked();
+      for (let n = 0; n < 3; n++) await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('radio', { name: '4 of 5' })).toBeChecked();
+      await expect(page.getByRole('status')).toHaveText('I asked for more.');
+      await page.keyboard.press('Backspace');
+      await expect(page.getByRole('status')).toHaveText('Nobody has said anything yet.');
+    },
+  },
   'iron-on-patch': {
     async use(page) {
       const patch = page.getByRole('button', { name: 'Patch: do not iron' });

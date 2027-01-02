@@ -11,6 +11,7 @@ export type Spot = { id: PartId; x: number; y: number; wide: number; tall: numbe
 type Hooks = {
   live: Live;
   sound: Sound;
+  bell: { current: { ring: (push?: number) => void; at: () => number } | null };
   point: (spot: Spot | null) => void;
   moved: (any: boolean) => void;
   say: (id: PartId, words: 'moved' | 'used' | 'blocked', where?: string) => void;
@@ -43,7 +44,6 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
   let soft: Shade;
   let grip: { part: Moving; dx: number; dy: number; fromX: number; fromY: number; moved: boolean; pointer: number } | null = null;
   let hovered: PartId | null = null;
-  let swung = '';
   let asleep = false;
 
   for (const part of parts) {
@@ -258,6 +258,7 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
     } else if (id === 'volume') state.volume = share === null ? (state.volume >= 95 ? 0 : state.volume + 10) : Math.max(0, Math.min(100, (share - 0.05) * 111));
     else if (id === 'bell') {
       state.bellSpeed += 0.11;
+      hooks.bell.current?.ring(4.4);
       sound.bell();
     } else if (id === 'tabs') {
       state.tab = share === null ? (state.tab + 1) % 4 : Math.max(0, Math.min(3, Math.floor((share - 0.06) * 4.9)));
@@ -311,7 +312,10 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
         const { count } = world.state;
         if (count % 3 === 1) live.set('toasts', [...live.get('toasts'), { id: `m${count}`, text: `Marble ${count} has landed` }].slice(-3));
       } else if (event.kind === 'hit') {
-        if (event.part === 'bell') sound.bell();
+        if (event.part === 'bell') {
+          hooks.bell.current?.ring(Math.sign(world.state.bellSpeed || 1) * 3.6);
+          sound.bell();
+        }
         else if (event.part === 'tabs' && event.index >= 10) sound.tab(event.index - 10);
         else if (event.part === 'rating' && event.index >= 20) sound.star(event.index - 20);
         else if (event.part === 'dial') sound.dial(event.power);
@@ -477,29 +481,6 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
         const [dx, dy] = lean(marble.x, marble.y, 0.9 + up * 4);
         cast(up > 0.05 ? high : low, soft, marble.x + dx, marble.y + dy, 0.42 - up * 0.2, 1 + up * 0.8);
         marbleAt(high, marble, 1 + up * 0.55, 0);
-      }
-    }
-    const bell = parts.find(({ id }) => id === 'bell');
-    if (bell) {
-      const swing = `${(-world.state.bell).toFixed(3)},${(world.state.bellSpeed * -90).toFixed(1)}`;
-      if (swing !== swung) {
-        swung = swing;
-        bell.wrapper.style.setProperty('--swing', swing.split(',')[0]!);
-        bell.wrapper.style.setProperty('--clap', swing.split(',')[1]!);
-      }
-      if (bell.hit > 0.08) {
-        high.strokeStyle = colours.ink;
-        high.globalAlpha = Math.min(1, bell.hit * 1.3);
-        high.lineWidth = 3;
-        high.lineCap = 'round';
-        for (const side of [0, Math.PI]) {
-          for (const far of [46, 58]) {
-            high.beginPath();
-            high.arc(bell.x, bell.y + 10, far + (1 - bell.hit) * 10, side - 0.42, side + 0.42);
-            high.stroke();
-          }
-        }
-        high.globalAlpha = 1;
       }
     }
     const send = parts.find(({ id }) => id === 'send');

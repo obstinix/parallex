@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bell</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.bell {
+  --shell: #d9a72e;
+  --iron: #3a3027;
+  display: block;
+  width: 190px;
+  aspect-ratio: 132 / 150;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  color: inherit;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.bell:active {
+  cursor: grabbing;
+}
+.bell:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 4px;
+}
+.bell svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--iron);
+}
+.bell-clapper {
+  transform-origin: 0 6px;
+}
+.bell-cord,
+.bell-clapper path {
+  stroke: var(--iron);
+  stroke-width: 4;
+}
+.bell-shell {
+  fill: var(--shell);
+}
+.bell-lip,
+.bell-shine,
+.bell-waves {
+  fill: none;
+  stroke-linecap: round;
+}
+.bell-lip {
+  stroke: var(--iron);
+  stroke-opacity: 0.3;
+  stroke-width: 3;
+}
+.bell-shine {
+  stroke: #fff;
+  stroke-opacity: 0.6;
+  stroke-width: 5;
+}
+.bell-waves {
+  stroke: currentColor;
+  stroke-width: 3;
+}
+.counter {
+  display: grid;
+  justify-items: center;
+  width: min(420px, 90vw);
+  font-size: 20px;
+}
+.counter-wall {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  padding-top: 34px;
+}
+.counter-wall::before {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  width: 190px;
+  height: 12px;
+  margin-left: -95px;
+  border-radius: 99px;
+  background: #3a3027;
+  content: '';
+}
+.counter-sign {
+  margin: 4px 0 0;
+  padding: 14px 24px 16px;
+  border-radius: 10px;
+  background: #1b5e48;
+  color: #f7ecd2;
+  font-size: 30px;
+  font-weight: 700;
+  font-stretch: 84%;
+  letter-spacing: -.02em;
+  line-height: 1.05;
+  text-align: center;
+}
+.counter p[role=status] {
+  min-height: 1.4em;
+  margin: 20px 0 10px;
+  font-weight: 560;
+}
+.counter label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.counter input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--foreground, #14171c);
+}
+</style>
+</head>
+<body>
+
+<div class="counter">
+  <div class="counter-wall">
+    <button class="bell" type="button" aria-label="Ring for service">
+      <svg viewBox="-66 -8 132 150" aria-hidden="true">
+        <path class="bell-waves"/>
+        <circle class="bell-hook" r="6"/>
+        <g class="bell-body">
+          <path class="bell-cord"/>
+          <g class="bell-crown">
+            <g class="bell-clapper">
+              <path d="M0 6v62"/>
+              <circle r="10" cy="76"/>
+            </g>
+            <path class="bell-shell" d="M-8 0C-28 4-23 48-37 70q-3 6 3 6h68q6 0 3-6C23 48 28 4 8 0q-8-3-16 0Z"/>
+            <path class="bell-lip" d="M-34 68h68"/>
+            <path class="bell-shine" d="M-16 18c-4 12-5 24-9 36"/>
+          </g>
+        </g>
+      </svg>
+    </button>
+    <p class="counter-sign">Ring for service</p>
+  </div>
+  <p role="status">There is nobody here.</p>
+  <label><input type="checkbox">Sound</label>
+</div>
+
+<script type="module">
+const cord = 30;
+const weight = 21;
+const swing = 9;
+const clapper = 58;
+const pitch = 830;
+
+function createBell(root, read, tell) {
+  const part = (name) => root.querySelector(`.bell-${name}`);
+  const [body, crown, tongue, string, waves] = [part('body'), part('crown'), part('clapper'), part('cord'), part ('waves')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const listen = { signal: quit.signal };
+  const widest = 1.15;
+  let angle = 0;
+  let speed = 0;
+  let tongueAt = 0;
+  let tongueSpeed = 0;
+  let wave = 1;
+  let loud = 0;
+  let grip = null;
+  let pulled = false;
+  let context = null;
+  let struck = -Infinity;
+  let frame = 0;
+  let last = 0;
+
+  function sing(power) {
+    const { sound, pitch } = read();
+    if (!sound || !navigator.userActivation?.hasBeenActive) return;
+    context ??= new AudioContext();
+    void context.resume();
+    const now = context.currentTime;
+    for (const [times, share, long] of [[1, 0.2, 1.9], [2.01, 0.1, 1.3], [2.74, 0.07, 0.9], [5.4, 0.03, 0.4]]) {
+      const voice = context.createOscillator();
+      const level = context.createGain();
+      voice.frequency.value = pitch * times;
+      level.gain.setValueAtTime(0.0001, now);
+      level.gain.exponentialRampToValueAtTime(Math.max(0.0002, share * power), now + 0.004);
+      level.gain.exponentialRampToValueAtTime(0.0001, now + long);
+      voice.connect(level).connect(context.destination);
+      voice.start(now);
+      voice.stop(now + long);
+    }
+  }
+
+  function strike(power, now) {
+    if (power < 0.07 || now - struck < 140) return;
+    struck = now;
+    wave = 0;
+    loud = Math.min(1, 0.25 + power);
+    sing(loud);
+    tell(loud);
+  }
+
+  function draw() {
+    const { cord } = read();
+    const turn = (radians) => `${((radians * 180) / Math.PI).toFixed(2)}deg`;
+    body.style.rotate = turn(-angle);
+    crown.style.translate = `0 ${cord}px`;
+    tongue.style.rotate = turn(-tongueAt);
+    string.setAttribute('d', `M0 0V${cord + 3}`);
+    const [x, y] = [Math.sin(angle) * (cord + 42), Math.cos(angle) * (cord + 42)];
+    let arcs = '';
+    for (const far of [47, 57]) {
+      const radius = far + wave * 12;
+      for (const side of [-1, 1]) {
+        const [dx, dy] = [Math.cos(0.44) * radius * side, Math.sin(0.44) * radius];
+        arcs += `M${(x + dx).toFixed(1)} ${(y - dy).toFixed(1)}A${radius.toFixed(1)} ${radius.toFixed(1)} 0 0 ${side > 0 ? 1 : 0} ${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)}`;
+      }
+    }
+    waves.setAttribute('d', arcs);
+    waves.style.opacity = (Math.max(0, 1 - wave) * loud).toFixed(3);
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0.001, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { cord, weight, swing, clapper } = read();
+    const loss = swing / 10;
+    for (let round = 0; round < 4; round++) {
+      const s = seconds / 4;
+      const fell = speed;
+      if (grip?.moved) speed = (grip.at - angle) * 26;
+      else speed += (-Math.sin(angle) * ((weight * 100) / (cord + 44)) - speed * loss) * s;
+      const rub = 0.45 * s;
+      speed -= Math.sign(speed) * Math.min(Math.abs(speed), rub);
+      tongueSpeed -= Math.sign(tongueSpeed) * Math.min(Math.abs(tongueSpeed), rub);
+      angle = Math.max(-widest, Math.min(widest, angle + speed * s));
+      tongueSpeed += (-Math.sin(tongueAt + angle) * ((weight * 100) / clapper) - (speed - fell) / s * 0.92 - tongueSpeed * 0.9) * s;
+      tongueAt += tongueSpeed * s;
+      const reach = 0.36;
+      if (Math.abs(tongueAt) > reach) {
+        const hard = Math.abs(tongueSpeed) / 9;
+        tongueAt = Math.sign(tongueAt) * reach;
+        if (Math.sign(tongueSpeed) === Math.sign(tongueAt)) {
+          strike(hard, now);
+          speed += tongueSpeed * 0.02;
+          tongueSpeed *= -0.34;
+        }
+      }
+    }
+    wave = Math.min(1, wave + seconds * 2.1);
+    const still = !grip && wave === 1 && Math.abs(angle) + Math.abs(speed) + Math.abs(tongueAt) + Math.abs(tongueSpeed) < 0.05;
+    if (still) [angle, speed, tongueAt, tongueSpeed] = [0, 0, 0, 0];
+    draw();
+    frame = still ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    if (calm.matches) return draw();
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function ring(push = 3.4) {
+    if (calm.matches) {
+      struck = -Infinity;
+      strike(0.6, performance.now());
+      wave = 0;
+      draw();
+      setTimeout(() => {
+        wave = 1;
+        draw();
+      }, 420);
+      return;
+    }
+    speed += push;
+    wake();
+  }
+
+  const aim = (event) => {
+    const hook = part ('hook').getBoundingClientRect();
+    return Math.atan2(event.clientX - hook.left - hook.width / 2, Math.max(20, event.clientY - hook.top));
+  };
+  root.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    pulled = false;
+    root.setPointerCapture(event.pointerId);
+    grip = { pointer: event.pointerId, from: aim(event) - angle, at: angle, moved: false };
+  }, listen);
+  root.addEventListener('pointermove', (event) => {
+    if (event.pointerId !== grip?.pointer || calm.matches) return;
+    const next = aim(event) - grip.from;
+    if (!grip.moved && Math.abs(next - angle) < 0.09) return;
+    grip.moved = pulled = true;
+    grip.at = Math.max(-widest, Math.min(widest, next));
+    wake();
+  }, listen);
+  for (const type of ['pointerup', 'pointercancel']) {
+    root.addEventListener(type, () => {
+      grip = null;
+      wake();
+    }, listen);
+  }
+  root.addEventListener('click', (event) => {
+    if (pulled && event.detail) return;
+    const box = root.getBoundingClientRect();
+    const side = event.detail && event.clientX > box.left + box.width / 2 ? -1 : 1;
+    ring(3.4 * side);
+  }, listen);
+  draw();
+
+  return {
+    wake,
+    ring,
+    at: () => angle,
+    stop() {
+      cancelAnimationFrame(frame);
+      quit.abort();
+      void context?.close();
+    },
+  };
+}
+
+const said = (times) => ['There is nobody here.', 'Somebody is coming.', 'They heard you.', 'They are hiding now.', 'Nobody works here any more.'][Math.min(4, times)];
+
+const root = document.querySelector('.bell');
+const status = document.querySelector('.counter p[role=status]');
+const loud = document.querySelector('.counter input');
+let times = 0;
+createBell(root, () => ({ sound: loud.checked, cord, weight, swing, clapper, pitch }), () => {});
+
+root.addEventListener('click', () => {
+  times++;
+  status.textContent = said(times);
+});
+</script>
+</body>
+</html>

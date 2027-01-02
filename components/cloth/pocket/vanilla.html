@@ -408,7 +408,7 @@ function createPocket(root, read, tell) {
     const style = getComputedStyle(root);
     leather ??= tan(style.getPropertyValue('--leather').trim(), front.getContext('2d'));
     inner ??= tan(style.getPropertyValue('--inside').trim(), back.getContext('2d'));
-    const fine = new DOMMatrix().scale(1 / size);
+    const fine = new DOMMatrix().scale(Math.min(1, size / 2.2) / size);
     leather.setTransform(fine);
     inner.setTransform(fine);
     quick = true;

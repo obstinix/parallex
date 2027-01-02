@@ -51,8 +51,66 @@
 }
 
 .check {
+  display: flex;
   height: 100%;
+  padding: calc(var(--k) * 18px) 0 0 calc(var(--k) * 8px);
+  color: var(--ink);
+  font-size: calc(var(--k) * 24px);
+  font-weight: 620;
+  font-stretch: 84%;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
+
+.check :global(.check) {
+  --box: var(--sheet);
+  --edge: var(--machine);
+  --ink: var(--signal);
+  min-height: 0;
+}
+
+.bell {
+  position: absolute;
+  inset: 0 auto auto 50%;
+  width: calc(var(--k) * 132px);
+  translate: -50% 0;
+}
+
+.bell :global(.bell) {
+  --shell: var(--signal);
+  --iron: var(--ink);
+  width: 100%;
+  color: var(--ink);
+}
+
+.pocket {
+  --leather: var(--hide);
+  --inside: color-mix(in srgb, var(--hide), black 42%);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--unit) * 205);
+  height: calc(var(--unit) * 236);
+  translate: -50% calc(var(--unit) * -158);
+}
+
+.pocket :global(.pocket) {
+  --leather: inherit;
+  --inside: inherit;
+}
+
+.rating {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% calc(-50% - var(--climb) * 2);
+}
+
+.rating :global(.stars) {
+  --star: var(--sheet);
+  --star-lit: var(--signal);
+  max-width: none;
+}
+
 
 .check::before {
   inset: 0 calc(var(--k) * 2px) auto;
