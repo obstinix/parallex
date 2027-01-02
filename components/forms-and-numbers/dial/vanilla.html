@@ -84,6 +84,7 @@ const step = 1;
 const sweep = 290;
 const stiffness = 260;
 const damping = 24;
+const endless = false;
 
 function createHand(root, start, read, tell) {
   const turn = root.querySelector('.dial-turn');
@@ -96,7 +97,8 @@ function createHand(root, start, read, tell) {
   let speed = 0;
 
   const angleOf = (next) => {
-    const { min, max, sweep } = read();
+    const { min, max, sweep, endless } = read();
+    if (endless) return ((next - min) / (max - min)) * 360;
     return ((next - min) / (max - min) - 0.5) * sweep;
   };
   let angle = angleOf(value);
@@ -104,8 +106,10 @@ function createHand(root, start, read, tell) {
   const show = () => turn.style.setProperty('--angle', `${angle.toFixed(2)}deg`);
 
   function choose(next) {
-    const { min, max, step } = read();
-    const snapped = Math.min(max, Math.max(min, Math.round((next - min) / step) * step + min));
+    const { min, max, step, endless } = read();
+    const whole = Math.round((next - min) / step) * step;
+    const room = max - min;
+    const snapped = endless ? (((whole % room) + room) % room) + min : Math.min(max, Math.max(min, whole + min));
     if (snapped === value) return;
     value = snapped;
     tell(value);
@@ -115,7 +119,8 @@ function createHand(root, start, read, tell) {
     const seconds = Math.min((now - last) / 1000, 0.032);
     last = now;
     const { stiffness, damping } = read();
-    const goal = angleOf(value);
+    const set = angleOf(value);
+    const goal = read().endless ? set + Math.round((angle - set) / 360) * 360 : set;
     speed += ((goal - angle) * stiffness - speed * damping) * seconds;
     angle += speed * seconds;
     const resting = calm.matches || (Math.abs(goal - angle) < 0.02 && Math.abs(speed) < 0.05);
@@ -149,13 +154,15 @@ function createHand(root, start, read, tell) {
   });
   on('pointermove', (event) => {
     if (!grip) return;
-    const { min, max, sweep } = read();
+    const { min, max, sweep: turn, endless } = read();
+    const sweep = endless ? 360 : turn;
     const now = bearing(event);
     const moved = ((now - grip.pointer + 540) % 360) - 180;
-    grip = { pointer: now, raw: Math.min(sweep / 2, Math.max(-sweep / 2, grip.raw + moved)) };
+    const limit = endless ? Infinity : sweep / 2;
+    grip = { pointer: now, raw: Math.min(limit, Math.max(-limit, grip.raw + moved)) };
     angle = grip.raw;
     show();
-    choose(((angle + sweep / 2) / sweep) * (max - min) + min);
+    choose(((endless ? angle : angle + sweep / 2) / sweep) * (max - min) + min);
   });
   for (const type of ['pointerup', 'pointercancel']) {
     on(type, () => {
@@ -186,6 +193,9 @@ function createHand(root, start, read, tell) {
 
   return {
     point,
+    set(next) {
+      if (!grip) value = next;
+    },
     stop() {
       cancelAnimationFrame(frame);
       quit.abort();
@@ -199,7 +209,7 @@ const [degrees, colour] = root.querySelector('.oven').children;
 const min = Number(root.ariaValueMin);
 const max = Number(root.ariaValueMax);
 
-createHand(root, Number(root.ariaValueNow), () => ({ min, max, step, sweep, stiffness, damping }), (value) => {
+createHand(root, Number(root.ariaValueNow), () => ({ min, max, step, sweep, stiffness, damping, endless }), (value) => {
   root.ariaValueNow = String(value);
   root.ariaValueText = `${value} °C`;
   degrees.textContent = `${value}°`;

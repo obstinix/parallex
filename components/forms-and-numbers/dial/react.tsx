@@ -7,6 +7,7 @@ export function Dial({
   min = 0,
   max = 100,
   step = 1,
+  value,
   defaultValue = min,
   onValueChange,
   format = String,
@@ -15,22 +16,26 @@ export function Dial({
   sweep = 290,
   stiffness = 260,
   damping = 24,
+  endless = false,
 }: DialProps) {
-  const [value, setValue] = useState(defaultValue);
+  const [inner, setInner] = useState(defaultValue);
+  const shown = value ?? inner;
+  const whole = value === undefined ? inner : Math.round(value / step) * step;
   const root = useRef<HTMLDivElement>(null);
-  const live = useRef({ min, max, step, sweep, stiffness, damping });
+  const live = useRef({ min, max, step, sweep, stiffness, damping, endless });
   const hand = useRef<ReturnType<typeof createHand>>(null);
   const change = useRef(onValueChange);
 
   useEffect(() => {
-    live.current = { min, max, step, sweep, stiffness, damping };
+    live.current = { min, max, step, sweep, stiffness, damping, endless };
     change.current = onValueChange;
+    if (value !== undefined) hand.current?.set(value);
     hand.current?.point();
   });
 
   useEffect(() => {
-    const made = createHand(root.current!, defaultValue, () => live.current, (next) => {
-      setValue(next);
+    const made = createHand(root.current!, shown, () => live.current, (next) => {
+      setInner(next);
       change.current?.(next);
     });
     hand.current = made;
@@ -46,15 +51,15 @@ export function Dial({
       aria-label={label}
       aria-valuemin={min}
       aria-valuemax={max}
-      aria-valuenow={value}
-      aria-valuetext={format(value)}
+      aria-valuenow={whole}
+      aria-valuetext={format(whole)}
       style={{ '--size': typeof size === 'number' ? `${size}px` : size } as CSSProperties}
     >
       <style href="dial" precedence="component">{css}</style>
       <span className="dial-turn">
         <span className="dial-notch" />
       </span>
-      <span className="dial-face">{children ? children(value) : format(value)}</span>
+      <span className="dial-face">{children ? children(whole) : format(whole)}</span>
     </div>
   );
 }
@@ -64,6 +69,7 @@ export type DialProps = {
   min?: number;
   max?: number;
   step?: number;
+  value?: number;
   defaultValue?: number;
   onValueChange?: (value: number) => void;
   format?: (value: number) => string;
@@ -72,9 +78,10 @@ export type DialProps = {
   sweep?: number;
   stiffness?: number;
   damping?: number;
+  endless?: boolean;
 };
 
-type Settings = { min: number; max: number; step: number; sweep: number; stiffness: number; damping: number };
+type Settings = { min: number; max: number; step: number; sweep: number; stiffness: number; damping: number; endless: boolean };
 
 function createHand(root: HTMLElement, start: number, read: () => Settings, tell: (value: number) => void) {
   const turn = root.querySelector<HTMLElement>('.dial-turn')!;
@@ -87,7 +94,8 @@ function createHand(root: HTMLElement, start: number, read: () => Settings, tell
   let speed = 0;
 
   const angleOf = (next: number) => {
-    const { min, max, sweep } = read();
+    const { min, max, sweep, endless } = read();
+    if (endless) return ((next - min) / (max - min)) * 360;
     return ((next - min) / (max - min) - 0.5) * sweep;
   };
   let angle = angleOf(value);
@@ -95,8 +103,10 @@ function createHand(root: HTMLElement, start: number, read: () => Settings, tell
   const show = () => turn.style.setProperty('--angle', `${angle.toFixed(2)}deg`);
 
   function choose(next: number) {
-    const { min, max, step } = read();
-    const snapped = Math.min(max, Math.max(min, Math.round((next - min) / step) * step + min));
+    const { min, max, step, endless } = read();
+    const whole = Math.round((next - min) / step) * step;
+    const room = max - min;
+    const snapped = endless ? (((whole % room) + room) % room) + min : Math.min(max, Math.max(min, whole + min));
     if (snapped === value) return;
     value = snapped;
     tell(value);
@@ -106,7 +116,8 @@ function createHand(root: HTMLElement, start: number, read: () => Settings, tell
     const seconds = Math.min((now - last) / 1000, 0.032);
     last = now;
     const { stiffness, damping } = read();
-    const goal = angleOf(value);
+    const set = angleOf(value);
+    const goal = read().endless ? set + Math.round((angle - set) / 360) * 360 : set;
     speed += ((goal - angle) * stiffness - speed * damping) * seconds;
     angle += speed * seconds;
     const resting = calm.matches || (Math.abs(goal - angle) < 0.02 && Math.abs(speed) < 0.05);
@@ -140,13 +151,15 @@ function createHand(root: HTMLElement, start: number, read: () => Settings, tell
   });
   on('pointermove', (event) => {
     if (!grip) return;
-    const { min, max, sweep } = read();
+    const { min, max, sweep: turn, endless } = read();
+    const sweep = endless ? 360 : turn;
     const now = bearing(event);
     const moved = ((now - grip.pointer + 540) % 360) - 180;
-    grip = { pointer: now, raw: Math.min(sweep / 2, Math.max(-sweep / 2, grip.raw + moved)) };
+    const limit = endless ? Infinity : sweep / 2;
+    grip = { pointer: now, raw: Math.min(limit, Math.max(-limit, grip.raw + moved)) };
     angle = grip.raw;
     show();
-    choose(((angle + sweep / 2) / sweep) * (max - min) + min);
+    choose(((endless ? angle : angle + sweep / 2) / sweep) * (max - min) + min);
   });
   for (const type of ['pointerup', 'pointercancel'] as const) {
     on(type, () => {
@@ -177,6 +190,9 @@ function createHand(root: HTMLElement, start: number, read: () => Settings, tell
 
   return {
     point,
+    set(next: number) {
+      if (!grip) value = next;
+    },
     stop() {
       cancelAnimationFrame(frame);
       quit.abort();

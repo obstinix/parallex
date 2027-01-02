@@ -13,12 +13,14 @@ export const meta: Meta = {
   demo: { label: 'Volume' },
   props: [
     { name: 'label', type: 'string', does: 'Names the slider for screen readers. Required.' },
+    { name: 'value', type: 'number', does: 'Sets the level from outside, from 0 to 100. Leave it out to let the slider keep its own.' },
     { name: 'defaultValue', type: 'number', standard: '62', does: 'Where it starts, from 0 to 100.' },
     { name: 'onValueChange', type: '(value: number) => void', does: 'Runs for each new whole value, also during a drag.' },
     { name: 'width', type: 'number | string', standard: '132', does: 'Width, in pixels or as any CSS length.' },
     { name: 'height', type: 'number | string', standard: '340', does: 'Height, in pixels or as any CSS length.' },
     { name: 'give', type: 'number', standard: '0.12', does: 'How far it stretches past an end, as a share of its height.' },
     { name: 'step', type: 'number', standard: '5', does: 'How much an arrow key changes it.' },
+    { name: 'lying', type: 'boolean', standard: 'false', does: 'Lays it on its side, full to the right. Swap width and height with it.' },
   ],
   options: [
     { prop: 'width', name: 'Width', react: 'width = ', html: '--width: ', min: 48, max: 260, step: 2, unit: 'px' },
@@ -37,7 +39,7 @@ export const meta: Meta = {
     {
       name: 'Value',
       selector: '.volume-value',
-      react: ['<span className="volume-value">{value}</span>', '.volume-value {'],
+      react: ['<span className="volume-value">{Math.round(shown)}</span>', '.volume-value {'],
       html: ['<span class="volume-value">62</span>', '.volume-value {'],
     },
     {
@@ -55,7 +57,7 @@ export const meta: Meta = {
   calm: 'With reduced motion on, level and bar take their new size at once.',
   cleanUp: 'On unmount it removes every listener with one abort signal. Nothing else is left running.',
   mustNotBreak: [
-    'It is a vertical slider to assistive technology, with a name and a value.',
+    'It is a slider to assistive technology, with a name, a value and its direction.',
     'Touching it never makes the level jump.',
     'The level follows the finger one to one between the ends.',
     'The number stays readable on both sides of the edge of the level.',

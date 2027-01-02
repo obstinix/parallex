@@ -19,6 +19,7 @@ export const meta: Meta = {
     { name: 'min', type: 'number', standard: '0', does: 'Lowest value.' },
     { name: 'max', type: 'number', standard: '100', does: 'Highest value.' },
     { name: 'step', type: 'number', standard: '1', does: 'Distance between two values.' },
+    { name: 'value', type: 'number', does: 'Turns it from outside. Leave it out to let the dial keep its own.' },
     { name: 'defaultValue', type: 'number', does: 'Where it starts. The lowest value if left out.' },
     { name: 'onValueChange', type: '(value: number) => void', does: 'Runs for each new value, also while it is being turned.' },
     { name: 'format', type: '(value: number) => string', does: 'Writes the value for the face and for screen readers.' },
@@ -27,6 +28,7 @@ export const meta: Meta = {
     { name: 'sweep', type: 'number', standard: '290', does: 'Degrees between the lowest and the highest value.' },
     { name: 'stiffness', type: 'number', standard: '260', does: 'How hard the hand is pulled to its step.' },
     { name: 'damping', type: 'number', standard: '24', does: 'How soon it stops swinging.' },
+    { name: 'endless', type: 'boolean', standard: 'false', does: 'Takes the stops away. It turns on and on, and the highest value is followed by the lowest.' },
   ],
   options: [
     { prop: 'size', name: 'Size', react: 'size = ', html: '--size: ', min: 90, max: 420, step: 5, unit: 'px' },
