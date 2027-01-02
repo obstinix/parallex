@@ -42,7 +42,7 @@
   align-items: center;
   gap: 0.5em;
   height: 100%;
-  padding: 0.35em 0 0 0.3em;
+  padding: 0.75em 0 0 0.3em;
   color: var(--ink);
   font-size: calc(var(--k) * 24px);
   font-weight: 620;
@@ -160,8 +160,8 @@
   display: grid;
   align-items: end;
   clip-path: inset(-100vh -100vh 0);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 620;
   line-height: 1.2;
 }
 
@@ -172,13 +172,20 @@
   background: var(--ink);
 }
 
+.body {
+  background:
+    radial-gradient(circle at 16% 76%, var(--signal) 0 calc(var(--k) * 4.5px), transparent calc(var(--k) * 5.5px)),
+    linear-gradient(color-mix(in srgb, var(--lettering), transparent 62%) 0 0) 50% 76% / 46% calc(var(--k) * 2px) no-repeat,
+    linear-gradient(to bottom, color-mix(in srgb, var(--machine), var(--lettering) 20%), var(--machine) 34%);
+}
+
 .body::before {
   content: '';
   position: absolute;
-  inset: 0 9% auto;
-  height: calc(var(--k) * 6px);
-  border-radius: 0 0 6px 6px;
-  background: var(--slate);
+  inset: calc(var(--k) * 5px) 8% auto;
+  height: calc(var(--k) * 9px);
+  border-radius: 99px;
+  background: black;
 }
 
 .body::after {

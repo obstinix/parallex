@@ -36,9 +36,28 @@
   line-height: 1;
 }
 
+.journey::before,
+.check::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 15px;
+  border-radius: 99px;
+  background: var(--machine);
+}
+
+.check {
+  height: 100%;
+}
+
+.check::before {
+  inset: 0 calc(var(--k) * 2px) auto;
+  height: calc(var(--k) * 12px);
+}
+
 .journey {
   position: relative;
-  padding-top: 18px;
+  padding-top: 27px;
   color: var(--ink);
   font-size: 26px;
   font-weight: 640;
@@ -92,4 +111,8 @@
 
 .meals :global(.canteen) {
   width: 100%;
+}
+
+.meals :global(.tabs-list button) {
+  color: color-mix(in srgb, var(--ink), transparent 22%);
 }

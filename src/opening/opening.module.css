@@ -185,8 +185,12 @@
     bottom: var(--s4);
   }
 
+  .actions {
+    gap: 6px;
+  }
+
   .actions > * {
-    padding-inline: var(--s4);
+    padding-inline: 14px;
   }
 
   .actions > .sound {

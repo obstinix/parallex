@@ -582,7 +582,7 @@ export function createWeave(width: number, height: number, cell: number, read: (
           const to = y * nx + x;
           if (cut[edge]) continue;
           const strain = strainAcross(head.at, dx !== 0) * 0.55 + strainAcross(to, dx !== 0) * 0.45 - 1;
-          const bias = (straight ? 1.12 - rage * 0.1 : 0.84 + rage * 0.1) * (1 + (chance() - 0.5) * (0.04 + rage * 0.5)) * (seamed[edge] ? 0.5 : 1) * (held[to] ? 0.6 : 1);
+          const bias = (straight ? 1.12 - rage * 0.1 : 0.84 + rage * 0.1) * (1 + (chance() - 0.5) * (0.04 + rage * 0.5)) * (seamed[edge] ? 0.5 : 1) * (held[to] ? 0.3 : 1);
           if (strain * bias > best) {
             best = strain * bias;
             chosen = { edge, to, dx, dy };
@@ -691,9 +691,9 @@ export function createWeave(width: number, height: number, cell: number, read: (
       for (const { point, x, y, weight } of hand.grip) {
         if (org[point]! < 0) continue;
         const at = point * 3;
-        held[org[point]!] = weight > 0.4 ? 1 : 0;
-        P[at] = P[at]! + (hand.atX + x * 0.62 - P[at]!) * 0.62 * weight;
-        P[at + 1] = P[at + 1]! + (hand.atY + y * 0.62 - P[at + 1]!) * 0.62 * weight;
+        if (weight > 0.1) held[org[point]!] = 1;
+        P[at] = P[at]! + (hand.atX + x * 0.9 - P[at]!) * 0.62 * weight;
+        P[at + 1] = P[at + 1]! + (hand.atY + y * 0.9 - P[at + 1]!) * 0.62 * weight;
         P[at + 2] = P[at + 2]! + (LIFT * weight - P[at + 2]!) * 0.16;
       }
     }

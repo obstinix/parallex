@@ -73,11 +73,11 @@ export function Machine({ run, sound, phone, size, open, onMoved, onReady }: Pro
   };
 
   return (
-    <div ref={root} className={styles.machine} inert={!open} data-machine>
+    <div ref={root} className={styles.machine} inert={!open} data-machine data-phone={phone || undefined}>
       <div className={styles.holes} />
       <div className={styles.lamp} data-lamp />
       <div className={styles.corners} />
-      <h2 className={styles.title} data-phone={phone || undefined}>
+      <h2 className={styles.title}>
         Every part is a component. <span>Pick one up and move it.</span>
       </h2>
       <canvas className={styles.layer} data-under aria-hidden="true" />

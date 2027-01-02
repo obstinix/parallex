@@ -78,7 +78,11 @@ const Count = ({ live }: Props) => {
 
 const Check = ({ live }: Props) => {
   const checked = useLive(live, 'checked');
-  return <Checkbox checked={checked}>{checked ? 'Made it' : 'Not yet'}</Checkbox>;
+  return (
+    <div className={styles.check}>
+      <Checkbox checked={checked}>{checked ? 'Made it' : 'Not yet'}</Checkbox>
+    </div>
+  );
 };
 
 const Stars = ({ live, k, phone }: Props) => {
@@ -90,7 +94,7 @@ const Toaster = ({ live, k }: Props) => {
   const toasts = useLive(live, 'toasts');
   return (
     <div className={pieces.toaster}>
-      <div className={pieces.slot} style={{ zoom: k * 0.86 } as CSSProperties}>
+      <div className={pieces.slot} style={{ zoom: k * 0.82 } as CSSProperties}>
         <ToastStack toasts={toasts} time={3.4} most={2} onGone={(id) => live.set('toasts', live.get('toasts').filter((toast) => toast.id !== id))} />
       </div>
       <div className={pieces.body} />

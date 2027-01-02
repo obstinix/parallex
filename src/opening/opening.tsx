@@ -30,6 +30,7 @@ export function Opening() {
   const [moved, setMoved] = useState(false);
   const [loud, setLoud] = useState(false);
   const [calm, setCalm] = useState(false);
+  const [under, setUnder] = useState({ left: true, right: true });
 
   useEffect(() => {
     let gone = false;
@@ -47,6 +48,7 @@ export function Opening() {
       show.current = createShow(box, canvas.current!, run, {
         phase: setPhase,
         covered: setCovered,
+        under: (left, right) => setUnder((now) => (now.left === left && now.right === right ? now : { left, right })),
         ready: () => setMode('cloth'),
         lost: () => setMode('still'),
       });
@@ -70,19 +72,22 @@ export function Opening() {
   }, [mode]);
 
   useEffect(() => {
-    document.documentElement.dataset.under = phase === 'open' ? 'wall' : 'cloth';
-    const look = () => {
+    const { dataset } = document.documentElement;
+    const tell = () => {
       const past = scene.current!.getBoundingClientRect().bottom < 60;
-      if (past) delete document.documentElement.dataset.under;
-      else document.documentElement.dataset.under = phase === 'open' ? 'wall' : 'cloth';
+      for (const side of ['left', 'right'] as const) {
+        if (past) delete dataset[side];
+        else dataset[side] = under[side] ? 'cloth' : 'wall';
+      }
     };
-    look();
-    window.addEventListener('scroll', look, { passive: true });
+    tell();
+    window.addEventListener('scroll', tell, { passive: true });
     return () => {
-      window.removeEventListener('scroll', look);
-      delete document.documentElement.dataset.under;
+      window.removeEventListener('scroll', tell);
+      delete dataset.left;
+      delete dataset.right;
     };
-  }, [phase]);
+  }, [under]);
 
   const torn = phase === 'torn' || phase === 'open';
   const phone = size ? size.width / size.height < 0.9 : false;

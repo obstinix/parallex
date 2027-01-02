@@ -5,7 +5,7 @@ import type { Run } from '@/machine/run.ts';
 
 export type Phase = 'whole' | 'torn' | 'open' | 'sewing';
 export type Show = NonNullable<ReturnType<typeof createShow>>;
-type Hooks = { phase: (phase: Phase) => void; covered: (on: boolean) => void; ready: () => void; lost: () => void };
+type Hooks = { phase: (phase: Phase) => void; covered: (on: boolean) => void; under: (left: boolean, right: boolean) => void; ready: () => void; lost: () => void };
 type Point = readonly [number, number];
 
 const FRAME = 1000 / 60;
@@ -157,6 +157,13 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
     if (next === phase) return;
     phase = next;
     hooks.phase(next);
+    if (next === 'open') cover(false);
+  }
+
+  function cover(on: boolean) {
+    if (on === covered) return;
+    covered = on;
+    hooks.covered(on);
   }
 
   function letGo() {
@@ -239,12 +246,6 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
     return [((width * 0.5 - x) / width) * 0.5, 0.34 + ((height * 0.5 - y) / height) * 0.3];
   }
 
-  function cover(on: boolean) {
-    if (on === covered) return;
-    covered = on;
-    hooks.covered(on);
-  }
-
   const shareOfScroll = () => {
     const room = scene.parentElement!.offsetHeight - scene.offsetHeight;
     return room > 0 ? Math.min(1, Math.max(0, -scene.parentElement!.getBoundingClientRect().top / room)) : 0;
@@ -294,6 +295,7 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
       turn('whole');
     }
     if (phase === 'whole' && weave.torn > nick + 7) turn('torn');
+    if (ticks % 10 === 0) hooks.under(weave.over(74, 38), weave.over(width - Math.min(200, width * 0.2), 38));
     if (ticks % 12 === 0 && phase === 'torn' && !hand && !pull) {
       const open = weave.share();
       releaseAt = open > ENOUGH ? releaseAt || ticks : 0;

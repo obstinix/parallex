@@ -17,6 +17,10 @@
       transparent calc(var(--k, 1) * 3.5px)
     )
     calc(var(--shift-x, 0px) + var(--pitch) / 2) calc(var(--shift-y, 0px) + var(--pitch) / 2) / var(--pitch) var(--pitch);
+  mask:
+    linear-gradient(to bottom, transparent var(--s8), black var(--s9)),
+    radial-gradient(calc(var(--k, 1) * 640px) calc(var(--k, 1) * 190px) at calc(var(--shift-x, 0px) + var(--k, 1) * 240px) calc(var(--shift-y, 0px) + var(--k, 1) * 156px), transparent 62%, black);
+  mask-composite: intersect;
 }
 
 .lamp {
@@ -67,14 +71,21 @@
   display: block;
 }
 
-.title[data-phone] {
-  top: auto;
-  bottom: calc(var(--s4) * 2 + var(--action));
-  max-width: none;
-  color: var(--lettering);
-  font-size: 1.25rem;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+.machine[data-phone] {
+  --count: 41px;
+  --send: 18px;
+}
+
+.machine[data-phone] .holes {
+  --pitch: calc(var(--k, 1) * 26px);
+  mask: linear-gradient(to bottom, transparent var(--s8), black var(--s9));
+}
+
+.machine[data-phone] .title {
+  top: calc(var(--shift-y, 0px) + var(--k, 1) * 84px);
+  max-width: calc(var(--k, 1) * 176px);
+  font-size: calc(var(--k, 1) * 25px);
+  letter-spacing: -0.04em;
 }
 
 .part {
