@@ -1,7 +1,6 @@
 'use client';
 
 import { type CSSProperties, type PointerEvent, useRef, useState } from 'react';
-import type { Group } from '../../components/meta.ts';
 import type { Entry } from '@/library/search.ts';
 import styles from './ruler.module.css';
 
@@ -16,14 +15,18 @@ const reveal = (id: string) => {
   scrollBy({ top: box.top - 90 - Math.max(0, (room - box.height) / 2), behavior: 'instant' });
 };
 
-type Props = { groups: [Group, Entry[]][]; at: string };
+type Props = { entries: Entry[]; at: string; onAsk: (id: string) => void };
 
-export function Ruler({ groups, at }: Props) {
+export function Ruler({ entries, at, onAsk }: Props) {
   const root = useRef<HTMLElement>(null);
   const held = useRef(false);
   const [near, setNear] = useState('');
-  const count = groups.reduce((sum, [, entries]) => sum + entries.length, 0);
-  const named = groups.flatMap(([, entries]) => entries).find((entry) => entry.id === (near || at));
+  const named = entries.find((entry) => entry.id === (near || at));
+
+  const jump = (id: string) => {
+    onAsk(id);
+    reveal(id);
+  };
 
   const measure = (event: PointerEvent) => {
     const across = matchMedia(FOOT).matches;
@@ -42,7 +45,7 @@ export function Ruler({ groups, at }: Props) {
     const id = measure(event);
     if (id === near) return;
     setNear(id);
-    if (held.current) reveal(id);
+    if (held.current) jump(id);
   };
 
   const leave = () => {
@@ -57,7 +60,7 @@ export function Ruler({ groups, at }: Props) {
       className={styles.ruler}
       aria-label="All components"
       data-reading={near !== '' || undefined}
-      style={{ '--count': count + groups.length * 0.8 } as CSSProperties}
+      style={{ '--count': entries.length } as CSSProperties}
       onPointerMove={read}
       onPointerLeave={leave}
       onPointerDown={(event) => {
@@ -66,7 +69,7 @@ export function Ruler({ groups, at }: Props) {
         event.currentTarget.setPointerCapture(event.pointerId);
         const id = measure(event);
         setNear(id);
-        reveal(id);
+        jump(id);
       }}
       onPointerUp={(event) => {
         held.current = false;
@@ -79,19 +82,12 @@ export function Ruler({ groups, at }: Props) {
       onDragStart={(event) => event.preventDefault()}
     >
       <p className={styles.now} aria-hidden="true">{named?.name}</p>
-      <ul className={styles.groups}>
-        {groups.map(([group, entries]) => (
-          <li key={group}>
-            <span className={styles.group}>{group}</span>
-            <ul>
-              {entries.map((entry) => (
-                <li key={entry.id}>
-                  <a href={`#${entry.id}`} data-at={entry.id === at || undefined} data-near={entry.id === near || undefined}>
-                    <span>{entry.name}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
+      <ul>
+        {entries.map((entry) => (
+          <li key={entry.id}>
+            <a href={`#${entry.id}`} data-at={entry.id === at || undefined} data-near={entry.id === near || undefined}>
+              <span>{entry.name}</span>
+            </a>
           </li>
         ))}
       </ul>

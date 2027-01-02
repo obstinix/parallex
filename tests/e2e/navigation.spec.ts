@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { pieces } from './helpers.ts';
 
 const live = async (page: Page, address: string) => {
   await page.goto(address);
@@ -52,7 +53,7 @@ test('the component sheet opens with the Down key and gives the focus back', asy
   const opener = page.getByRole('link', { name: 'Components', exact: true });
   await opener.focus();
   await page.keyboard.press('ArrowDown');
-  await expect(page.getByRole('link', { name: 'Filings', exact: true })).toBeFocused();
+  await expect(page.getByRole('link', { name: pieces[0]!.name, exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(opener).toBeFocused();
 });

@@ -82,7 +82,7 @@ async function make(id: string, view: 'wide' | 'phone') {
 
 const jobs = ids.flatMap((id) => (['wide', 'phone'] as const).map((view) => ({ id, view })));
 await Promise.all(
-  Array.from({ length: 6 }, async () => {
+  Array.from({ length: Number(process.env.WORKERS ?? 6) }, async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       try {
         await make(job.id, job.view);

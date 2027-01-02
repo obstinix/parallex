@@ -38,24 +38,11 @@
   margin-top: var(--s8);
 }
 
-.groups {
-  display: grid;
-  gap: var(--s10);
-}
-
-.group h2 {
-  margin-bottom: var(--s5);
-  font-size: var(--title-size);
-  font-weight: var(--title-weight);
-  font-stretch: var(--title-width);
-  line-height: var(--title-line);
-  letter-spacing: var(--title-track);
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--s6) var(--gutter);
+  grid-auto-rows: var(--packed);
+  column-gap: var(--gutter);
 }
 
 .none {
@@ -77,6 +64,7 @@
 
 @media (width < 760px) {
   .grid {
+    grid-auto-rows: auto;
     column-gap: 0;
   }
 }

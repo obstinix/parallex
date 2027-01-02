@@ -13,29 +13,6 @@
   display: none;
 }
 
-.groups > li {
-  position: relative;
-  padding-bottom: calc(var(--tick-row) * 0.8);
-}
-
-.group {
-  position: absolute;
-  top: calc(var(--tick-row) / 2);
-  left: calc(var(--tick) + var(--s3));
-  color: var(--slate);
-  font-size: var(--small-size);
-  font-weight: var(--small-weight);
-  line-height: 1;
-  white-space: nowrap;
-  translate: 0 -50%;
-  transition: opacity var(--quick);
-}
-
-.ruler[data-reading] .group,
-.groups:has(a:focus-visible) .group {
-  opacity: 0.3;
-}
-
 .ruler a {
   position: relative;
   display: block;
@@ -111,35 +88,15 @@
     line-height: 1.2;
   }
 
-  .groups {
+  .ruler ul {
     position: absolute;
     inset: auto var(--edge) 0;
     display: flex;
-    gap: var(--s2);
     height: 50%;
   }
 
-  .groups > li {
-    display: flex;
-    flex: auto;
-    padding: 0;
-  }
-
-  .groups > li > ul {
-    display: flex;
+  .ruler li {
     flex: 1;
-  }
-
-  .groups > li > ul > li {
-    flex: 1;
-  }
-
-  .group {
-    position: absolute;
-    width: var(--hairline);
-    height: var(--hairline);
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 
   .ruler a {

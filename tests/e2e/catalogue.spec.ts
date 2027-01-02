@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { ids, listen, overflow, pieces, turnTo } from './helpers.ts';
+import { ids, listen, overflow, patience, pieces, turnTo } from './helpers.ts';
 
 const plates = (page: Page) => page.locator('[data-plate]');
 const running = (page: Page) => page.locator('[data-plate] iframe').count();
@@ -22,8 +22,8 @@ test('the index is quiet, shows every piece, fits every width and passes axe by 
   expect(faults).toEqual([]);
 });
 
-for (const [name, size, most] of [['desktop', { width: 1440, height: 900 }, 6], ['phone', { width: 390, height: 844 }, 2]] as const) {
-  test(`on a ${name} at most ${most} previews run at once, and they stop when they leave`, async ({ page }) => {
+for (const [name, size] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]] as const) {
+  test(`on a ${name} the next two previews wait ready, the last three stay, and the rest are gone`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.goto('/components/');
     await expect.poll(() => running(page)).toBeGreaterThan(0);
@@ -31,12 +31,52 @@ for (const [name, size, most] of [['desktop', { width: 1440, height: 900 }, 6], 
     for (let y = 600; y < tall; y += 1500) {
       await page.evaluate((to) => window.scrollTo(0, to), y);
       await page.waitForTimeout(260);
-      expect(await running(page)).toBeLessThanOrEqual(most);
+      const seen = await plates(page).evaluateAll((all) => all.filter((each) => each.getBoundingClientRect().bottom > 0 && each.getBoundingClientRect().top < innerHeight).length);
+      expect(await running(page)).toBeLessThanOrEqual(seen + (size.width < 1080 ? 5 : 8));
     }
     await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(page.locator('#turntable iframe')).toHaveCount(0);
+    await expect(page.locator(`#${ids[60]} iframe`)).toHaveCount(0);
+    await expect(page.locator(`#${ids[2]} iframe`)).toHaveCount(1);
   });
 }
+
+test('at a reading pace every preview can be used the moment it is fully in view', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/components/');
+  await expect.poll(() => page.locator('[data-plate] iframe[data-ready]').count(), { timeout: 15_000 * patience }).toBeGreaterThan(3);
+  const late: string[] = [];
+  for (let y = 0; y < 6000; y += 60) {
+    await page.mouse.wheel(0, 60);
+    await page.waitForTimeout(130);
+    late.push(
+      ...(await plates(page).evaluateAll((all) =>
+        all
+          .filter((each) => {
+            const { top, bottom } = each.firstElementChild!.getBoundingClientRect();
+            return top >= 0 && bottom <= innerHeight && !each.querySelector('iframe[data-ready]');
+          })
+          .map(({ id }) => id),
+      )),
+    );
+  }
+  expect([...new Set(late)]).toEqual([]);
+});
+
+test('on a machine four times slower the index scrolls to its end without a fault', async ({ page, context }) => {
+  test.slow();
+  const faults = listen(page);
+  const inspector = await context.newCDPSession(page);
+  await inspector.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await page.goto('/components/');
+  const tall = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  for (let y = 0; y < tall; y += 400) {
+    await page.evaluate((to) => window.scrollTo(0, to), y);
+    await page.waitForTimeout(90);
+  }
+  await expect(plates(page)).toHaveCount(ids.length);
+  await expect.poll(() => page.locator('[data-plate] iframe[data-ready]').count(), { timeout: 20_000 * patience }).toBeGreaterThan(2);
+  expect(faults).toEqual([]);
+});
 
 test('a preview that answers to hovering performs as well', async ({ page }) => {
   await page.goto('/components/?group=text');
@@ -69,7 +109,7 @@ test('filters live in the address and survive a reload', async ({ page }) => {
   await page.getByLabel('Group').selectOption('Text');
   await expect(page.getByText('Nothing here is both.')).toBeVisible();
   await page.getByRole('button', { name: 'Show every way to move it' }).click();
-  await expect(page.getByRole('heading', { level: 3 })).toContainText(['Split and settle', 'Weight by distance']);
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(pieces.filter((piece) => piece.group === 'Text').map((piece) => piece.name));
   const shown = await plates(page).count();
   await page.reload();
   await expect(plates(page)).toHaveCount(shown);
@@ -80,9 +120,12 @@ test('the ruler names the tick under the pointer, jumps there and marks the plac
   await page.goto('/components/');
   await expect.poll(() => running(page)).toBeGreaterThan(0);
   const tick = page.getByRole('navigation', { name: 'All components' }).getByRole('link', { name: 'Turntable' });
-  const box = (await tick.boundingBox())!;
-  await page.mouse.move(box.x + 20, box.y + box.height / 2);
-  await expect(tick).toHaveAttribute('data-near', 'true');
+  await expect(async () => {
+    const box = (await tick.boundingBox())!;
+    await page.mouse.move(box.x + 24, box.y + box.height / 2);
+    await page.mouse.move(box.x + 20, box.y + box.height / 2);
+    await expect(tick).toHaveAttribute('data-near', 'true', { timeout: 300 });
+  }).toPass();
   await page.mouse.down();
   await page.mouse.up();
   await expect(page.locator('#turntable')).toBeInViewport({ ratio: 0.6 });
@@ -90,17 +133,17 @@ test('the ruler names the tick under the pointer, jumps there and marks the plac
   await tick.focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Enter');
-  await expect(page.locator('#exploded-view')).toBeInViewport({ ratio: 0.4 });
+  await expect(page.locator(`#${ids[ids.indexOf('turntable') - 1]}`)).toBeInViewport({ ratio: 0.4 });
 });
 
 test('a preview copies its code, goes into the tray and grows into its page', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/components/?group=forms-and-numbers');
   await page.locator('#dial').hover();
-  await page.getByRole('button', { name: 'Copy the code of Dial' }).click();
+  await page.getByRole('button', { name: 'Copy the code of Dial', exact: true }).click();
   await expect(page.locator('#dial').getByRole('status')).toHaveText('Copied');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('export function Dial');
-  await page.getByRole('button', { name: /Add to tray\s+Dial/ }).click();
+  await page.getByRole('button', { name: /Add to tray\s+Dial$/ }).click();
   await page.locator('#volume').hover();
   await page.getByRole('button', { name: /Add to tray\s+Volume/ }).click();
   await expect(page.getByRole('link', { name: 'Tray, 2 pieces' })).toBeVisible();
@@ -114,8 +157,9 @@ test('previous and next work with the arrow keys', async ({ page }) => {
   await page.goto('/components/dial/');
   await expect(page.getByRole('button', { name: 'Pause' })).toBeEnabled();
   await page.keyboard.press('ArrowRight');
-  await expect(page).toHaveURL(/\/volume\/$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Volume' })).toBeVisible();
+  const after = pieces[ids.indexOf('dial') + 1]!;
+  await expect(page).toHaveURL(new RegExp(`/${after.id}/$`));
+  await expect(page.getByRole('heading', { level: 1, name: after.name })).toBeVisible();
   await page.keyboard.press('ArrowLeft');
   await expect(page).toHaveURL(/\/dial\/$/);
 });

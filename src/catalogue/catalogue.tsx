@@ -6,6 +6,8 @@ import { index } from '../../.generated/index.ts';
 import { byGroup, type Entry } from '@/library/search.ts';
 import { Choice } from '@/ui/choice.tsx';
 import styles from './catalogue.module.css';
+import { isTired } from './pace.ts';
+import { packMedium, packWide } from './pack.ts';
 import { Plate } from './plate.tsx';
 import { Ruler } from './ruler.tsx';
 
@@ -50,66 +52,68 @@ function sort(name: string, value: string) {
 
 const same = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((each) => b.has(each));
 
+const AHEAD = { one: 2, many: 5 };
+const KEPT = 3;
+
 function useLive(shown: Entry[]) {
   const [live, setLive] = useState<Set<string>>(new Set());
   const [at, setAt] = useState('');
+  const asked = useRef('');
 
   useEffect(() => {
-    const most = matchMedia('(pointer: coarse), (width < 760px)').matches ? 2 : 6;
-    let hovered = '';
-    let waiting: ReturnType<typeof setTimeout> | undefined;
+    let places: { id: string; top: number; bottom: number }[] = [];
+    let left: string[] = [];
+    let before = new Set<string>();
+    let last = scrollY;
+    let down = true;
     let frame = 0;
 
-    const look = (settled: boolean) => {
-      const plates = [...document.querySelectorAll<HTMLElement>('[data-plate]')].map((element) => {
-        const box = element.getBoundingClientRect();
-        return { id: element.dataset.plate!, far: Math.abs(box.top + box.height / 2 - innerHeight / 2), on: box.bottom > 0 && box.top < innerHeight, middle: box.bottom > innerHeight * 0.18 && box.top < innerHeight * 0.82 };
-      });
-      plates.sort((a, b) => a.far - b.far);
-      setAt(plates[0]?.id ?? '');
-      setLive((now) => {
-        const kept = plates.filter(({ id, on }) => on && now.has(id)).map(({ id }) => id);
-        const wanted = settled ? plates.filter(({ middle }) => middle).map(({ id }) => id) : [];
-        const next = new Set([...(settled ? wanted : kept), ...(settled ? kept : [])].slice(0, most));
-        if (hovered && settled && !next.has(hovered)) {
-          if (next.size >= most) next.delete([...next].at(-1)!);
-          next.add(hovered);
-        }
-        return same(now, next) ? now : next;
-      });
-    };
-    const settle = () => {
-      clearTimeout(waiting);
-      waiting = setTimeout(() => look(true), 160);
+    const look = () => {
+      frame = 0;
+      const [top, bottom] = [scrollY, scrollY + innerHeight];
+      if (top !== last) down = top > last;
+      last = top;
+      const on = places.filter((each) => each.bottom > top && each.top < bottom);
+      const ahead = innerWidth < 1080 || isTired() ? AHEAD.one : AHEAD.many;
+      const below = places.filter((each) => each.top >= bottom).slice(0, ahead);
+      const above = places.filter((each) => each.bottom <= top).slice(-ahead).reverse();
+      const next = (down ? [...below, ...above] : [...above, ...below]).slice(0, ahead);
+      const wanted = new Set([...on, ...next].map(({ id }) => id));
+      left = [...[...before].filter((id) => !wanted.has(id)), ...left.filter((id) => !wanted.has(id) && !before.has(id))].slice(0, KEPT);
+      before = wanted;
+      const all = new Set([...wanted, ...left]);
+      setLive((now) => (same(now, all) ? now : all));
+      const middle = (top + bottom) / 2;
+      const nearest = on.reduce((best, each) => (Math.abs((each.top + each.bottom) / 2 - middle) < Math.abs((best.top + best.bottom) / 2 - middle) ? each : best), on[0] ?? { id: '', top: 0, bottom: 0 });
+      const named = on.find((each) => each.id === asked.current && each.top >= top && each.bottom <= bottom + 60);
+      if (!named) asked.current = '';
+      setAt(named?.id ?? nearest.id);
     };
     const follow = () => {
-      settle();
-      frame ||= requestAnimationFrame(() => {
-        frame = 0;
-        look(false);
-      });
+      frame ||= requestAnimationFrame(look);
     };
-    const point = (event: PointerEvent) => {
-      const over = (event.target as Element).closest?.<HTMLElement>('[data-plate]')?.dataset.plate ?? '';
-      if (over === hovered || event.pointerType !== 'mouse') return;
-      hovered = over;
-      settle();
+    const measure = () => {
+      places = [...document.querySelectorAll<HTMLElement>('[data-plate]')]
+        .map((element) => {
+          const box = element.getBoundingClientRect();
+          return { id: element.dataset.plate!, top: box.top + scrollY, bottom: box.bottom + scrollY };
+        })
+        .sort((a, b) => a.top - b.top);
+      follow();
     };
 
-    look(true);
+    measure();
+    const sized = new ResizeObserver(measure);
+    sized.observe(document.body);
     window.addEventListener('scroll', follow, { passive: true });
-    window.addEventListener('resize', follow);
-    window.addEventListener('pointerover', point);
     return () => {
-      clearTimeout(waiting);
       cancelAnimationFrame(frame);
+      sized.disconnect();
       window.removeEventListener('scroll', follow);
-      window.removeEventListener('resize', follow);
-      window.removeEventListener('pointerover', point);
     };
   }, [shown]);
 
-  return { live, at };
+  return { live, at, ask: (id: string) => void (asked.current = id) };
 }
 
 export function Catalogue() {
@@ -130,9 +134,12 @@ export function Catalogue() {
       ),
     [group, input, needed],
   );
-  const groups = byGroup(shown);
   const loose = shown.length !== index.length;
-  const { live, at } = useLive(shown);
+  const [wide, medium] = useMemo(() => {
+    const ids = shown.map(({ id }) => id);
+    return [packWide(ids, !loose), packMedium(ids)];
+  }, [shown, loose]);
+  const { live, at, ask } = useLive(shown);
 
   return (
     <>
@@ -163,18 +170,14 @@ export function Catalogue() {
       </div>
 
       <div className={styles.body}>
-        <Ruler groups={groups} at={at} />
-        <div ref={list} className={styles.groups}>
-          {groups.map(([name, entries], position) => (
-            <section key={name} className={styles.group} data-section={name} aria-labelledby={slug(name)}>
-              <h2 id={slug(name)}>{name}</h2>
-              <div className={styles.grid}>
-                {entries.map((entry) => (
-                  <Plate key={entry.id} entry={entry} live={live.has(entry.id)} loose={loose} eager={position === 0} />
-                ))}
-              </div>
-            </section>
-          ))}
+        <Ruler entries={shown} at={at} onAsk={ask} />
+        <div ref={list}>
+          <h2 className="visually-hidden">{groupNames.find((name) => slug(name) === group) ?? 'Best first'}</h2>
+          <div className={styles.grid}>
+            {shown.map((entry, position) => (
+              <Plate key={entry.id} entry={entry} live={live.has(entry.id)} wide={wide.get(entry.id)!} medium={medium.get(entry.id)!} eager={position < 3} />
+            ))}
+          </div>
           {shown.length ? null : (
             <p className={styles.none}>
               Nothing here is both. <button type="button" onClick={() => sort('input', '')}>Show every way to move it</button>

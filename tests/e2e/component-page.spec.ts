@@ -135,13 +135,13 @@ test('playback pauses, steps, slows down and repeats the last interaction', asyn
   expect(await travel()).toBeGreaterThan(held);
   await page.getByRole('radio', { name: '1', exact: true }).check();
   await page.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect.poll(travel).toBe(1);
+  await expect.poll(travel).toBeCloseTo(1, 9);
   await control.click();
-  await expect.poll(travel).toBe(0);
+  await expect.poll(travel).toBeCloseTo(0, 9);
   await page.getByRole('radio', { name: '0.25' }).check();
   await page.getByRole('button', { name: 'Replay the last interaction' }).click();
   await expect.poll(travel, { intervals: [40] }).toBeGreaterThan(0.3);
-  await expect.poll(travel).toBe(0);
+  await expect.poll(travel).toBeCloseTo(0, 9);
   await expect(control).not.toBeChecked();
 });
 

@@ -1,9 +1,9 @@
 .plate {
   display: flex;
   flex-direction: column;
-  grid-column: var(--wide);
-  grid-row-end: var(--wide-rows);
+  grid-area: var(--wide);
   min-width: 0;
+  padding-bottom: var(--s5);
   scroll-margin: calc(var(--bar) + var(--s5));
 }
 
@@ -13,8 +13,8 @@
 
 .show {
   position: relative;
-  flex: 1 0 auto;
-  height: var(--wide-tall);
+  flex: 1 1 0;
+  min-height: 0;
   overflow: hidden;
   border-radius: var(--r-stage);
 }
@@ -25,7 +25,6 @@
 
 .show picture,
 .show img,
-.frame,
 .cover {
   position: absolute;
   inset: 0;
@@ -41,32 +40,16 @@
   object-fit: cover;
 }
 
-.frame {
-  border: 0;
-  opacity: 0;
-  color-scheme: inherit;
-  transition: opacity var(--small-change);
-}
-
-.frame[data-ready] {
-  opacity: 1;
-}
-
-.show:has(.frame[data-ready]) picture {
-  opacity: 0;
-  transition: opacity var(--small-change);
-}
-
-.frame[data-scrolls] {
-  pointer-events: none;
+.show:has([data-running][data-ready]) picture {
+  visibility: hidden;
 }
 
 .cover {
   display: none;
 }
 
-.show:has(.frame[data-scrolls]) .cover,
-.show:not(:has(.frame)) .cover {
+.show:has([data-running][data-scrolls]) .cover,
+.show:not(:has([data-running])) .cover {
   display: block;
 }
 
@@ -113,22 +96,17 @@
 
 @media (width < 1080px) {
   .plate {
-    grid-column: var(--medium);
-    grid-row-end: auto;
-  }
-
-  .show {
-    flex: none;
-    height: var(--medium-tall);
+    grid-area: var(--medium);
   }
 }
 
 @media (width < 760px) {
   .plate {
-    grid-column: 1 / -1;
+    grid-area: auto / 1 / auto / -1;
   }
 
   .show {
+    flex: none;
     height: var(--phone-tall);
   }
 
@@ -146,22 +124,11 @@
 }
 
 @media (pointer: coarse) {
-  .frame {
-    pointer-events: none;
-  }
-
   .cover {
     display: block;
   }
 
   .actions {
     opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .frame,
-  .show picture {
-    transition: none;
   }
 }

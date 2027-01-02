@@ -1,0 +1,23 @@
+.frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0.01;
+  color-scheme: inherit;
+}
+
+.frame[data-ready] {
+  opacity: 1;
+}
+
+.frame[data-scrolls] {
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .frame {
+    pointer-events: none;
+  }
+}
