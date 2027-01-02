@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progress with an honest estimate</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.guess {
+  width: 100%;
+}
+.guess-words {
+  margin: 0;
+  min-height: 1.1em;
+}
+.guess-line {
+  height: 92px;
+}
+.guess-line svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.guess-marks {
+  fill: none;
+  stroke: var(--slate, #4c545e);
+  stroke-width: 2;
+}
+.guess-past {
+  fill: var(--foreground, #14171c);
+}
+.guess-band {
+  fill: var(--straw, #c9973a);
+  transition: fill 300ms;
+}
+.guess[data-stalled] .guess-band {
+  fill: #c23a31;
+}
+.guess-likely {
+  fill: none;
+  stroke: var(--slate, #4c545e);
+  stroke-width: 3;
+  stroke-dasharray: 3 9;
+  stroke-linecap: round;
+}
+.guess-now {
+  fill: none;
+  stroke: var(--foreground, #14171c);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.van {
+  width: min(640px, 88vw);
+}
+.van .guess-words {
+  margin-bottom: 26px;
+  font-size: clamp(30px, 6.6vw, 56px);
+  font-weight: 640;
+  font-stretch: 82%;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  min-height: 2.04em;
+  display: flex;
+  align-items: end;
+}
+.van-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 26px;
+  font-size: 18px;
+}
+.van-foot p {
+  margin: 0;
+}
+.van-foot div {
+  display: flex;
+  gap: 8px;
+}
+.van-foot button {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.van-foot button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+.van-foot button[aria-pressed='true'] {
+  background: #a32b25;
+  color: #fff;
+}
+</style>
+</head>
+<body>
+
+<div class="van">
+  <div class="guess">
+    <p class="guess-words" role="status"></p>
+    <div class="guess-line" role="progressbar" aria-label="Boxes in the van" aria-valuemin="0" aria-valuemax="18" aria-valuenow="0">
+      <svg aria-hidden="true"><path class="guess-marks"/><path class="guess-past"/><path class="guess-band"/><path class="guess-likely"/><path class="guess-now"/></svg>
+    </div>
+  </div>
+  <div class="van-foot">
+    <p>18 boxes, and Piet.</p>
+    <div>
+      <button type="button" data-rest aria-pressed="false" hidden>Piet rests</button>
+      <button type="button" data-start>Load the van</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const memory = 5;
+const doubt = 1.6;
+const patience = 2.5;
+const ease = 5;
+
+function inWords(seconds) {
+  if (seconds < 1.5) return 'a second';
+  if (seconds < 60) return `${Math.round(seconds)} seconds`;
+  const minutes = Math.round(seconds / 60);
+  return minutes === 1 ? 'a minute' : `${minutes} minutes`;
+}
+
+function createEstimate(root, read) {
+  const words = root.querySelector('.guess-words');
+  const line = root.querySelector('.guess-line');
+  const path = (name) => root.querySelector(`.guess-${name}`);
+  const [marks, past, band, likely, now] = ['marks', 'past', 'band', 'likely', 'now'].map(path);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const shown = { early: 8, late: 16, scale: 16 };
+  let steps = [];
+  let started = 0;
+  let stepped = 0;
+  let spent = 0;
+  let done = 0;
+  let of = 1;
+  let said = '';
+  let saidAt = 0;
+  let frame = 0;
+  let last = 0;
+
+  function guess() {
+    const { memory, doubt, patience } = read();
+    const left = of - done;
+    const since = (performance.now() - stepped) / 1000;
+    if (!steps.length) return { early: left * 0.4 + since, late: left * 1.6 + since * 2, stalled: false };
+    const weights = steps.map((_, index) => Math.exp((index - steps.length + 1) / memory));
+    const total = weights.reduce((sum, each) => sum + each, 0);
+    const mean = steps.reduce((sum, each, index) => sum + each * weights[index], 0) / total;
+    const spread = Math.sqrt(steps.reduce((sum, each, index) => sum + (each - mean) ** 2 * weights[index], 0) / total);
+    const slow = Math.max(mean, since > mean * patience ? since : 0);
+    const wobble = (spread * doubt * Math.sqrt(left) + (mean * left * 0.55) / Math.sqrt(steps.length + 1)) * (slow > mean ? 1.8 : 1);
+    const middle = Math.max(0, mean * left - Math.min(since, mean)) + (slow > mean ? since : 0);
+    return { early: Math.max(0, middle - wobble), late: middle + wobble, stalled: slow > mean };
+  }
+
+  function say(early, late, stalled) {
+    const time = performance.now();
+    let next;
+    if (!started) next = 'Nothing has started yet.';
+    else if (done >= of) next = `Done. It took ${inWords(spent)}.`;
+    else if (steps.length < 2) next = 'I do not know yet.';
+    else if (stalled) next = `Nothing has moved for ${inWords((time - stepped) / 1000)}.`;
+    else if (late < 3) next = 'Any moment now.';
+    else if (late - early < 3 || late / Math.max(1, early) < 1.35) next = `About ${inWords((early + late) / 2)}.`;
+    else next = `Between ${Math.max(1, Math.round(early > 90 ? early / 60 : early))} and ${inWords(late)}.`;
+    if (next === said || (time - saidAt < 900 && done < of && done > 0)) return;
+    said = next;
+    saidAt = time;
+    words.textContent = next;
+  }
+
+  function show() {
+    const [wide, tall] = [line.clientWidth, line.clientHeight];
+    const unit = wide / shown.scale;
+    const at = (seconds) => Math.min(wide, seconds * unit);
+    const bar = tall - 26;
+    const present = at(spent);
+    const [early, late] = [at(spent + shown.early), at(spent + shown.late)];
+    const whole = started && done >= of;
+    let ticks = '';
+    const gap = [1, 2, 5, 10, 30, 60, 300].find((each) => each * unit > 26) ?? 600;
+    for (let second = 0; second * unit <= wide + 0.5; second += gap) ticks += `M${(second * unit).toFixed(1)} ${tall}v${second % (gap * 5) ? -8 : -15}`;
+    marks.setAttribute('d', ticks);
+    past.setAttribute('d', `M0 0H${present.toFixed(1)}V${bar}H0Z`);
+    const top = bar * 0.5;
+    const middle = (early + late) / 2;
+    band.setAttribute('d', whole || !started ? '' : `M${early.toFixed(1)} ${bar}C${((early + middle) / 2).toFixed(1)} ${bar} ${((early + middle) / 2).toFixed(1)} 0 ${middle.toFixed(1)} 0S${((late + middle) / 2).toFixed(1)} ${bar} ${late.toFixed(1)} ${bar}Z`);
+    likely.setAttribute('d', whole || !started ? '' : `M${present.toFixed(1)} ${top + bar / 2}H${early.toFixed(1)}`);
+    now.setAttribute('d', `M${present.toFixed(1)} -9V${bar + 9}`);
+  }
+
+  function tick(time) {
+    const seconds = Math.max(0, Math.min((time - last) / 1000, 0.05));
+    last = time;
+    const finished = done >= of;
+    if (!finished) spent = (performance.now() - started) / 1000;
+    const { early, late, stalled } = finished ? { early: 0, late: 0, stalled: false } : guess();
+    const near = calm.matches ? 1 : 1 - Math.exp(-read().ease * seconds);
+    shown.early += (early - shown.early) * near;
+    shown.late += (late - shown.late) * near;
+    const wanted = finished ? spent * 1.08 : Math.max(shown.scale * 0.6, (spent + late) * 1.08);
+    shown.scale += (wanted - shown.scale) * near * 0.6;
+    root.toggleAttribute('data-stalled', stalled);
+    say(early, late, stalled);
+    show();
+    const still = finished && Math.abs(wanted - shown.scale) < spent * 0.0005;
+    frame = still ? 0 : requestAnimationFrame(tick);
+  }
+
+  const resized = new ResizeObserver(show);
+  resized.observe(line);
+  say(0, 0, false);
+
+  return {
+    set(next, whole) {
+      const time = performance.now();
+      if (next < done || (next === 0 && done === 0)) {
+        steps = [];
+        spent = 0;
+        started = 0;
+        said = '';
+        Object.assign(shown, { early: whole * 0.4, late: whole * 1.6, scale: whole * 1.7 });
+      }
+      if (next > done) {
+        if (!started) started = time - 1;
+        else {
+          const each = (time - stepped) / 1000 / (next - done);
+          for (let n = done; n < next; n++) steps.push(each);
+        }
+        stepped = time;
+      }
+      done = next;
+      of = whole;
+      if (!started) {
+        say(0, 0, false);
+        return show();
+      }
+      if (done >= of) spent = (time - started) / 1000;
+      if (frame) return;
+      last = time;
+      frame = requestAnimationFrame(tick);
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+    },
+  };
+}
+
+const boxes = ['Books', 'Books', 'Plates', 'Books', 'The lamp', 'Shoes', 'Books', 'Cables', 'A cactus', 'Books', 'Winter', 'Books', 'Nobody knows', 'Books', 'The dog', 'More cables', 'Books', 'The key'];
+const paces = [290, 270, 450, 280, 210, 250, 300, 630, 360, 270, 290, 260, 430, 240, 340, 290, 230, 210];
+
+const estimate = createEstimate(document.querySelector('.guess'), () => ({ memory, doubt, patience, ease }));
+const rest = document.querySelector('[data-rest]');
+const start = document.querySelector('[data-start]');
+const said = document.querySelector('.van-foot p');
+let done = 0;
+let next;
+estimate.set(0, boxes.length);
+
+function load() {
+  clearTimeout(next);
+  const all = done >= boxes.length;
+  estimate.set(done, boxes.length);
+  document.querySelector('.guess-line').ariaValueNow = done;
+  said.textContent = done ? `${done} of ${boxes.length} boxes. ${boxes[done - 1]}.` : `${boxes.length} boxes, and Piet.`;
+  rest.hidden = all;
+  start.hidden = !all;
+  if (all) start.textContent = 'Move again';
+  else if (rest.ariaPressed === 'false') {
+    next = setTimeout(() => {
+      done++;
+      load();
+    }, done ? paces[done] : 60);
+  }
+}
+start.addEventListener('click', () => {
+  done = 0;
+  rest.ariaPressed = 'false';
+  load();
+});
+rest.addEventListener('click', () => {
+  rest.ariaPressed = rest.ariaPressed === 'false';
+  load();
+});
+</script>
+</body>
+</html>

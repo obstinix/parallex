@@ -46,6 +46,118 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  'honest-progress': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Load the van' }).click();
+      await pause(page, 2600);
+      await page.getByRole('button', { name: 'Piet rests' }).click();
+      await pause(page, 1700);
+      await page.getByRole('button', { name: 'Piet rests' }).click();
+      await expect(page.getByText(/^Done\./)).toBeVisible({ timeout: 15000 });
+      await pause(page, 900);
+    },
+    async keys(page) {
+      const bar = page.getByRole('progressbar');
+      await expect(page.getByRole('status')).toHaveText('Nothing has started yet.');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(bar).toHaveAttribute('aria-valuenow', '3');
+      await page.getByRole('button', { name: 'Piet rests' }).focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status')).toHaveText(/^Nothing has moved for/);
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status')).toHaveText(/^Done\. It took/, { timeout: 15000 });
+    },
+  },
+  'skeleton-to-content': {
+    async use(page) {
+      await expect(page.getByRole('heading', { name: 'Biscuit' })).toBeVisible();
+      await page.getByRole('button').click();
+      await pause(page, 2300);
+      await page.getByRole('button').click();
+      await pause(page, 2600);
+    },
+    async keys(page) {
+      await expect(page.getByRole('heading', { name: 'Somebody' })).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'Biscuit' })).toBeVisible();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('heading', { name: 'Biscuit' })).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'Admiral' })).toBeVisible();
+    },
+  },
+  orbit: {
+    async use(page) {
+      const { width, height } = page.viewportSize()!;
+      await drag(page, { x: width * 0.3, y: height * 0.68 }, { x: width * 0.72, y: height * 0.74 }, 14);
+      await pause(page, 1500);
+      await page.mouse.move(width * 0.5, height * 0.66);
+      await page.mouse.down();
+      await pause(page, 120);
+      await page.mouse.up();
+      await pause(page, 400);
+    },
+    async keys(page) {
+      const sky = page.getByRole('slider');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowLeft');
+      await expect(sky).toHaveAttribute('aria-valuetext', '20 degrees');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      await expect(sky).toHaveAttribute('aria-valuetext', '340 degrees');
+    },
+  },
+  'filings-loader': {
+    async use(page) {
+      await page.getByRole('button').click();
+      await pause(page, 3900);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('progressbar')).toHaveAttribute('aria-busy', 'true');
+      await expect(page.getByRole('status')).toHaveText('He was behind the van.');
+      await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
+    },
+  },
+  'folding-paper': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Fold it' }).click();
+      await expect(page.getByRole('button', { name: 'Throw it' })).toBeVisible();
+      await pause(page, 500);
+      await page.getByRole('button', { name: 'Throw it' }).click();
+      await pause(page, 2200);
+    },
+    async keys(page) {
+      const sheet = page.getByRole('slider');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(sheet).toHaveAttribute('aria-valuetext', 'One corner folded');
+      await page.keyboard.press('End');
+      await expect(sheet).toHaveAttribute('aria-valuetext', 'A paper plane');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status')).toHaveText('Page two');
+      await expect(sheet).toHaveAttribute('aria-valuetext', 'A flat sheet');
+    },
+  },
+  'card-with-real-light': {
+    async use(page) {
+      const { width, height } = page.viewportSize()!;
+      await page.mouse.move(width * 0.2, height * 0.2);
+      await glide(page, [[width * 0.36, height * 0.44], [width * 0.7, height * 0.36], [width * 0.74, height * 0.7]], 22);
+      await pause(page, 500);
+    },
+    async keys(page) {
+      const lamp = page.getByRole('button');
+      const before = await lamp.getAttribute('style');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+ArrowRight');
+      await page.keyboard.press('ArrowDown');
+      await expect(lamp).not.toHaveAttribute('style', before!);
+      await expect(page.getByText('Second prize')).toBeAttached();
+    },
+  },
   'range-with-histogram': {
     async use(page) {
       const high = await middle(page.getByRole('slider', { name: 'To' }));

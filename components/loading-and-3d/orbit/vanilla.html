@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.orbit {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+  isolation: isolate;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.orbit:active {
+  cursor: grabbing;
+}
+.orbit:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -4px;
+}
+.orbit-paths {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.orbit-paths ellipse {
+  fill: none;
+  stroke: var(--slate, #4c545e);
+  stroke-width: 1.5;
+  opacity: 0.5;
+}
+.orbit-centre,
+.orbit-body {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.orbit-centre {
+  z-index: 1000;
+}
+.centre-of-it {
+  width: 100%;
+  height: 100vh;
+}
+.centre-of-it svg {
+  display: block;
+}
+.centre-of-it .orbit-centre {
+  width: clamp(60px, 20vmin, 170px);
+}
+.orbit-body {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  font-size: clamp(14px, 2.4vmin, 17px);
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+}
+.orbit-body svg {
+  width: calc(var(--size) * clamp(0.52px, 0.13vmin, 1.15px));
+}
+.orbit-body span {
+  padding: 2px 8px 3px;
+  border-radius: 8px;
+  background: var(--background, #dde1e5);
+}
+</style>
+</head>
+<body>
+
+<div class="centre-of-it">
+  <div class="orbit" role="slider" tabindex="0" aria-label="What turns around Milo, aged four" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0"></div>
+</div>
+
+<script type="module">
+const tilt = 64;
+const pull = 1.6;
+const friction = 0.75;
+const depth = 0.34;
+
+function createSky(root, read) {
+  const centre = root.querySelector('.orbit-centre');
+  const paths = [...root.querySelectorAll('.orbit-paths ellipse')];
+  const bodies = [...root.querySelectorAll('.orbit-body')].map((element) => ({ element, far: Number(element.dataset.far), start: (Number(element.dataset.start) * Math.PI) / 180 }));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let turn = 0;
+  let speed = 0;
+  let goal = null;
+  let lean = 0;
+  let leaning = 0;
+  let held = null;
+  let frame = 0;
+  let last = 0;
+
+  function show() {
+    const { tilt, pull, depth } = read();
+    const [wide, tall] = [root.clientWidth, root.clientHeight];
+    const [across, down] = [wide / 2 - 44, tall / 2 - 70];
+    const still = Math.max(Math.cos((tilt * Math.PI) / 180), Math.min(0.85, (down / across) * 0.8));
+    const angle = (Math.min(88, Math.max(15, (Math.acos(still) * 180) / Math.PI + lean)) * Math.PI) / 180;
+    const flat = Math.cos(angle);
+    const size = Math.min(across, down / still) / Math.max(...bodies.map(({ far }) => far));
+    const [cx, cy] = [wide / 2, tall / 2];
+    bodies.forEach(({ element, far, start }, index) => {
+      const at = start + turn / far ** pull;
+      const [x, z] = [Math.cos(at) * far * size, Math.sin(at) * far];
+      const near = 1 + z * depth * Math.sin(angle);
+      const y = z * size * flat;
+      element.style.transform = `translate(-50%, -50%) translate(${(cx + x * (1 + (near - 1) * 0.25)).toFixed(1)}px, ${(cy + y).toFixed(1)}px) scale(${near.toFixed(4)})`;
+      element.style.zIndex = String(Math.round(1000 + z * 900));
+      paths[index].setAttribute('cx', cx.toFixed(1));
+      paths[index].setAttribute('cy', cy.toFixed(1));
+      paths[index].setAttribute('rx', (far * size).toFixed(1));
+      paths[index].setAttribute('ry', (far * size * flat).toFixed(1));
+    });
+    centre.style.transform = `translate(-50%, -50%) translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px)`;
+    const degrees = Math.round((((turn * 180) / Math.PI) % 360) + 360) % 360;
+    root.ariaValueNow = String(degrees);
+    root.ariaValueText = `${degrees} degrees`;
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    if (!held) {
+      if (goal !== null) speed += ((goal - turn) * 60 - speed * 13) * seconds;
+      else {
+        speed *= Math.exp(-read().friction * seconds);
+        speed = Math.sign(speed) * Math.max(0, Math.abs(speed) - 0.05 * seconds);
+      }
+      turn += speed * seconds;
+      leaning += (-lean * 46 - leaning * 9) * seconds;
+      lean += leaning * seconds;
+      if (calm.matches) [speed, lean, leaning, turn] = [0, 0, 0, goal ?? turn];
+      if (goal !== null && Math.abs(goal - turn) < 0.002 && Math.abs(speed) < 0.01) [turn, speed, goal] = [goal, 0, null];
+      if (Math.abs(lean) < 0.05 && Math.abs(leaning) < 0.5) [lean, leaning] = [0, 0];
+    }
+    show();
+    frame = held || speed || lean || (goal !== null && goal !== turn) ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function grab(event) {
+    if (held || event.button !== 0) return;
+    root.setPointerCapture(event.pointerId);
+    held = { pointer: event.pointerId, x: event.clientX, y: event.clientY, at: event.timeStamp };
+    [speed, goal] = [0, null];
+    wake();
+  }
+
+  function drag(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const box = root.getBoundingClientRect();
+    const front = event.clientY > box.top + box.height / 2 ? -1 : 1;
+    const by = ((event.clientX - held.x) / (box.width * 0.34)) * front;
+    const seconds = Math.max(0.001, (event.timeStamp - held.at) / 1000);
+    turn += by;
+    speed += (by / seconds - speed) * 0.35;
+    lean = Math.max(-34, Math.min(20, lean - (event.clientY - held.y) * 0.16));
+    Object.assign(held, { x: event.clientX, y: event.clientY, at: event.timeStamp });
+  }
+
+  function letGo(event) {
+    if (held?.pointer !== event.pointerId) return;
+    if (event.timeStamp - held.at > 80) speed = 0;
+    speed = Math.max(-9, Math.min(9, speed));
+    held = null;
+    wake();
+  }
+
+  function press(event) {
+    const by = { ArrowRight: -1, ArrowUp: -1, ArrowLeft: 1, ArrowDown: 1, PageUp: -4, PageDown: 4 }[event.key];
+    if (!by) return;
+    event.preventDefault();
+    goal = (goal ?? turn) + by * 0.35;
+    wake();
+  }
+
+  root.addEventListener('pointerdown', grab, { signal: quit.signal });
+  root.addEventListener('pointermove', drag, { signal: quit.signal });
+  root.addEventListener('pointerup', letGo, { signal: quit.signal });
+  root.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  root.addEventListener('keydown', press, { signal: quit.signal });
+  const resized = new ResizeObserver(show);
+  resized.observe(root);
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const child = '<circle cx="90" cy="90" r="88" fill="var(--straw, #c9973a)"/><path d="M34 178q6-52 56-52t56 52a88 88 0 0 1-112 0Z" fill="#a32b25"/><path d="M76 112h28v22q-14 12-28 0Z" fill="#b9774a"/><path d="M48 74q0-44 42-44t42 44v14q0 38-42 40-42-2-42-40Z" fill="#b9774a"/><path d="M44 78q-10-62 46-62t46 62l-11-17-11 11-10-15-12 13-12-13-12 13Z" fill="#14171c"/><circle cx="74" cy="86" r="5" fill="#14171c"/><circle cx="106" cy="86" r="5" fill="#14171c"/><path d="M74 104q16 14 32 0" fill="none" stroke="#14171c" stroke-width="5" stroke-linecap="round"/>';
+const household = [
+  { name: 'The dog', far: 0.46, start: 40, size: 66, picture: '<circle cx="50" cy="50" r="48" fill="#14171c"/><path d="M14 34q-14 14-8 38 14 4 20-10ZM86 34q14 14 8 38-14 4-20-10Z" fill="#2b3038"/><circle cx="36" cy="44" r="5" fill="#eef0f2"/><circle cx="64" cy="44" r="5" fill="#eef0f2"/><ellipse cx="50" cy="62" rx="10" ry="7" fill="#eef0f2"/><path d="M44 74q6 16 12 0Z" fill="#c23a31"/>' },
+  { name: 'Ines', far: 0.68, start: 205, size: 74, picture: '<circle cx="50" cy="50" r="48" fill="var(--peacock, #1d4e9e)"/><circle cx="50" cy="18" r="13" fill="#14171c"/><path d="M26 48q0-26 24-26t24 26v10q0 22-24 24-24-2-24-24Z" fill="#8a5233"/><path d="M24 50q-4-32 26-32t26 32q-4-18-26-19-22 1-26 19Z" fill="#14171c"/><circle cx="41" cy="54" r="3.4" fill="#14171c"/><circle cx="59" cy="54" r="3.4" fill="#14171c"/><path d="M42 67q8 6 16 0" fill="none" stroke="#14171c" stroke-width="3.4" stroke-linecap="round"/>' },
+  { name: 'Piet, explaining', far: 0.88, start: 320, size: 78, picture: '<circle cx="50" cy="50" r="48" fill="var(--plum, #6a2c63)"/><path d="M26 46q0-24 24-24t24 24v12q0 22-24 24-24-2-24-24Z" fill="#c98a5a"/><path d="M25 44q-5 10-1 18l4-2V42ZM75 44q5 10 1 18l-4-2V42Z" fill="#c3cad1"/><path d="M36 64q14-9 28 0-6 9-14 4-8 5-14-4Z" fill="#c3cad1"/><circle cx="41" cy="50" r="3.4" fill="#14171c"/><circle cx="59" cy="50" r="3.4" fill="#14171c"/><ellipse cx="50" cy="73" rx="6" ry="4" fill="#14171c"/>' },
+  { name: 'School', far: 1.06, start: 110, size: 70, picture: '<circle cx="50" cy="50" r="48" fill="var(--bronze, #9a4f2b)"/><path d="M22 76V48l28-18 28 18v28Z" fill="#eef0f2"/><path d="M50 30V14l16 6-16 6" fill="#c23a31" stroke="#eef0f2" stroke-width="3"/><path d="M44 76V60h12v16ZM29 54h9v9h-9ZM62 54h9v9h-9Z" fill="#14171c"/>' },
+];
+
+const root = document.querySelector('.orbit');
+root.innerHTML = `<svg class="orbit-paths" aria-hidden="true">${household.map(() => '<ellipse/>').join('')}</svg>
+  <div class="orbit-centre"><svg viewBox="0 0 180 180" aria-hidden="true">${child}</svg></div>
+  ${household.map(({ name, far, start, size, picture }) => `<div class="orbit-body" data-far="${far}" data-start="${start}"><svg viewBox="0 0 100 100" aria-hidden="true" style="--size: ${size}">${picture}</svg><span>${name}</span></div>`).join('')}`;
+createSky(root, () => ({ tilt, pull, friction, depth }));
+</script>
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skeleton that becomes content</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.bones {
+  position: relative;
+  width: 100%;
+}
+.bones-drawn {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.bones-drawn path {
+  fill: var(--bone, color-mix(in srgb, var(--slate, #4c545e) 34%, var(--background, #dde1e5)));
+}
+.pet {
+  display: grid;
+  align-content: start;
+  width: min(590px, 88vw);
+  min-height: min(440px, 90vh);
+}
+.pet-card {
+  display: grid;
+  grid-template-columns: minmax(110px, 190px) 1fr;
+  gap: clamp(18px, 4vw, 34px);
+  align-items: start;
+}
+.pet-card > svg, .pet-blank {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 26px;
+}
+.pet h2 {
+  margin: 0 0 4px;
+  font-size: clamp(34px, 7.4vw, 62px);
+  font-weight: 640;
+  font-stretch: 82%;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.pet h3 {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.pet p {
+  margin: 0 0 14px;
+  font-size: 19px;
+  line-height: 1.42;
+}
+.pet > button {
+  justify-self: start;
+  min-height: 48px;
+  margin-top: 26px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pet > button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+@media (max-width: 480px) {
+  .pet-card {
+    grid-template-columns: 1fr;
+  }
+  .pet-card > svg, .pet-blank {
+    width: 150px;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="pet">
+  <div class="bones" aria-busy="true">
+    <div class="bones-body" data-body="typical" aria-hidden="true" inert></div>
+    <svg class="bones-drawn" aria-hidden="true"><path/></svg>
+  </div>
+  <button type="button">Who else lives here?</button>
+</div>
+
+<script type="module">
+const stagger = 0.06;
+const knob = 0.62;
+const stiffness = 150;
+const damping = 20;
+
+function createBones(root, read) {
+  const body = root.querySelector('.bones-body');
+  const drawn = root.querySelector('.bones-drawn path');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const tall = { at: 0, speed: 0, goal: 0 };
+  let bones = [];
+  let ready = false;
+  let first = true;
+  let frame = 0;
+  let last = 0;
+
+  function measure() {
+    const origin = root.getBoundingClientRect();
+    const found = [];
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (node) =>
+      node instanceof Element && node.hasAttribute('data-bone') ? NodeFilter.FILTER_ACCEPT : node instanceof Element && node.closest('[data-bone]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+    );
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node instanceof Element) {
+        if (!node.hasAttribute('data-bone')) continue;
+        const box = node.getBoundingClientRect();
+        found.push({ x: box.left - origin.left, y: box.top - origin.top, w: box.width, h: box.height, plain: true });
+        continue;
+      }
+      if (!node.textContent.trim() || node.parentElement.closest('[data-bone]')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const box of range.getClientRects()) {
+        const line = { x: box.left - origin.left, y: box.top - origin.top, w: box.width, h: box.height, plain: false };
+        const same = found.find((each) => !each.plain && Math.abs(each.y - line.y) < line.h * 0.5 && Math.abs(each.x + each.w - line.x) < 14);
+        if (same) same.w = Math.max(same.w, line.x + line.w - same.x);
+        else found.push(line);
+      }
+    }
+    return found;
+  }
+
+  function shape({ x, y, w, h, plain, flesh }) {
+    const left = 1 - flesh;
+    if (left <= 0.01 || w < 1) return '';
+    if (plain) {
+      const [cx, cy, width, height] = [x + w / 2, y + h / 2, w * left, h * left];
+      const round = Math.min(26, height / 2);
+      const [x1, y1, x2, y2] = [cx - width / 2, cy - height / 2, cx + width / 2, cy + height / 2];
+      return `M${x1 + round} ${y1}H${x2 - round}Q${x2} ${y1} ${x2} ${y1 + round}V${y2 - round}Q${x2} ${y2} ${x2 - round} ${y2}H${x1 + round}Q${x1} ${y2} ${x1} ${y2 - round}V${y1 + round}Q${x1} ${y1} ${x1 + round} ${y1}Z`;
+    }
+    const thick = Math.min(h * 0.46, 30) * (0.35 + left * 0.65);
+    const r = thick * read().knob;
+    const start = x + w * flesh;
+    const [x1, x2, cy] = [start + r, Math.max(start + r * 2, x + w - r), y + h / 2];
+    const ball = (bx, by) => `M${(bx - r).toFixed(1)} ${by.toFixed(1)}a${r.toFixed(1)} ${r.toFixed(1)} 0 1 1 ${(r * 2).toFixed(1)} 0a${r.toFixed(1)} ${r.toFixed(1)} 0 1 1 ${(-r * 2).toFixed(1)} 0Z`;
+    const up = r * 0.72;
+    return `M${x1.toFixed(1)} ${(cy - thick * 0.36).toFixed(1)}H${x2.toFixed(1)}V${(cy + thick * 0.36).toFixed(1)}H${x1.toFixed(1)}Z${ball(x1, cy - up)}${ball(x1, cy + up)}${ball(x2, cy - up)}${ball(x2, cy + up)}`;
+  }
+
+  function show(moving) {
+    drawn.setAttribute('d', bones.map(shape).join(''));
+    const bare = bones.length ? bones.reduce((sum, { flesh }) => sum + flesh, 0) / bones.length : 1;
+    body.style.opacity = ready ? Math.min(1, Math.max(0, bare * 1.5 - 0.3)).toFixed(3) : '0';
+    root.style.height = moving ? `${tall.at.toFixed(1)}px` : '';
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    let busy = false;
+    const pull = (at, speed, goal) => {
+      const next = speed + ((goal - at) * stiffness - speed * damping) * seconds;
+      const place = at + next * seconds;
+      if (Math.abs(goal - place) < 0.2 && Math.abs(next) < 4) return [goal, 0];
+      busy = true;
+      return [place, next];
+    };
+    for (const bone of bones) {
+      [bone.x, bone.vx] = pull(bone.x, bone.vx, bone.to.x);
+      [bone.y, bone.vy] = pull(bone.y, bone.vy, bone.to.y);
+      [bone.w, bone.vw] = pull(bone.w, bone.vw, bone.to.w);
+      [bone.h, bone.vh] = pull(bone.h, bone.vh, bone.to.h);
+      if (!ready) bone.flesh = Math.max(0, bone.flesh - seconds * 5);
+      else if (bone.wait > 0) bone.wait -= seconds;
+      else bone.flesh = Math.min(1, bone.flesh + seconds * 2.6);
+      if (bone.flesh !== (ready ? 1 : 0)) busy = true;
+    }
+    [tall.at, tall.speed] = pull(tall.at, tall.speed, tall.goal);
+    show(busy);
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function lay() {
+    const before = root.offsetHeight;
+    root.style.height = '';
+    const boxes = measure();
+    const { stagger } = read();
+    const old = bones;
+    bones = boxes.map((box, index) => {
+      const from = old.filter(({ plain }) => plain === box.plain)[boxes.slice(0, index).filter(({ plain }) => plain === box.plain).length];
+      const start = from ?? { ...box, w: box.plain ? box.w : 0, flesh: ready ? 0 : 1 };
+      return { ...start, plain: box.plain, to: box, vx: 0, vy: 0, vw: 0, vh: 0, flesh: from ? from.flesh : ready && !first ? 0 : 1, wait: ready ? 0.22 + index * stagger : 0 };
+    });
+    Object.assign(tall, { at: first ? root.offsetHeight : before, speed: 0, goal: root.offsetHeight });
+    if (calm.matches || first) {
+      for (const bone of bones) Object.assign(bone, bone.to, { flesh: ready ? 1 : 0 });
+      tall.at = tall.goal;
+      first = false;
+      return show(false);
+    }
+    show(true);
+    wake();
+  }
+
+  const resized = new ResizeObserver(() => {
+    if (frame) return;
+    first = true;
+    lay();
+  });
+  ready = body.dataset.body === 'real';
+  lay();
+  document.fonts.ready.then(() => {
+    if (frame) return;
+    first = true;
+    lay();
+  });
+  resized.observe(body);
+
+  return {
+    wake,
+    set(next) {
+      if (next === ready) return;
+      ready = next;
+      lay();
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+    },
+  };
+}
+
+const pets = [
+  { name: 'Biscuit', kind: 'Dog, mostly', text: 'Found in the van on moving day. He had been in the box marked Books. He likes soup, umbrellas and everybody.', note: 'Answers to any name' },
+  { name: 'Admiral', kind: 'Cat', text: 'Does not live here. Comes at six.', note: 'Answers to nobody' },
+  { name: 'Mr Henderson', kind: 'Tortoise, 61', text: 'Came with the house. He has seen four owners and did not think much of the third. In October he goes under the shed, and in March somebody has to knock.', note: 'Left in March, back in June' },
+];
+const portraits = [
+  '<path d="M0 0h200v200H0Z" fill="#c9973a"/><path d="M44 200v-60q4-44 56-46 52 2 56 46v60Z" fill="#14171c"/><path d="M48 92q-4-58 52-60 56 2 52 60-4 46-52 48-48-2-52-48Z" fill="#14171c"/><path d="M52 50q-32 14-28 66 24 12 32-12ZM148 50q32 14 28 66-24 12-32-12Z" fill="#2b3038"/><circle cx="82" cy="80" r="6.5" fill="#eef0f2"/><circle cx="118" cy="80" r="6.5" fill="#eef0f2"/><ellipse cx="100" cy="104" rx="13" ry="9" fill="#eef0f2"/><path d="M92 120q8 22 16 0Z" fill="#c23a31"/>',
+  '<path d="M0 0h200v200H0Z" fill="#1d4e9e"/><path d="M52 200v-62q6-40 48-42 42 2 48 42v62Z" fill="#9aa3ad"/><path d="M50 88l-2-56 32 22q20-6 40 0l32-22-2 56q-2 42-50 44-48-2-50-44Z" fill="#9aa3ad"/><path d="M58 46v24l14-10ZM142 46v24l-14-10Z" fill="#14171c"/><path d="M72 84q9-7 18 0-9 9-18 0ZM110 84q9-7 18 0-9 9-18 0Z" fill="#e6ddc4"/><path d="M94 100h12l-6 7Z" fill="#14171c"/><path d="M86 112q14-6 28 0M56 98H34M58 106l-22 6M144 98h22M142 106l22 6" fill="none" stroke="#14171c" stroke-width="3" stroke-linecap="round"/>',
+  '<path d="M0 0h200v200H0Z" fill="#8a9b6e"/><path d="M20 156q0-82 80-86 80 4 80 86Z" fill="#5f4a2c"/><path d="M58 98l20-16h28l16 16-12 26H70ZM30 142l22-34 14 20-6 28H24ZM142 110l26 32v14h-34l-8-24ZM74 132h32l8 24H66Z" fill="#8a6c3c"/><path d="M40 156h28v22q-14 8-28 0ZM126 156h28v22q-14 8-28 0Z" fill="#a08a58"/><path d="M168 118q30-8 30 18-4 18-26 16Z" fill="#a08a58"/><circle cx="184" cy="130" r="3.5" fill="#14171c"/>',
+];
+
+const root = document.querySelector('.bones');
+const body = root.querySelector('.bones-body');
+const card = (picture, name, kind, text, note) => `<div class="pet-card">${picture}<div><h2>${name}</h2><h3>${kind}</h3><p>${text}</p><p>${note}</p></div></div>`;
+const typical = card('<div class="pet-blank" data-bone></div>', 'Somebody', 'An animal', 'Two or three lines about where it came from and what it likes, which is most things.', 'A short remark');
+body.innerHTML = typical;
+
+const bones = createBones(root, () => ({ stagger, knob, stiffness, damping }));
+let at = 0;
+let wait;
+function turn(ready) {
+  const { name, kind, text, note } = pets[at];
+  body.innerHTML = ready ? card(`<svg viewBox="0 0 200 200" role="img" aria-label="${kind}" data-bone>${portraits[at]}</svg>`, name, kind, text, note) : typical;
+  body.dataset.body = ready ? 'real' : 'typical';
+  body.ariaHidden = body.inert = !ready;
+  root.ariaBusy = !ready;
+  bones.set(ready);
+}
+function fetchPet() {
+  clearTimeout(wait);
+  wait = setTimeout(() => turn(true), 1100);
+}
+fetchPet();
+document.querySelector('.pet > button').addEventListener('click', () => {
+  at = (at + 1) % pets.length;
+  turn(false);
+  fetchPet();
+});
+</script>
+</body>
+</html>
