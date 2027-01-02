@@ -14,7 +14,7 @@ const WIDE: Point[] = [[0.845, 0.29], [0.7, 0.5], [0.36, 1.03]];
 const TALL: Point[] = [[0.78, 0.2], [0.56, 0.52], [0.24, 1.02]];
 const ENOUGH = 0.42;
 const BUDGET = 4;
-const SEAMS = 'parallex-seams';
+const SEAMS = 'tuggernaut-seams';
 
 const along = (points: Point[], share: number): Point => {
   const s = Math.min(1, Math.max(0, share));

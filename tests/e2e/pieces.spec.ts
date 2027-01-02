@@ -84,7 +84,7 @@ for (const id of ids) {
   }
 
   test(`${id}: the HTML copy runs alone, from an empty folder, offline`, async ({ browser }) => {
-    const folder = await mkdtemp(join(tmpdir(), 'parallex-'));
+    const folder = await mkdtemp(join(tmpdir(), 'tuggernaut-'));
     const file = join(folder, 'index.html');
     await copyFile(join(root, 'public/components', `${id}.html`), file);
     const context = await browser.newContext({ offline: true });

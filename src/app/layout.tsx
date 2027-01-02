@@ -27,7 +27,7 @@ const mono = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: { default: 'Parallex: interface motion you can pick up', template: '%s, Parallex' },
+  title: { default: 'Tuggernaut: interface motion you can pick up', template: '%s, Tuggernaut' },
   description:
     'Working interface motion for React and plain HTML. Try a component, change its numbers, then take it as code, as one install command, or as a prompt for your coding agent.',
 };

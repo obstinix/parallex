@@ -62,7 +62,7 @@ test('each tool gets the form it reads', () => {
 test('projects without React start from the plain version', () => {
   for (const project of ['vue', 'svelte', 'html'] as const) {
     const written = writePrompt(meta, order({ project }), sources);
-    assert.match(written.message, /parallex\/polarity-switch\.html/);
+    assert.match(written.message, /tuggernaut\/polarity-switch\.html/);
     assert.match(written.first, /^curl /);
     assert.ok(writePrompt(meta, order({ project, tool: 'chat' }), sources).message.includes(sources.html.trimEnd()));
   }

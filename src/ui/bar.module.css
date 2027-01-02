@@ -32,6 +32,16 @@
   min-height: var(--target);
 }
 
+.home > span {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.bar[data-home] {
+  padding-top: var(--s4);
+}
+
 .bar[data-home] .home,
 .bar[data-home] .side {
   color: var(--lettering);

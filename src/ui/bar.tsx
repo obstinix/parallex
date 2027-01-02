@@ -8,7 +8,7 @@ import { barPoints, FIXED } from '@/field/shapes.ts';
 import styles from './bar.module.css';
 import { GroundSwitch } from './ground-switch.tsx';
 import { Icon } from './icons.tsx';
-import { Wordmark } from './mark.tsx';
+import { Logo } from './mark.tsx';
 import { places } from './places.ts';
 import { inTriangle, type Point } from './triangle.ts';
 
@@ -174,11 +174,11 @@ export function Bar() {
           className={styles.home}
           data-current={home || undefined}
           aria-current={home ? 'page' : undefined}
-          aria-label="Parallex, home"
+          aria-label="Tuggernaut, home"
           data-clear="7"
         >
           <span data-name>
-            <Wordmark />
+            <Logo />
           </span>
         </Link>
         <div className={styles.side} data-clear="2" data-clear-radius="14">

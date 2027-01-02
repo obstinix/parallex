@@ -33,7 +33,7 @@ function together(pieces: Kept[]) {
 
 export function writeTray(pieces: Kept[], tool: Tool, sources: Record<string, string> = {}) {
   const fileOf = (piece: Kept) => `${tool === 'chat' ? '' : tool === 'antigravity' || tool === 'grok-terminal' ? '' : '@'}components/${piece.id}.tsx`;
-  const goal = `Put ${pieces.length === 1 ? pieces[0]!.name : `these ${pieces.length} pieces`} from Parallex into this React project: ${named(pieces)}.`;
+  const goal = `Put ${pieces.length === 1 ? pieces[0]!.name : `these ${pieces.length} pieces`} from Tuggernaut into this React project: ${named(pieces)}.`;
   const each = pieces
     .map((piece) =>
       [`### ${piece.name}`, `${tool === 'chat' ? `Exported as ${piece.exported}.` : `${fileOf(piece)}, exported as ${piece.exported}.`} ${piece.sentence} ${piece.how}`, list(piece.mustNotBreak.filter((rule) => !rule.startsWith('The parent ')))].join('\n\n'),

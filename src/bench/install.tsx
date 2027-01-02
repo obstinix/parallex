@@ -4,7 +4,7 @@ import type { Piece } from './types.ts';
 
 const registries = (namespace: string) => `{
   "registries": {
-    "@parallex": "${namespace}"
+    "@tuggernaut": "${namespace}"
   }
 }`;
 
@@ -25,11 +25,11 @@ export function Install({ piece, usage, onCopySource }: { piece: Piece; usage: s
         <CopyButton wide text={onCopySource} label="Copy the React file" />
       </div>
       <Step title="Use the short name" text={registries(namespace)} label="Copy the setting">
-        Add this to <code>components.json</code> once. After that <code>npx shadcn@latest add @parallex/{meta.id}</code> is
+        Add this to <code>components.json</code> once. After that <code>npx shadcn@latest add @tuggernaut/{meta.id}</code> is
         enough.
       </Step>
       <Step title="Let your agent read the registry" text={server} label="Copy the command">
-        With the short name set, the shadcn MCP server lists and installs from Parallex too.
+        With the short name set, the shadcn MCP server lists and installs from Tuggernaut too.
       </Step>
     </div>
   );

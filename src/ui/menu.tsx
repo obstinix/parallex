@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { type PointerEvent, useEffect, useRef } from 'react';
 import { GroundSwitch } from './ground-switch.tsx';
 import { Icon } from './icons.tsx';
-import { Wordmark } from './mark.tsx';
+import { Logo } from './mark.tsx';
 import styles from './menu.module.css';
 import { places } from './places.ts';
 
@@ -59,8 +59,8 @@ export function Menu({ asked, path }: { asked: number; path: string }) {
       onPointerCancel={letGo}
     >
       <div className={styles.top}>
-        <Link href="/" onClick={shut} aria-label="Parallex, home">
-          <Wordmark />
+        <Link href="/" onClick={shut} aria-label="Tuggernaut, home">
+          <Logo />
         </Link>
         <button type="button" aria-label="Close menu" onClick={shut}>
           <Icon name="close" />

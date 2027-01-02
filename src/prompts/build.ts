@@ -66,17 +66,17 @@ const block = (title: string, body: string) => `## ${title}\n\n${body}`;
 function facts(meta: Meta, order: Order) {
   const { project, task, values } = order;
   const react = usesReact(project);
-  const file = react ? `components/${meta.id}.tsx` : `parallex/${meta.id}.html`;
+  const file = react ? `components/${meta.id}.tsx` : `tuggernaut/${meta.id}.html`;
   const changed = Object.entries(values);
   const language = projects.find((each) => each.id === project)!.name;
   const change = order.change.trim() || 'describe your change here';
 
   const goal = {
     add: react
-      ? `Put the ${meta.name} from Parallex into this ${language} project, unchanged.`
-      : `Bring the ${meta.name} from Parallex into this ${language} project, with the same behaviour.`,
-    match: `Bring the ${meta.name} from Parallex into this ${language} project and restyle it with the design system that is already here.`,
-    rebuild: `Build a version of the Parallex ${meta.name} for this ${language} project with one change: ${change}`,
+      ? `Put the ${meta.name} from Tuggernaut into this ${language} project, unchanged.`
+      : `Bring the ${meta.name} from Tuggernaut into this ${language} project, with the same behaviour.`,
+    match: `Bring the ${meta.name} from Tuggernaut into this ${language} project and restyle it with the design system that is already here.`,
+    rebuild: `Build a version of the Tuggernaut ${meta.name} for this ${language} project with one change: ${change}`,
   }[task];
 
   const fit: string[] = [];
@@ -266,7 +266,7 @@ function geminiCli(meta: Meta, _: Order, from: Facts): Written {
     page: '',
     message: `@${from.file}
 
-The file above is the ${meta.name} from Parallex.
+The file above is the ${meta.name} from Tuggernaut.
 
 ${everything(meta, from)}
 

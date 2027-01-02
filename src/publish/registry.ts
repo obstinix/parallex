@@ -15,7 +15,7 @@ const summary = (meta: Meta) => ({
   docs: `${meta.name}: ${site.url}/components/${meta.id}/`,
 });
 
-const file = (meta: Meta) => ({ path: `registry/parallex/${meta.id}.tsx`, type: 'registry:component' as const });
+const file = (meta: Meta) => ({ path: `registry/tuggernaut/${meta.id}.tsx`, type: 'registry:component' as const });
 
 export const registryItem = (meta: Meta, source: string) => ({
   $schema: ITEM,
@@ -25,7 +25,7 @@ export const registryItem = (meta: Meta, source: string) => ({
 
 export const registry = (metas: readonly Meta[]) => ({
   $schema: LIST,
-  name: 'parallex',
+  name: 'tuggernaut',
   homepage: site.url,
   items: metas.map((meta) => ({ ...summary(meta), files: [file(meta)] })),
 });

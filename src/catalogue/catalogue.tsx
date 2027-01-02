@@ -9,7 +9,7 @@ import styles from './catalogue.module.css';
 import { Plate } from './plate.tsx';
 import { Ruler } from './ruler.tsx';
 
-const SORTED = 'parallex-sorted';
+const SORTED = 'tuggernaut-sorted';
 const inputs = [
   { id: 'pointer', name: 'Pointer' },
   { id: 'drag', name: 'Drag' },

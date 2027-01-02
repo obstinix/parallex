@@ -2,8 +2,8 @@
 
 import { useSyncExternalStore } from 'react';
 
-const KEY = 'parallex-tray';
-const CHANGED = 'parallex-tray-changed';
+const KEY = 'tuggernaut-tray';
+const CHANGED = 'tuggernaut-tray-changed';
 const none: string[] = [];
 let text = '';
 let ids = none;

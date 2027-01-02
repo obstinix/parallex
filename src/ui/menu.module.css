@@ -52,6 +52,13 @@
 .top a {
   display: flex;
   align-items: center;
+  gap: var(--s2);
+  min-height: var(--target);
+}
+
+.top a {
+  display: flex;
+  align-items: center;
   min-height: var(--target);
 }
 

@@ -4,7 +4,7 @@ import { Catalogue } from '@/catalogue/catalogue.tsx';
 import { StruckTitle } from '@/field/struck-title.tsx';
 import styles from './page.module.css';
 
-export const metadata: Metadata = { title: 'Components', description: 'Every component in Parallex, running.' };
+export const metadata: Metadata = { title: 'Components', description: 'Every component in Tuggernaut, running.' };
 
 export default function Components() {
   return (

@@ -9,7 +9,7 @@ test('a shared tray shows what is in it, and is kept only when asked', async ({ 
   await page.goto(shared);
   const pieces = page.getByRole('list', { name: 'In the tray' }).getByRole('listitem');
   await expect(pieces).toHaveCount(3);
-  expect(await page.evaluate(() => localStorage.getItem('parallex-tray'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('tuggernaut-tray'))).toBeNull();
   await page.getByRole('button', { name: 'Keep it as my tray' }).click();
   await expect(page).toHaveURL(/\/tray\/$/);
   await page.reload();
