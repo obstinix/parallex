@@ -198,7 +198,7 @@ export function createNeedles(canvas: HTMLCanvasElement, read: () => Settings, c
   }
 
   function tick(now: number) {
-    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    const seconds = Math.max(0.001, Math.min((now - last) / 1000, 0.032));
     last = now;
     const moving = step(seconds);
     pointer.vx *= 0.82;

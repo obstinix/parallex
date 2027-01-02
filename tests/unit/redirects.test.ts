@@ -2,11 +2,10 @@ import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { groupOrder } from '../../src/catalogue/arrange.ts';
 import { redirects } from '../../src/redirects.ts';
 
 const components = join(import.meta.dirname, '../../components');
-const groups = groupOrder.map((group) => group.toLowerCase().replaceAll(' ', '-'));
+const groups = (await readdir(components, { withFileTypes: true })).filter((entry) => entry.isDirectory()).map(({ name }) => name);
 
 test('every old address leads to a piece or a group that exists', async () => {
   const pieces = (await Promise.all(groups.map((group) => readdir(join(components, group))))).flat();

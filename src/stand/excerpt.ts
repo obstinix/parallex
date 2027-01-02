@@ -9,7 +9,7 @@ import { standing } from './standing.ts';
 
 const GAP = '<span data-line data-gap>⋯\n</span>';
 
-async function excerptOf(id: string): Promise<Excerpt> {
+export async function excerptOf(id: string): Promise<Excerpt> {
   const { meta, folder } = library.find((each) => each.meta.id === id)!;
   const source = (await readFile(join(process.cwd(), 'components', folder, 'react.tsx'), 'utf8')).replaceAll('\r\n', '\n');
   const reading = await readSource(source, 'tsx');

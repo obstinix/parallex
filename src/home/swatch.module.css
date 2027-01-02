@@ -1,0 +1,115 @@
+.swatch {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: var(--s8) var(--gutter);
+  width: min(100% - 2 * var(--edge), var(--content));
+  margin-inline: auto;
+  padding-block: var(--s9) var(--s10);
+}
+
+.say {
+  grid-column: 1 / span 9;
+}
+
+.say h2 {
+  max-width: 13ch;
+  font-size: var(--display-size);
+  font-stretch: var(--display-width);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-track);
+  line-height: var(--display-line);
+}
+
+.say p {
+  max-width: var(--measure-lead);
+  margin-top: var(--s5);
+  color: var(--slate);
+  font-size: var(--lead-size);
+  letter-spacing: var(--lead-track);
+  line-height: var(--lead-line);
+}
+
+.hold {
+  grid-column: 1 / span 7;
+  position: sticky;
+  top: calc(var(--bar) + var(--s4));
+  align-self: start;
+  display: grid;
+  justify-items: start;
+  gap: var(--s4);
+}
+
+.room {
+  position: relative;
+  width: 100%;
+  height: min(var(--show-high), 74svh);
+}
+
+.shown,
+.behind {
+  height: 100%;
+}
+
+.behind {
+  display: grid;
+  place-content: center;
+  background: var(--wall);
+  color: var(--ink);
+  font-size: var(--title-size);
+  font-stretch: var(--title-width);
+  font-weight: var(--title-weight);
+  letter-spacing: var(--title-track);
+}
+
+.source {
+  grid-column: 8 / span 5;
+  min-width: 0;
+}
+
+.code {
+  border-radius: var(--r-panel);
+  background: var(--sheet);
+}
+
+.code :global([data-gap]) {
+  color: var(--slate);
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s5);
+  margin-top: var(--s3);
+}
+
+.more a,
+.more button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  font-weight: var(--strong-weight);
+  text-decoration: underline;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: 0.25em;
+}
+
+.more a:hover,
+.more button:hover {
+  text-decoration-thickness: var(--focus-width);
+}
+
+@media (width < 1080px) {
+  .say,
+  .hold,
+  .source {
+    grid-column: 1 / -1;
+  }
+
+  .hold {
+    position: static;
+  }
+
+  .room {
+    height: var(--show-mid);
+  }
+}

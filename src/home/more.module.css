@@ -1,0 +1,137 @@
+.more {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: var(--s9) var(--gutter);
+  width: min(100% - 2 * var(--edge), var(--content));
+  margin-inline: auto;
+  padding-block: var(--s8) var(--s11);
+}
+
+.say {
+  grid-column: 1 / span 4;
+  display: grid;
+  justify-items: start;
+  align-content: end;
+  gap: var(--s5);
+}
+
+.say h2 {
+  max-width: 9ch;
+  font-size: var(--display-size);
+  font-stretch: var(--display-width);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-track);
+  line-height: var(--display-line);
+}
+
+.tape {
+  grid-column: 1 / -1;
+  height: var(--show-mid);
+  margin-inline: calc(50% - 50vw);
+}
+
+.tape figcaption {
+  margin-inline: max(var(--edge), (100vw - var(--content)) / 2);
+}
+
+.orange {
+  grid-column: 1 / span 5;
+  height: var(--show-full);
+}
+
+.curtain {
+  grid-column: 5 / span 8;
+  height: var(--show-full);
+}
+
+.curtain [data-show] {
+  border-radius: var(--r-arch) var(--r-arch) 0 0;
+}
+
+.chocolate {
+  grid-column: 7 / span 5;
+  align-self: center;
+  height: var(--show-low);
+}
+
+.sleeve {
+  grid-column: 9 / span 4;
+  height: var(--show-tall);
+}
+
+.sleeve [data-show] {
+  border-radius: 0 0 var(--r-arch) var(--r-stage);
+}
+
+.map {
+  grid-column: 1 / span 7;
+  align-self: center;
+  height: var(--show-high);
+}
+
+.map [data-show] {
+  border-radius: var(--r-small);
+}
+
+@media (width < 1080px) {
+  .say {
+    grid-column: 1 / -1;
+  }
+
+  .orange {
+    grid-column: 1 / span 6;
+  }
+
+  .chocolate {
+    grid-column: 7 / span 6;
+  }
+
+  .curtain {
+    grid-column: 1 / -1;
+    height: var(--show-high);
+  }
+
+  .sleeve {
+    grid-column: 8 / span 5;
+    height: var(--show-high);
+  }
+
+  .map {
+    grid-column: 1 / span 7;
+    height: var(--show-mid);
+  }
+}
+
+@media (width < 760px) {
+  .more {
+    gap: var(--s8) var(--gutter);
+  }
+
+  .more > figure:not(.tape) {
+    grid-column: 1 / -1;
+  }
+
+  .tape {
+    height: var(--show-low);
+  }
+
+  .orange {
+    height: var(--show-mid);
+  }
+
+  .chocolate {
+    height: var(--show-strip);
+  }
+
+  .curtain {
+    margin-inline: calc(var(--edge) * -1);
+  }
+
+  .curtain figcaption {
+    margin-inline: var(--edge);
+  }
+
+  .sleeve {
+    margin-right: 22%;
+  }
+}

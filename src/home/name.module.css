@@ -1,0 +1,57 @@
+.name {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
+  width: min(100% - 2 * var(--edge), var(--content));
+  margin-inline: auto;
+  padding-block: var(--s9) var(--s10);
+}
+
+.name h2 {
+  font-size: var(--display-size);
+  font-stretch: var(--display-width);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-track);
+  line-height: var(--display-line);
+}
+
+.name canvas {
+  display: block;
+  width: calc(100% + 2 * var(--edge));
+  height: min(var(--show-high), 50svh);
+  margin-inline: calc(var(--edge) * -1);
+  touch-action: pan-y;
+}
+
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s4);
+}
+
+.ask label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s2);
+  width: min(100%, var(--results));
+  font-weight: var(--strong-weight);
+}
+
+.ask input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--action);
+  padding-inline: var(--s4);
+  border: var(--focus-width) solid var(--ink);
+  border-radius: var(--r-small);
+  background: var(--sheet);
+  font-size: var(--lead-size);
+}
+
+.ask p {
+  min-height: var(--action);
+  display: flex;
+  align-items: center;
+  color: var(--slate);
+}

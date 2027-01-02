@@ -1,0 +1,4 @@
+.ground {
+  position: relative;
+  background: var(--plate);
+}

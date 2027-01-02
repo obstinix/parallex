@@ -1,3 +1,4 @@
+import { densityOf } from '../ui/density.ts';
 import { assignNearest } from './assign.ts';
 import { forgetLines, readGround, setOpening } from './ground.ts';
 import { chance, clamp, type Ground, roundStrength, scatter } from './maths.ts';
@@ -143,7 +144,7 @@ export function createField(canvas: HTMLCanvasElement) {
   function fit() {
     width = root.clientWidth;
     height = window.innerHeight;
-    ratio = Math.min(devicePixelRatio || 1, 2);
+    ratio = densityOf(width, height);
     scene.width = width;
     scene.height = height;
     canvas.width = Math.round(width * ratio);

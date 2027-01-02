@@ -1,0 +1,66 @@
+.piece {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.show {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.show picture,
+.show img,
+.over {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.show img {
+  object-fit: scale-down;
+}
+
+.show[data-cover] img {
+  object-fit: cover;
+}
+
+.show:has([data-running][data-ready]) picture {
+  visibility: hidden;
+}
+
+.over {
+  display: none;
+}
+
+.show:has([data-running][data-scrolls]) .over {
+  display: block;
+}
+
+.piece figcaption {
+  max-width: var(--measure-lead);
+  margin-top: var(--s2);
+}
+
+.piece figcaption a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  font-weight: var(--strong-weight);
+  text-decoration: underline transparent;
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color var(--quick);
+}
+
+.piece figcaption a:hover {
+  text-decoration-color: currentColor;
+}
+
+@media (pointer: coarse) {
+  .over {
+    display: block;
+  }
+}
