@@ -18,7 +18,7 @@ const TACK_GAP = 8;
 const REACH = 44;
 const LIFT = 78;
 const START_GAP = 9;
-const LAYER = 8;
+const LAYER = 11;
 const BIN = 18;
 const FLATTEN = 62;
 const HOIST = 46;
@@ -81,6 +81,7 @@ export function createWeave(width: number, height: number, cell: number, read: (
   const binWide = Math.ceil(width / BIN) + 2;
   const binTall = Math.ceil(height / BIN) + 2;
   const nextIn = new Int32Array(most);
+  const strayed = new Uint8Array(most);
 
   let rips: Rip[] = [];
   let seams: Seam[] = [];
@@ -478,7 +479,10 @@ export function createWeave(width: number, height: number, cell: number, read: (
       nextIn[v] = bins[bin]!;
       bins[bin] = v;
       const o = org[v]! * 2;
-      if (Math.abs(P[v * 3]! - home[o]!) + Math.abs(P[v * 3 + 1]! - home[o + 1]!) > 34) far.push(v);
+      if (Math.abs(P[v * 3]! - home[o]!) + Math.abs(P[v * 3 + 1]! - home[o + 1]!) > 34) {
+        far.push(v);
+        strayed[v] = 1;
+      } else strayed[v] = 0;
     }
     const apart = (cell * 3.4) ** 2;
     for (const v of far) {
@@ -495,8 +499,10 @@ export function createWeave(width: number, height: number, cell: number, read: (
           const flat = (P[at]! - P[to]!) ** 2 + (P[at + 1]! - P[to + 1]!) ** 2;
           if (flat > 260) continue;
           const gap = P[at + 2]! - P[to + 2]!;
-          if (Math.abs(gap) >= LAYER) continue;
-          const push = (LAYER - Math.abs(gap)) * 0.4 * (gap >= 0 ? 1 : -1);
+          const above = strayed[w] ? gap >= 0 : gap > -LAYER * 2.5;
+          const over = above ? gap : -gap;
+          if (over >= LAYER || over < -LAYER * 2.5) continue;
+          const push = (LAYER - over) * 0.45 * (above ? 1 : -1);
           const [wa, wb] = [inverse[v]!, inverse[w]!];
           if (!wa && !wb) continue;
           P[at + 2] = P[at + 2]! + (push * wa) / (wa + wb);
@@ -893,7 +899,7 @@ export function createWeave(width: number, height: number, cell: number, read: (
       if (left) begin();
       strainTacks();
     }
-    if (rips.length && clock % 2 === 0) part();
+    if (rips.length && (hands.length || clock % 2 === 0)) part();
   }
 
   function shade() {
