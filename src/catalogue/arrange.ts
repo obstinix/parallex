@@ -41,6 +41,11 @@ export const arrangement: Record<string, Arrangement> = {
 
   'exploded-view': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'full', moment: 0.95 },
   turntable: { wide: [4, 6, 'full'], medium: [3, 8, 'high'], phone: 'high', moment: 0.45 },
+  'picture-in-filings': { wide: [1, 8, 'high'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.02 },
+  'press-ring': { wide: [9, 4, 'high'], medium: [1, 6, 'high'], phone: 'high', boxed: true, moment: 0.97 },
+  'poled-border': { wide: [1, 6, 'high'], medium: [7, 6, 'high'], phone: 'high', moment: 0.5 },
+  lens: { wide: [7, 6, 'high'], medium: [1, 12, 'mid'], phone: 'mid', boxed: true, moment: 0.95 },
+  wake: { wide: [1, 12, 'mid'], medium: [1, 12, 'mid'], phone: 'mid', boxed: true, moment: 0.93 },
 };
 
 export const groupOrder = [

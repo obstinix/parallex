@@ -39,6 +39,91 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  lens: {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('button', { name: /Lens/ }));
+      const { width, height } = page.viewportSize()!;
+      await drag(page, { x, y }, { x: width * 0.26, y: height * 0.3 }, 14);
+      await pause(page, 250);
+      await drag(page, { x: width * 0.26, y: height * 0.3 }, { x: width * 0.74, y: height * 0.34 }, 34);
+      await pause(page, 500);
+    },
+    async keys(page) {
+      const rim = page.getByRole('button', { name: /Lens/ });
+      const from = await middle(rim);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowDown');
+      await expect.poll(async () => (await middle(rim)).x - from.x).toBeGreaterThan(38);
+      await expect.poll(async () => (await middle(rim)).y - from.y).toBeGreaterThan(38);
+    },
+  },
+  'picture-in-filings': {
+    async use(page) {
+      const { width, height } = page.viewportSize()!;
+      await glide(page, [[width * 0.2, height * 0.3], [width * 0.5, height * 0.1], [width * 0.85, height * 0.4]], 26);
+      await pause(page, 400);
+      await page.getByRole('button', { name: 'The moon' }).click();
+      await pause(page, 900);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '-128');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('slider', { name: 'Light on The moon' })).toBeVisible();
+    },
+  },
+  'poled-border': {
+    async use(page) {
+      const { box, x, y } = await middle(page.locator('.poled-inside'));
+      await glide(page, [[box.x + 8, box.y + 30], [x, box.y + 6], [box.x + box.width - 6, y]], 24);
+      await pause(page, 500);
+      await page.getByRole('button', { name: 'Hold the boat' }).focus();
+      await pause(page, 900);
+    },
+    async keys(page) {
+      const pole = () => page.locator('.poled').evaluate((root) => Number.parseFloat(root.style.getPropertyValue('--pole-y')));
+      await page.keyboard.press('Tab');
+      await expect(page.getByLabel('Who should it wait for?')).toBeFocused();
+      await pause(page, 300);
+      const before = await pole();
+      await page.keyboard.press('Tab');
+      await expect.poll(async () => (await pole()) - before).toBeGreaterThan(20);
+    },
+  },
+  'press-ring': {
+    async use(page) {
+      for (const key of ['3', '1', '8']) {
+        await page.getByRole('button', { name: key, exact: true }).click();
+        await pause(page, 480);
+      }
+    },
+    async keys(page) {
+      for (const [tabs, shown] of [[4, '4'], [1, '45']] as const) {
+        for (let i = 0; i < tabs; i++) await page.keyboard.press('Tab');
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('status')).toHaveText(shown);
+      }
+    },
+  },
+  wake: {
+    async use(page) {
+      const { width, height } = page.viewportSize()!;
+      await page.mouse.move(width * 0.5, height * 0.52);
+      await glide(page, [[width * 0.82, height * 0.3], [width * 0.5, height * 0.78], [width * 0.2, height * 0.36]], 22);
+      await pause(page, 900);
+    },
+    async keys(page) {
+      const boat = page.getByRole('button');
+      const from = await middle(boat);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(async () => (await middle(boat)).x - from.x).toBeGreaterThan(150);
+    },
+  },
   'exploded-view': {
     async use(page) {
       const { width, height } = page.viewportSize()!;
