@@ -48,10 +48,36 @@ for (const form of ['React', 'HTML'] as const) {
     await page.getByRole('slider', { name: 'Reach' }).fill('60');
     const given = form === 'React' ? ['reach = 150', 'reach = 60'] : ['const reach = 150', 'const reach = 60'];
     expect(await copied(page)).toBe(source[form].replace(given[0]!, given[1]!));
-    const shown = await stage(page).locator('.polarity-filings').evaluate((canvas) => canvas.clientWidth - canvas.parentElement!.clientWidth);
-    expect(shown).toBe(120);
+    await expect.poll(() => stage(page).locator('.polarity-filings').evaluate((canvas) => canvas.clientWidth - canvas.parentElement!.clientWidth)).toBe(120);
     await page.getByRole('button', { name: 'Reset values' }).click();
     expect(await copied(page)).toBe(source[form]);
+  });
+}
+
+for (const [from, to, file] of [['React', 'HTML', 'html'], ['HTML', 'React', 'react']] as const) {
+  test(`on a slow line, going from ${from} to ${to} keeps the values, the night and the speed`, async ({ page }) => {
+    await ready(page);
+    await page.getByRole('switch', { name: 'Night' }).click();
+    await page.getByRole('tab', { name: from }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeEnabled();
+    await expect(stage(page).getByRole('switch')).toBeVisible();
+    await page.route(`**/stage/polarity-switch/${file}.html`, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      await route.continue();
+    });
+    await page.getByRole('radio', { name: '0.25' }).check();
+    await page.getByRole('slider', { name: 'Reach' }).fill('60');
+    await page.getByRole('tab', { name: to }).click();
+    const arrived = page.waitForResponse((answer) => answer.url().endsWith(`/${file}.html`));
+    await arrived;
+    const told = () =>
+      stage(page)
+        .locator('.polarity-filings')
+        .evaluate((canvas) => {
+          const view = canvas.ownerDocument.defaultView!;
+          return [canvas.clientWidth - canvas.parentElement!.clientWidth, canvas.ownerDocument.documentElement.dataset.ground, view.stage.clock.rate];
+        });
+    await expect.poll(told).toEqual([120, 'night', 0.25]);
   });
 }
 
