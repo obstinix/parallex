@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Range with a histogram</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.spread {
+  position: relative;
+  width: 100%;
+}
+.spread-bars {
+  display: flex;
+  align-items: end;
+  gap: 2px;
+}
+.spread-bars i {
+  flex: 1;
+  height: 100%;
+  background: color-mix(in srgb, var(--accent, #6a2c63) calc(var(--in, 0) * 100%), var(--slate, #4c545e));
+  transform-origin: 50% 100%;
+}
+.spread-track {
+  position: relative;
+  height: 48px;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+.spread-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 12px;
+  background: var(--accent, #6a2c63);
+}
+.spread-thumb {
+  position: absolute;
+  top: -10px;
+  left: -16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent, #6a2c63);
+  cursor: grab;
+}
+.spread-thumb[data-held] {
+  cursor: grabbing;
+}
+.spread-thumb:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+.sofas {
+  --accent: var(--plum, #6a2c63);
+  width: min(620px, 84vw);
+}
+.sofas h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 30px;
+  font-size: clamp(38px, 8.4vw, 72px);
+  font-weight: 640;
+  font-stretch: 80%;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+.sofas .spread-track {
+  height: 92px;
+}
+.sofas .spread-fill {
+  top: 0;
+  height: 58px;
+  border-radius: 9px 9px 0 0;
+  background: linear-gradient(rgb(0 0 0 / 0.24) 0 3px, transparent 0) 0 30px / 100% 3px no-repeat, var(--accent);
+}
+.sofas .spread-fill::after {
+  position: absolute;
+  right: 2px;
+  bottom: -11px;
+  left: 2px;
+  height: 11px;
+  background: linear-gradient(90deg, var(--foreground, #14171c) 9px, transparent 0 calc(100% - 9px), var(--foreground, #14171c) 0);
+  content: '';
+}
+.sofas .spread-thumb {
+  top: -12px;
+  left: -17px;
+  width: 34px;
+  height: 70px;
+  border-radius: 17px 17px 7px 7px;
+  background: color-mix(in srgb, var(--accent) 86%, #000);
+}
+.sofas p {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 4px 0 0;
+  font-size: 18px;
+  line-height: 1.3;
+}
+.sofas p b {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+</style>
+</head>
+<body>
+
+<div class="sofas">
+  <h2><span></span></h2>
+  <div class="spread" role="group" aria-label="Length of the sofa">
+    <div class="spread-bars" aria-hidden="true" style="height: 130px"></div>
+    <div class="spread-track">
+      <div class="spread-fill"></div>
+      <div class="spread-thumb" data-which="low" role="slider" tabindex="0" aria-label="From"></div>
+      <div class="spread-thumb" data-which="high" role="slider" tabindex="0" aria-label="To"></div>
+    </div>
+  </div>
+  <p><span></span><b></b></p>
+</div>
+
+<script type="module">
+const step = 5;
+const height = 130;
+const stiffness = 260;
+const damping = 18;
+
+function createSpread(root, read, { from, to, step }, told) {
+  const track = root.querySelector('.spread-track');
+  const fill = root.querySelector('.spread-fill');
+  const thumbs = [...root.querySelectorAll('.spread-thumb')];
+  const bars = [...root.querySelectorAll('.spread-bars i')].map((bar) => ({ bar, count: Number(bar.style.getPropertyValue('--count')), at: 0, speed: 0 }));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const ends = thumbs.map((thumb) => ({ at: Number(thumb.ariaValueNow), speed: 0, goal: Number(thumb.ariaValueNow) }));
+  let held = null;
+  let frame = 0;
+  let last = 0;
+
+  const share = (number) => (number - from) / (to - from);
+
+  function show() {
+    const wide = track.clientWidth;
+    const [low, high] = ends.map(({ at }) => share(at) * wide);
+    thumbs[0].style.transform = `translateX(${low.toFixed(1)}px)`;
+    thumbs[1].style.transform = `translateX(${high.toFixed(1)}px)`;
+    fill.style.transform = `translateX(${low.toFixed(1)}px)`;
+    fill.style.width = `${Math.max(0, high - low).toFixed(1)}px`;
+    for (const { bar, count, at } of bars) {
+      bar.style.transform = `scaleY(${Math.max(0.012, count * (0.42 + 0.58 * at)).toFixed(4)})`;
+      bar.style.setProperty('--in', Math.min(1, Math.max(0, at)).toFixed(3));
+    }
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    const fine = (to - from) / 4000;
+    let busy = false;
+    ends.forEach((end, which) => {
+      if (held?.which === which || calm.matches) return Object.assign(end, { at: end.goal, speed: 0 });
+      end.speed += ((end.goal - end.at) * stiffness - end.speed * damping * 1.5) * seconds;
+      end.at += end.speed * seconds;
+      if (Math.abs(end.goal - end.at) < fine && Math.abs(end.speed) < fine * 30) Object.assign(end, { at: end.goal, speed: 0 });
+      else busy = true;
+    });
+    const [low, high] = [share(ends[0].at), share(ends[1].at)];
+    bars.forEach((each, index) => {
+      const middle = (index + 0.5) / bars.length;
+      const goal = middle >= low && middle <= high ? 1 : 0;
+      each.speed += ((goal - each.at) * stiffness - each.speed * damping) * seconds;
+      each.at += each.speed * seconds;
+      if (calm.matches || (Math.abs(goal - each.at) < 0.003 && Math.abs(each.speed) < 0.05)) Object.assign(each, { at: goal, speed: 0 });
+      else busy = true;
+    });
+    show();
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function put(which, number) {
+    const near = Math.round((number - from) / step) * step + from;
+    const other = ends[1 - which].goal;
+    const next = which ? Math.min(to, Math.max(other, near)) : Math.max(from, Math.min(other, near));
+    if (next === ends[which].goal) return;
+    ends[which].goal = next;
+    told([ends[0].goal, ends[1].goal]);
+    wake();
+  }
+
+  function grab(event) {
+    if (held || event.button !== 0) return;
+    const box = track.getBoundingClientRect();
+    const at = from + ((event.clientX - box.left) / box.width) * (to - from);
+    const on = thumbs.indexOf(event.target.closest('.spread-thumb'));
+    const same = ends[0].goal === ends[1].goal;
+    const which = same ? (at > ends[0].goal || ends[0].goal === from ? 1 : 0) : on >= 0 ? on : Math.abs(at - ends[0].goal) < Math.abs(at - ends[1].goal) ? 0 : 1;
+    track.setPointerCapture(event.pointerId);
+    held = { pointer: event.pointerId, which, off: on >= 0 ? at - ends[which].goal : 0 };
+    thumbs[which].toggleAttribute('data-held', true);
+    thumbs.forEach((thumb, index) => (thumb.style.zIndex = index === which ? '2' : '1'));
+    if (on < 0) put(which, at);
+  }
+
+  function drag(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const box = track.getBoundingClientRect();
+    put(held.which, from + ((event.clientX - box.left) / box.width) * (to - from) - held.off);
+  }
+
+  function letGo(event) {
+    if (held?.pointer !== event.pointerId) return;
+    thumbs[held.which].toggleAttribute('data-held', false);
+    held = null;
+    wake();
+  }
+
+  function press(event) {
+    const which = thumbs.indexOf(event.target);
+    if (which < 0) return;
+    const now = ends[which].goal;
+    const next = { ArrowLeft: now - step, ArrowDown: now - step, ArrowRight: now + step, ArrowUp: now + step, PageDown: now - step * 5, PageUp: now + step * 5, Home: from, End: to }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    put(which, next);
+  }
+
+  track.addEventListener('pointerdown', grab, { signal: quit.signal });
+  track.addEventListener('pointermove', drag, { signal: quit.signal });
+  track.addEventListener('pointerup', letGo, { signal: quit.signal });
+  track.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  track.addEventListener('keydown', press, { signal: quit.signal });
+  const resized = new ResizeObserver(show);
+  resized.observe(track);
+  wake();
+
+  return {
+    wake,
+    set([low, high]) {
+      ends[0].goal = low;
+      ends[1].goal = high;
+      wake();
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const sofas = [1, 2, 2, 4, 5, 8, 12, 15, 21, 26, 24, 28, 31, 27, 29, 22, 18, 19, 14, 9, 11, 7, 5, 3, 4, 2, 1, 2, 0, 1];
+const [shortest, longest] = [120, 320];
+const fitting = ([low, high]) => sofas.reduce((sum, count, index) => {
+  const middle = shortest + ((index + 0.5) / sofas.length) * (longest - shortest);
+  return sum + (middle >= low && middle <= high ? count : 0);
+}, 0);
+const inCentimetres = (number) => `${number} centimetres`;
+const advice = ([low, high]) => (high < 150 ? 'That is a chair.' : low > 270 ? 'None of these fit in the lift.' : low === high ? 'You know what you want.' : 'Up to 210 fit in the lift, standing up.');
+
+const root = document.querySelector('.spread');
+const [low, high] = root.querySelectorAll('.spread-thumb');
+root.querySelector('.spread-bars').innerHTML = sofas.map((count) => `<i style="--count: ${count / Math.max(...sofas)}"></i>`).join('');
+
+function say(value) {
+  [low, high].forEach((thumb, index) => {
+    thumb.ariaValueNow = value[index];
+    thumb.ariaValueText = inCentimetres(value[index]);
+    thumb.ariaValueMin = index ? value[0] : shortest;
+    thumb.ariaValueMax = index ? longest : value[1];
+  });
+  document.querySelector('.sofas h2 span').textContent = `${fitting(value)} sofas`;
+  document.querySelector('.sofas p span').textContent = advice(value);
+  document.querySelector('.sofas p b').textContent = `${value[0]} to ${value[1]} cm`;
+}
+say([160, 225]);
+createSpread(root, () => ({ height, stiffness, damping }), { from: shortest, to: longest, step }, say);
+</script>
+</body>
+</html>

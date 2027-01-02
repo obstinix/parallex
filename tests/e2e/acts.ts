@@ -46,6 +46,141 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  'range-with-histogram': {
+    async use(page) {
+      const high = await middle(page.getByRole('slider', { name: 'To' }));
+      await drag(page, { x: high.x, y: high.y }, { x: high.x + 170, y: high.y }, 30);
+      await pause(page, 400);
+      const low = await middle(page.getByRole('slider', { name: 'From' }));
+      await drag(page, { x: low.x, y: low.y }, { x: low.x + 150, y: low.y }, 30);
+      await pause(page, 700);
+    },
+    async keys(page) {
+      const [low, high] = [page.getByRole('slider', { name: 'From' }), page.getByRole('slider', { name: 'To' })];
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(low).toHaveAttribute('aria-valuetext', '165 centimetres');
+      await page.keyboard.press('End');
+      await expect(low).toHaveAttribute('aria-valuenow', '225');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('PageUp');
+      await expect(high).toHaveAttribute('aria-valuenow', '250');
+      await expect(low).toHaveAttribute('aria-valuemax', '250');
+    },
+  },
+  'one-time-code': {
+    async use(page) {
+      await page.getByRole('textbox').focus();
+      for (const digit of '4711') {
+        await page.keyboard.press(digit);
+        await pause(page, 170);
+      }
+      await pause(page, 1700);
+      for (const digit of '1234') {
+        await page.keyboard.press(digit);
+        await pause(page, 170);
+      }
+      await pause(page, 900);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.type('99x99');
+      await expect(page.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByRole('status')).toHaveText('No. 1234.');
+      await expect(page.getByRole('textbox')).toHaveValue('');
+      await page.keyboard.type('1234');
+      await expect(page.getByRole('status')).toHaveText('Open. He uses the same one for everything.');
+    },
+  },
+  'number-scrubber': {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('spinbutton'));
+      await drag(page, { x: x + 90, y }, { x: x - 110, y }, 14);
+      await pause(page, 1400);
+      await drag(page, { x: x - 100, y }, { x: x + 120, y }, 9);
+      await pause(page, 1500);
+    },
+    async keys(page) {
+      const number = page.getByRole('spinbutton');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowUp');
+      await expect(number).toHaveAttribute('aria-valuetext', '6:35');
+      await page.keyboard.press('PageDown');
+      await expect(number).toHaveAttribute('aria-valuetext', '6:05');
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('240');
+      await page.keyboard.press('Enter');
+      await expect(number).toHaveAttribute('aria-valuetext', '4:00');
+      await expect(number).toBeFocused();
+    },
+  },
+  'date-range': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Thursday 6 May' }).click();
+      await pause(page, 400);
+      const end = await middle(page.getByRole('button', { name: 'Wednesday 26 May' }));
+      const mid = await middle(page.getByRole('button', { name: 'Saturday 15 May' }));
+      await glide(page, [[mid.x, mid.y], [end.x, end.y]], 16);
+      await pause(page, 500);
+      await page.mouse.click(end.x, end.y);
+      await pause(page, 500);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'Tuesday 11 May' })).toBeFocused();
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status')).toHaveText('And when does it come back?');
+      await page.keyboard.press('PageDown');
+      await expect(page.getByRole('button', { name: 'Friday 18 June' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status')).toHaveText('32 days. Are you living on it?');
+    },
+  },
+  'file-drop': {
+    async use(page) {
+      const { x, y } = await middle(page.locator('.drop-label'));
+      await page.mouse.move(x, y - 60, { steps: 6 });
+      await pause(page, 500);
+      await page.locator('input[type=file]').setInputFiles([
+        { name: 'ladder-receipt.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(48200) },
+        { name: 'milo-in-tree.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(2310000) },
+      ]);
+      await pause(page, 1100);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await expect(page.locator('input[type=file]')).toBeFocused();
+      await page.locator('input[type=file]').setInputFiles([{ name: 'sofa.txt', mimeType: 'text/plain', buffer: Buffer.alloc(300) }]);
+      await expect(page.getByRole('listitem')).toHaveText('sofa.txt300 B');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('listitem')).toHaveCount(0);
+    },
+  },
+  'password-strength': {
+    async use(page) {
+      await page.getByRole('textbox').focus();
+      for (const letter of 'Ladder, 7 rungs!') {
+        await page.keyboard.press(letter === ' ' ? 'Space' : letter);
+        await pause(page, 90);
+      }
+      await pause(page, 1000);
+    },
+    async keys(page) {
+      const said = page.getByRole('status');
+      await page.keyboard.press('Tab');
+      await page.keyboard.type('P4ssw0rd');
+      await expect(said).toHaveText('A computer steps over it.');
+      await page.keyboard.type(' behind the blue shed');
+      await expect(said).toHaveText('Longer than there has been Wednesday.');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('textbox')).toHaveValue('P4ssw0rd behind the blue shed');
+    },
+  },
   'toast-stack': {
     async use(page) {
       const lever = page.getByRole('button', { name: 'Push it down' });

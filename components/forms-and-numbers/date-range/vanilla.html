@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Date range</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.lend {
+  width: 100%;
+}
+.lend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.lend-head strong {
+  font-size: 22px;
+  font-weight: 640;
+}
+.lend-head button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.lend-head svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lend-days,
+.lend [role='row'] {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.lend-days {
+  padding: 8px 0 6px;
+  color: var(--slate, #4c545e);
+  font-size: 15px;
+  text-align: center;
+}
+.lend-month {
+  position: relative;
+}
+.lend-ribbon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lend-ribbon path {
+  fill: var(--straw, #c9973a);
+}
+.lend [role='gridcell'] {
+  height: 52px;
+}
+.lend [data-day] {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 26px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.lend [data-in] {
+  color: #14171c;
+}
+.lend [data-end] {
+  font-weight: 800;
+}
+.lend button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -5px;
+}
+@media (hover: hover) {
+  .lend-head button:hover,
+  .lend [data-day]:not([data-in]):hover {
+    background: var(--card, #eef0f2);
+  }
+  .lend[data-open] [data-day]:not([data-in]):hover {
+    background: none;
+  }
+}
+.lending {
+  box-sizing: border-box;
+  width: min(470px, 100vw);
+  padding: 0 14px;
+}
+.lending > svg {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-bottom: 20px;
+  color: var(--bronze, #9a4f2b);
+}
+.lending p {
+  margin: 14px 0 0;
+  min-height: 1.3em;
+  font-size: 20px;
+  line-height: 1.3;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<div class="lending">
+  <svg viewBox="0 0 1000 108" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <div class="lend">
+    <div class="lend-head">
+      <button type="button" aria-label="Month before" data-turn="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>
+      <strong aria-live="polite"></strong>
+      <button type="button" aria-label="Month after" data-turn="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+    </div>
+    <div class="lend-days" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+    <div class="lend-month">
+      <svg class="lend-ribbon" aria-hidden="true"><path/><path/><path/><path/><path/><path/></svg>
+      <div role="grid" aria-label="Days with the ladder" aria-multiselectable="true"></div>
+    </div>
+  </div>
+  <p role="status"></p>
+</div>
+
+<script type="module">
+const stiffness = 230;
+const damping = 22;
+const inset = 4;
+
+const noon = (day) => new Date(`${day}T12:00:00Z`);
+const dayOf = (date) => date.toISOString().slice(0, 10);
+const moved = (day, by) => dayOf(new Date(noon(day).getTime() + by * 86400000));
+const monthName = (month) => new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(noon(`${month}-01`));
+const longName = (day) => new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(noon(day));
+const inSpan = (day, [from, to]) => Boolean(from && (day === from || (to && day >= from && day <= to)));
+
+function otherMonth(month, by) {
+  const date = noon(`${month}-01`);
+  date.setUTCMonth(date.getUTCMonth() + by);
+  return dayOf(date).slice(0, 7);
+}
+
+function weeksOf(month) {
+  const first = noon(`${month}-01`);
+  const before = (first.getUTCDay() + 6) % 7;
+  const count = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return Array.from({ length: 6 }, (_, row) =>
+    Array.from({ length: 7 }, (_, column) => {
+      const day = row * 7 + column - before + 1;
+      return day > 0 && day <= count ? `${month}-${String(day).padStart(2, '0')}` : null;
+    }),
+  );
+}
+
+function createRibbon(root, read, calls) {
+  const grid = root.querySelector('[role="grid"]');
+  const paths = [...root.querySelectorAll('.lend-ribbon path')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const ends = [
+    { at: 0, speed: 0, goal: 0 },
+    { at: 0, speed: 0, goal: 0 },
+  ];
+  let value = [null, null];
+  let month = '';
+  let hover = null;
+  let wanted = null;
+  let seen = false;
+  let frame = 0;
+  let last = 0;
+
+  const before = () => (noon(`${month}-01`).getUTCDay() + 6) % 7;
+  const cellOf = (day) => Math.round((noon(day).getTime() - noon(`${month}-01`).getTime()) / 86400000) + before();
+  const buttonOf = (day) => grid.querySelector(`[data-day="${day}"]`);
+
+  function show() {
+    const { inset } = read();
+    const cells = grid.querySelectorAll('[role="gridcell"]');
+    const [wide, tall] = [cells[0].offsetWidth, cells[0].offsetHeight];
+    const count = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).getUTCDate();
+    const from = Math.max(before(), ends[0].at);
+    const to = Math.min(before() + count, ends[1].at);
+    paths.forEach((path, row) => {
+      const left = Math.max(from, row * 7) - row * 7;
+      const right = Math.min(to, row * 7 + 7) - row * 7;
+      if (!seen || right - left < 0.05) return path.setAttribute('d', '');
+      const [x1, x2, y1, y2] = [left * wide + inset, right * wide - inset, row * tall + inset, (row + 1) * tall - inset];
+      const round = Math.min((y2 - y1) / 2, Math.max(0, (x2 - x1) / 2));
+      const a = left * 1 + row * 7 <= from + 0.001 ? round : 7;
+      const b = right * 1 + row * 7 >= to - 0.001 ? round : 7;
+      path.setAttribute('d', `M${x1 + a} ${y1}H${x2 - b}Q${x2} ${y1} ${x2} ${y1 + b}V${y2 - b}Q${x2} ${y2} ${x2 - b} ${y2}H${x1 + a}Q${x1} ${y2} ${x1} ${y2 - a}V${y1 + a}Q${x1} ${y1} ${x1 + a} ${y1}Z`);
+    });
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    let busy = false;
+    for (const end of ends) {
+      end.speed += ((end.goal - end.at) * stiffness - end.speed * damping) * seconds;
+      end.at += end.speed * seconds;
+      if (calm.matches || (Math.abs(end.goal - end.at) < 0.004 && Math.abs(end.speed) < 0.05)) Object.assign(end, { at: end.goal, speed: 0 });
+      else busy = true;
+    }
+    show();
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function aim() {
+    const [from, to] = value;
+    if (!from) {
+      seen = false;
+      return show();
+    }
+    const other = to ?? hover ?? from;
+    const [low, high] = other < from ? [other, from] : [from, other];
+    const [a, b] = [cellOf(low), cellOf(high) + 1];
+    if (!seen) ends.forEach((end, index) => Object.assign(end, { at: (a + b) / 2 + (index ? 0.1 : -0.1), speed: 0 }));
+    seen = true;
+    ends[0].goal = a;
+    ends[1].goal = b;
+    root.toggleAttribute('data-open', !to);
+    wake();
+  }
+
+  function pick(day) {
+    const [from, to] = value;
+    hover = null;
+    if (!from || to) calls.change([day, null]);
+    else calls.change(day < from ? [day, from] : [from, day]);
+  }
+
+  function go(day) {
+    for (const button of grid.querySelectorAll('[data-day]')) button.tabIndex = button.dataset.day === day ? 0 : -1;
+    if (day.startsWith(month)) {
+      buttonOf(day).focus();
+      hover = day;
+      return aim();
+    }
+    wanted = day;
+    calls.turn(day.slice(0, 7));
+  }
+
+  root.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (button?.dataset.turn) calls.turn(otherMonth(month, Number(button.dataset.turn)));
+    else if (button?.dataset.day) pick(button.dataset.day);
+  }, { signal: quit.signal });
+  grid.addEventListener('pointerover', (event) => {
+    const day = event.target.closest('[data-day]')?.dataset.day;
+    if (!day || event.pointerType !== 'mouse' || !value[0] || value[1]) return;
+    hover = day;
+    aim();
+  }, { signal: quit.signal });
+  grid.addEventListener('keydown', (event) => {
+    const day = event.target.dataset.day;
+    if (!day) return;
+    const week = (noon(day).getUTCDay() + 6) % 7;
+    const next = {
+      ArrowLeft: () => moved(day, -1),
+      ArrowRight: () => moved(day, 1),
+      ArrowUp: () => moved(day, -7),
+      ArrowDown: () => moved(day, 7),
+      Home: () => moved(day, -week),
+      End: () => moved(day, 6 - week),
+      PageUp: () => `${otherMonth(month, -1)}-${day.slice(8) > '28' ? '28' : day.slice(8)}`,
+      PageDown: () => `${otherMonth(month, 1)}-${day.slice(8) > '28' ? '28' : day.slice(8)}`,
+    }[event.key];
+    if (!next) return;
+    event.preventDefault();
+    go(next());
+  }, { signal: quit.signal });
+  const resized = new ResizeObserver(() => month && show());
+  resized.observe(grid);
+
+  return {
+    set(next, nextMonth) {
+      const turned = month && month !== nextMonth;
+      const shift = turned ? cellOf(`${nextMonth}-01`) : 0;
+      value = next;
+      month = nextMonth;
+      if (turned) for (const end of ends) Object.assign(end, { at: end.at - shift + before(), speed: 0 });
+      aim();
+      if (turned) for (const end of ends) Object.assign(end, { at: end.goal, speed: 0 });
+      show();
+      if (!wanted) return;
+      const day = wanted;
+      wanted = null;
+      go(day);
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const daysIn = ([from, to]) => (from && to ? Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1 : from ? 1 : 0);
+const ladder = (days) => `<path d="M0 24h1000M0 84h1000" stroke="currentColor" stroke-width="13"/><path d="${Array.from({ length: days }, (_, index) => `M${(((index + 0.5) / days) * 1000).toFixed(0)} 24v60`).join('')}" stroke="currentColor" stroke-width="11"/>`;
+const lending = ([from, to]) => {
+  if (!from) return 'When do you need the ladder?';
+  if (!to) return 'And when does it come back?';
+  const days = daysIn([from, to]);
+  if (days === 1) return 'One day. It is a tall tree, then.';
+  if (days > 9) return `${days} days. Are you living on it?`;
+  return `${days} days. Piet will count them too.`;
+};
+
+const root = document.querySelector('.lend');
+let value = ['2027-05-11', '2027-05-14'];
+let month = '2027-05';
+let drawn = '';
+
+function draw() {
+  const grid = root.querySelector('[role="grid"]');
+  root.querySelector('strong').textContent = monthName(month);
+  document.querySelector('.lending p').textContent = lending(value);
+  document.querySelector('.lending > svg').innerHTML = ladder(daysIn(value));
+  if (drawn !== month) {
+    grid.innerHTML = weeksOf(month)
+      .map((week) => `<div role="row">${week.map((day) => `<div role="gridcell">${day ? `<button type="button" data-day="${day}" aria-label="${longName(day)}">${Number(day.slice(8))}</button>` : ''}</div>`).join('')}</div>`)
+      .join('');
+    drawn = month;
+  }
+  const entry = value[0]?.startsWith(month) ? value[0] : `${month}-01`;
+  for (const button of grid.querySelectorAll('[data-day]')) {
+    const { day } = button.dataset;
+    button.tabIndex = day === entry ? 0 : -1;
+    button.toggleAttribute('data-end', value.includes(day));
+    button.toggleAttribute('data-in', inSpan(day, value));
+    button.parentElement.ariaSelected = inSpan(day, value);
+  }
+}
+draw();
+const ribbon = createRibbon(root, () => ({ stiffness, damping, inset }), {
+  change(next) {
+    value = next;
+    draw();
+    ribbon.set(value, month);
+  },
+  turn(next) {
+    month = next;
+    draw();
+    ribbon.set(value, month);
+  },
+});
+ribbon.set(value, month);
+</script>
+</body>
+</html>

@@ -48,6 +48,16 @@ test('a preview that answers to hovering performs as well', async ({ page }) => 
   );
 });
 
+test('a preview one types into performs as well', async ({ page }) => {
+  await page.goto('/components/?group=forms-and-numbers');
+  await page.locator('#password-strength').scrollIntoViewIfNeeded();
+  await page.waitForFunction(
+    () => document.querySelector<HTMLIFrameElement>('#password-strength iframe')?.contentDocument?.querySelector('.wall-says')?.textContent === 'Longer than there has been Wednesday.',
+    null,
+    { polling: 'raf' },
+  );
+});
+
 test('filters live in the address and survive a reload', async ({ page }) => {
   await page.goto('/components/');
   await expect.poll(() => running(page)).toBeGreaterThan(0);
