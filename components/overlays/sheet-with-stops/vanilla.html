@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sheet with stops</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  font: 17px / 1.4 'Mona Sans', system-ui, sans-serif;
+}
+.stops {
+  position: absolute;
+  inset: 0 0 -160px;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--card, #eef0f2);
+  color: var(--foreground, #14171c);
+  transform: translateY(calc((1 - var(--start)) * (100% - 160px)));
+}
+.stops-handle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border-radius: var(--radius) var(--radius) 0 0;
+  cursor: grab;
+  touch-action: none;
+}
+.stops-handle::before {
+  width: 46px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--slate, #4c545e);
+  content: '';
+}
+.stops-handle:active {
+  cursor: grabbing;
+}
+.stops-handle:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -5px;
+}
+.stops-head {
+  flex: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.stops-body {
+  flex: none;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.stops[data-full] .stops-body {
+  overflow-y: auto;
+}
+.harbour {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+.harbour > svg {
+  position: absolute;
+  top: calc((100% - min(var(--cover, 26%), 56%)) * 0.5);
+  left: 50%;
+  width: max(600px, 100%);
+  height: auto;
+  overflow: visible;
+  translate: -50% -48%;
+}
+.harbour .land {
+  fill: var(--card, #eef0f2);
+  stroke: var(--slate, #4c545e);
+  stroke-width: 1.6;
+}
+.harbour .rise {
+  fill: none;
+  stroke: var(--border, #b4bbc3);
+  stroke-width: 1.4;
+}
+.harbour .way {
+  fill: none;
+  stroke: var(--slate, #4c545e);
+  stroke-width: 2;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+}
+.harbour .berth {
+  fill: var(--slate, #4c545e);
+}
+.harbour text {
+  fill: var(--foreground, #14171c);
+  font-size: 15px;
+  font-weight: 550;
+  text-anchor: middle;
+}
+.harbour g[data-on] .way {
+  stroke: var(--peacock, #1d4e9e);
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+.harbour g[data-on] .berth {
+  fill: var(--peacock, #1d4e9e);
+}
+.harbour .stops {
+  --start: 0.26;
+  --radius: 26px;
+  max-width: 480px;
+  margin-inline: auto;
+  box-shadow: 0 0 0 1.5px var(--border, #b4bbc3);
+}
+.harbour h2 {
+  margin: 0;
+  padding: 0 24px 14px;
+  font-size: 27px;
+  font-weight: 600;
+  font-stretch: 86%;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.harbour ul {
+  margin: 0;
+  padding: 0 12px 24px;
+  list-style: none;
+}
+.harbour li button {
+  display: grid;
+  grid-template-columns: 62px 1fr auto;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.harbour li b {
+  font-weight: 600;
+}
+.harbour li time {
+  font-variant-numeric: tabular-nums;
+}
+.harbour li button[aria-pressed='true'] {
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+}
+.harbour li button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -2px;
+}
+</style>
+</head>
+<body>
+
+<div class="harbour">
+  <svg viewBox="0 0 760 440" role="img"></svg>
+  <section class="stops" aria-label="Next ferries">
+    <div class="stops-handle" role="slider" tabindex="0" aria-label="Height of Next ferries" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0" aria-valuetext="Low"></div>
+    <div class="stops-head"><h2>Next ferries</h2></div>
+    <div class="stops-body"><ul></ul></div>
+  </section>
+</div>
+
+<script type="module">
+const stops = [0.26, 0.56, 0.94];
+const names = ['Low', 'Half open', 'Open'];
+const stiffness = 340;
+const damping = 34;
+const throws = 0.16;
+
+function createSheet(sheet, read, start, told) {
+  const room = sheet.parentElement;
+  const handle = sheet.querySelector('.stops-handle');
+  const body = sheet.querySelector('.stops-body');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let at = start;
+  let up = read().stops[at];
+  let speed = 0;
+  let frame = 0;
+  let last = 0;
+  let held = null;
+  let dragged = false;
+
+  function show() {
+    const height = room.clientHeight;
+    body.style.height = `${height * read().stops.at(-1) - body.offsetTop}px`;
+    sheet.style.transform = `translateY(${(height * (1 - up)).toFixed(2)}px)`;
+    room.style.setProperty('--cover', `${(height * up).toFixed(2)}px`);
+  }
+
+  function tick(now) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    if (held?.moved) return void (frame = 0);
+    const { stops, stiffness, damping } = read();
+    const goal = stops[at];
+    speed += ((goal - up) * stiffness - speed * damping) * seconds;
+    up += speed * seconds;
+    const resting = calm.matches || (Math.abs(goal - up) < 0.0004 && Math.abs(speed) < 0.004);
+    if (resting) {
+      up = goal;
+      speed = 0;
+    }
+    show();
+    frame = resting ? 0 : requestAnimationFrame(tick);
+  }
+
+  function go(stop) {
+    const next = Math.min(read().stops.length - 1, Math.max(0, stop));
+    if (next !== at) told(next);
+    at = next;
+    if (at < read().stops.length - 1) body.scrollTop = 0;
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function grab(event) {
+    if (held || event.button !== 0) return;
+    dragged = false;
+    held = { pointer: event.pointerId, y: event.clientY, from: up, lastY: event.clientY, time: event.timeStamp, moved: false };
+  }
+
+  function drag(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const far = event.clientY - held.y;
+    if (!held.moved) {
+      if (Math.abs(far) < 6) return;
+      const reading = body.contains(event.target) && at === read().stops.length - 1;
+      if (reading && (body.scrollTop > 0 || far < 0)) return void (held = null);
+      held.moved = dragged = true;
+      held.from = up;
+      held.y = event.clientY;
+      sheet.setPointerCapture(event.pointerId);
+      return;
+    }
+    const { stops } = read();
+    const height = room.clientHeight;
+    const wanted = held.from - far / height;
+    const inside = Math.min(stops.at(-1), Math.max(stops[0], wanted));
+    const seconds = Math.max(0.001, (event.timeStamp - held.time) / 1000);
+    up = inside + (wanted - inside) * 0.18;
+    speed += ((held.lastY - event.clientY) / height / seconds - speed) * 0.4;
+    held.lastY = event.clientY;
+    held.time = event.timeStamp;
+    show();
+  }
+
+  function letGo(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const { moved, time } = held;
+    held = null;
+    if (!moved) return;
+    if (event.timeStamp - time > 60) speed = 0;
+    const { stops, throws } = read();
+    const landing = up + speed * throws;
+    go(stops.reduce((best, stop, index) => (Math.abs(stop - landing) < Math.abs(stops[best] - landing) ? index : best), 0));
+  }
+
+  function press(event) {
+    const top = read().stops.length - 1;
+    const onward = at === top ? 0 : at + 1;
+    const moves = { ArrowUp: at + 1, ArrowRight: at + 1, ArrowDown: at - 1, ArrowLeft: at - 1, Home: 0, End: top, Enter: onward, ' ': onward };
+    const stop = moves[event.key];
+    if (stop === undefined) return;
+    event.preventDefault();
+    go(stop);
+  }
+
+  const settle = () => {
+    body.style.touchAction = at === read().stops.length - 1 ? (body.scrollTop > 0 ? 'pan-y' : 'pan-down') : 'none';
+  };
+
+  sheet.addEventListener('pointerdown', grab, { signal: quit.signal });
+  sheet.addEventListener('pointermove', drag, { signal: quit.signal });
+  sheet.addEventListener('pointerup', letGo, { signal: quit.signal });
+  sheet.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  sheet.addEventListener('pointerover', settle, { signal: quit.signal });
+  sheet.addEventListener(
+    'click',
+    (event) => {
+      if (!dragged) return;
+      dragged = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    { capture: true, signal: quit.signal },
+  );
+  handle.addEventListener('click', () => go(at === read().stops.length - 1 ? 0 : at + 1), { signal: quit.signal });
+  handle.addEventListener('keydown', press, { signal: quit.signal });
+  body.addEventListener('scroll', settle, { passive: true, signal: quit.signal });
+  body.addEventListener('focusin', () => at === 0 && go(1), { signal: quit.signal });
+  const resized = new ResizeObserver(show);
+  resized.observe(room);
+  show();
+
+  return {
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+function island(x, y, size, seed, rings = 3) {
+  const edge = (angle) => 1 + 0.2 * Math.sin(angle * 2 + seed) + 0.11 * Math.sin(angle * 3 + seed * 2.3) + 0.05 * Math.sin(angle * 7 + seed * 5);
+  return Array.from({ length: rings }, (_, ring) => {
+    const shrink = (1 - ring / rings) ** 1.15;
+    const points = Array.from({ length: 64 }, (_, i) => {
+      const angle = (i / 64) * 2 * Math.PI;
+      const far = size * shrink * edge(angle + ring * 0.12);
+      return `${(x + Math.cos(angle) * far * 1.25 + ring * 3).toFixed(1)} ${(y + Math.sin(angle) * far).toFixed(1)}`;
+    });
+    return `<path d="M${points.join('L')}Z" class="${ring ? 'rise' : 'land'}"/>`;
+  }).join('');
+}
+
+const places = [
+  { name: 'Skerrow', x: 190, y: 148, size: 46, seed: 1, way: 'M402 318C380 240 300 206 236 174' },
+  { name: 'Ormsay', x: 590, y: 138, size: 70, seed: 3, way: 'M418 310C436 256 480 222 526 186' },
+  { name: 'Tern Rock', x: 372, y: 104, size: 17, seed: 5, way: 'M410 312C404 250 384 190 377 126' },
+  { name: 'Corran', x: 92, y: 276, size: 40, seed: 2, way: 'M396 330C310 336 220 328 144 290' },
+];
+
+const sailings = [
+  ['10:20', 'Skerrow', '18 min, berth 2'],
+  ['10:35', 'Ormsay', '40 min, berth 1'],
+  ['10:40', 'Skerrow', '18 min, berth 2'],
+  ['11:05', 'Corran', '25 min, berth 4'],
+  ['11:20', 'Skerrow', '18 min, berth 2'],
+  ['12:00', 'Tern Rock', '30 min, bring a coat'],
+  ['12:10', 'Ormsay', '40 min, berth 1'],
+  ['12:40', 'Corran', '25 min, berth 4'],
+  ['13:00', 'Skerrow', '18 min, berth 2'],
+];
+
+const shore = 'M-200 420C-60 400 60 388 160 392C250 396 300 372 352 352C372 344 380 330 400 326L426 322C450 326 452 348 476 356C540 378 640 352 760 372C840 386 900 372 1000 380V900H-200Z';
+const harbour = `<path d="${shore}" class="land"/>${places.map(({ x, y, size, seed }) => island(x, y, size, seed, size > 30 ? 4 : 2)).join('')}${places
+  .map(({ name, x, y, size, way }) => `<g data-place="${name}"><path d="${way}" class="way"/><circle r="5" cx="${way.split(' ').at(-2)}" cy="${way.split(' ').at(-1)}" class="berth"/><text x="${x}" y="${y - size * 1.2 - 14}">${name}</text></g>`)
+  .join('')}<text x="426" y="396">Harlow Point</text>`;
+
+const sheet = document.querySelector('.stops');
+const handle = sheet.querySelector('.stops-handle');
+const map = document.querySelector('.harbour > svg');
+map.innerHTML = harbour;
+
+sheet.querySelector('ul').innerHTML = sailings
+  .map(([time, to, rest]) => `<li><button type="button"><time>${time}</time><b>${to}</b><span>${rest}</span></button></li>`)
+  .join('');
+
+const buttons = [...sheet.querySelectorAll('li button')];
+
+function choose(chosen) {
+  const place = sailings[chosen][1];
+  buttons.forEach((button, index) => button.setAttribute('aria-pressed', index === chosen));
+  map.querySelectorAll('[data-place]').forEach((group) => group.toggleAttribute('data-on', group.dataset.place === place));
+  map.setAttribute('aria-label', `Map of the ferry routes from Harlow Point. The route to ${place} is marked.`);
+}
+
+buttons.forEach((button, index) => button.addEventListener('click', () => choose(index)));
+choose(0);
+
+createSheet(sheet, () => ({ stops, stiffness, damping, throws }), 0, (stop) => {
+  sheet.toggleAttribute('data-full', stop === stops.length - 1);
+  handle.ariaValueNow = stop;
+  handle.ariaValueText = names[stop];
+});
+</script>
+</body>
+</html>

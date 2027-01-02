@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expanding card</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  font-family: 'Mona Sans', system-ui, sans-serif;
+}
+.kiln {
+  width: min(820px, 100vw);
+  height: min(520px, 100vh);
+}
+.kiln-name {
+  position: absolute;
+  top: 18px;
+  left: 22px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.kiln-heat {
+  position: absolute;
+  top: 40px;
+  left: 20px;
+  font-size: calc(54px + var(--share) * 44px);
+  font-weight: 620;
+  font-stretch: 84%;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.kiln-curve {
+  position: absolute;
+  inset: auto 0 calc(var(--share) * 92px);
+  height: calc(38% + var(--share) * 8%);
+}
+.kiln-curve svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.kiln-curve path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.kiln-curve .to-come {
+  stroke: var(--border, #b4bbc3);
+}
+.kiln-curve i {
+  position: absolute;
+  top: 5%;
+  left: 50.4167%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bronze, #9a4f2b);
+  translate: -50% -50%;
+}
+.kiln-load {
+  position: absolute;
+  top: 52px;
+  right: 64px;
+  max-width: 20ch;
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.kiln-stages {
+  position: absolute;
+  inset: auto 0 0;
+  height: 84px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.kiln-stages li {
+  position: absolute;
+  left: var(--at);
+  max-width: 15ch;
+}
+.kiln-stages b {
+  display: block;
+  font-weight: 600;
+}
+.kiln-curve .drops {
+  stroke: var(--border, #b4bbc3);
+  opacity: calc(var(--share) * 2.6 - 1.6);
+}
+@media (max-width: 640px) {
+  .kiln-heat {
+    font-size: calc(54px + var(--share) * 22px);
+  }
+  .kiln-load {
+    top: 128px;
+    right: auto;
+    left: 22px;
+    max-width: none;
+  }
+  .kiln-curve {
+    bottom: calc(var(--share) * 150px);
+  }
+  .kiln-curve .drops {
+    display: none;
+  }
+  .kiln-stages {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    height: 138px;
+    padding-inline: 22px;
+  }
+  .kiln-stages li {
+    position: static;
+  }
+}
+.expanding {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.expanding-card {
+  --share: 0;
+  position: relative;
+  width: var(--width);
+  height: var(--height);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--card, #eef0f2);
+  color: var(--foreground, #14171c);
+}
+.expanding[data-open] .expanding-card {
+  touch-action: none;
+}
+.expanding-toggle {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+.expanding-toggle:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -5px;
+}
+.expanding-more {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--wide, 100%);
+  opacity: calc(var(--share) * 2.6 - 1.6);
+}
+.expanding-more a,
+.expanding-more button {
+  position: relative;
+  z-index: 2;
+}
+.expanding-cross {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 20px;
+  height: 20px;
+  background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+  rotate: calc(var(--share) * 135deg);
+}
+</style>
+</head>
+<body>
+
+<div class="kiln">
+  <div class="expanding">
+    <section class="expanding-card" aria-label="Kiln 2">
+      <button type="button" class="expanding-toggle" aria-expanded="false" aria-label="Open Kiln 2"></button>
+      <div class="expanding-stays">
+        <span class="kiln-name">Kiln 2</span>
+        <span class="kiln-heat">1,140°</span>
+        <div class="kiln-curve" aria-hidden="true">
+          <svg viewBox="0 0 1000 400" preserveAspectRatio="none">
+            <path class="drops"/>
+            <path class="to-come"/>
+            <path class="so-far"/>
+          </svg>
+          <i></i>
+        </div>
+      </div>
+      <div class="expanding-more" inert>
+        <p class="kiln-load">38 bowls and 4 lids. The door opens Thursday at 06:40.</p>
+        <ul class="kiln-stages"></ul>
+      </div>
+      <span class="expanding-cross" aria-hidden="true"></span>
+    </section>
+  </div>
+</div>
+
+<script type="module">
+const width = 264;
+const height = 176;
+const radius = 24;
+const margin = 20;
+const stiffness = 230;
+const damping = 27;
+
+function createExpander(root, read, told) {
+  const card = root.querySelector('.expanding-card');
+  const toggle = root.querySelector('.expanding-toggle');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let open = false;
+  let share = 0;
+  let speed = 0;
+  let frame = 0;
+  let last = 0;
+  let pulled = null;
+  let skip = false;
+
+  function show() {
+    const { width, height, radius, margin } = read();
+    const mix = (a, b) => a + (b - a) * share;
+    const wide = Math.max(0, root.clientWidth - margin * 2);
+    const high = Math.max(0, root.clientHeight - margin * 2);
+    card.style.width = `${mix(Math.min(width, wide), wide).toFixed(2)}px`;
+    card.style.height = `${mix(Math.min(height, high), high).toFixed(2)}px`;
+    card.style.borderRadius = `${Math.max(0, radius)}px`;
+    card.style.setProperty('--share', Math.min(1, Math.max(0, share)).toFixed(4));
+    card.style.setProperty('--wide', `${wide}px`);
+  }
+
+  function tick(now) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    const { stiffness, damping } = read();
+    const goal = open ? 1 : 0;
+    speed += ((goal - share) * stiffness - speed * damping) * seconds;
+    share += speed * seconds;
+    const resting = calm.matches || (Math.abs(goal - share) < 0.0006 && Math.abs(speed) < 0.008);
+    if (resting) {
+      share = goal;
+      speed = 0;
+    }
+    show();
+    frame = resting || pulled?.moved ? 0 : requestAnimationFrame(tick);
+  }
+
+  function go(next) {
+    if (open !== next) told(next);
+    open = next;
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function grab(event) {
+    if (!open || event.button !== 0 || (event.target).closest('a, input, select, button:not(.expanding-toggle)')) return;
+    pulled = { pointer: event.pointerId, y: event.clientY, from: share, at: event.timeStamp, lastY: event.clientY, moved: false };
+  }
+
+  function pull(event) {
+    if (pulled?.pointer !== event.pointerId) return;
+    const far = event.clientY - pulled.y;
+    if (!pulled.moved && Math.abs(far) < 6) return;
+    if (!pulled.moved) card.setPointerCapture(event.pointerId);
+    pulled.moved = true;
+    const room = Math.max(120, root.clientHeight * 0.7);
+    const next = pulled.from - far / room;
+    const was = share;
+    share = next > 1 ? 1 + (next - 1) * 0.12 : Math.max(0, next);
+    const seconds = Math.max(0.001, (event.timeStamp - pulled.at) / 1000);
+    speed += ((share - was) / seconds - speed) * 0.4;
+    pulled.at = event.timeStamp;
+    show();
+  }
+
+  function letGo(event) {
+    if (pulled?.pointer !== event.pointerId) return;
+    const { moved, at } = pulled;
+    pulled = null;
+    if (!moved) return;
+    skip = true;
+    setTimeout(() => (skip = false));
+    if (event.timeStamp - at > 60) speed = 0;
+    speed = Math.min(6, Math.max(-6, speed));
+    go(share + speed * 0.16 > 0.72);
+  }
+
+  toggle.addEventListener('click', () => !skip && go(!open), { signal: quit.signal });
+  card.addEventListener('pointerdown', grab, { signal: quit.signal });
+  card.addEventListener('pointermove', pull, { signal: quit.signal });
+  card.addEventListener('pointerup', letGo, { signal: quit.signal });
+  card.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  root.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Escape' || !open) return;
+      toggle.focus();
+      go(false);
+    },
+    { signal: quit.signal },
+  );
+  const resized = new ResizeObserver(show);
+  resized.observe(root);
+
+  return {
+    show,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const points = [[0, 18], [1.5, 110], [3, 120], [6.5, 573], [7.6, 600], [10.5, 1040], [11.6, 1140], [12.3, 1140]];
+const across = (hours) => (hours / 24) * 1000;
+const down = (heat) => 400 - (heat / 1200) * 400;
+const now = 12.1;
+
+function heatAt(hours) {
+  if (hours > 12.3) return 20 + 1120 * Math.exp((12.3 - hours) / 4.4);
+  const next = Math.max(1, points.findIndex(([at]) => at >= hours));
+  const [[a, from], [b, to]] = [points[next - 1], points[next]];
+  return from + ((to - from) * (hours - a)) / (b - a);
+}
+
+const trace = (from, to) =>
+  Array.from({ length: 121 }, (_, i) => {
+    const hours = from + ((to - from) * i) / 120;
+    return `${i ? 'L' : 'M'}${across(hours).toFixed(1)} ${down(heatAt(hours)).toFixed(1)}`;
+  }).join('');
+
+const drop = (hours) => `M${across(hours)} ${down(heatAt(hours)).toFixed(1)}V400`;
+
+const stages = [
+  ['Drying', '120°, until nothing steams', 2],
+  ['Quartz turns', '573°, taken slowly', 6.5],
+  ['Top heat', '1,140°, held 40 minutes', 12],
+  ['Cooling', '12 hours, door shut', 18],
+];
+
+const root = document.querySelector('.expanding');
+const toggle = root.querySelector('.expanding-toggle');
+
+root.querySelector('.drops').setAttribute('d', stages.map(([, , hours]) => drop(hours)).join(''));
+root.querySelector('.to-come').setAttribute('d', trace(now, 24));
+root.querySelector('.so-far').setAttribute('d', trace(0, now));
+root.querySelector('.kiln-stages').innerHTML = stages.map(([name, text, hours]) => `<li style="--at: ${(hours / 24) * 100}%"><b>${name}</b>${text}</li>`).join('');
+
+createExpander(root, () => ({ width, height, radius, margin, stiffness, damping }), (open) => {
+  root.toggleAttribute('data-open', open);
+  root.querySelector('.expanding-more').inert = !open;
+  toggle.ariaExpanded = open;
+  toggle.ariaLabel = open ? 'Close Kiln 2' : 'Open Kiln 2';
+}).show();
+</script>
+</body>
+</html>

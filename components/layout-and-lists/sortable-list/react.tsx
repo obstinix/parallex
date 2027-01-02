@@ -1,6 +1,74 @@
 'use client';
 
-import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+
+export function SortableList({
+  label,
+  items,
+  onOrderChange,
+  width = 400,
+  row = 52,
+  gap = 8,
+  stiffness = 520,
+  damping = 36,
+}: SortableListProps) {
+  const root = useRef<HTMLOListElement>(null);
+  const live = useRef({ row, gap, stiffness, damping });
+  const told = useRef(onOrderChange);
+  const sorter = useRef<ReturnType<typeof createSorter>>(null);
+  const hint = useId();
+  const [order, setOrder] = useState(items);
+  const [said, setSaid] = useState('');
+
+  useLayoutEffect(() => {
+    live.current = { row, gap, stiffness, damping };
+    told.current = onOrderChange;
+  });
+
+  useEffect(() => {
+    const made = createSorter(root.current!, () => live.current, (next, words) => {
+      setOrder(next);
+      setSaid(words);
+      told.current?.(next);
+    });
+    sorter.current = made;
+    return () => made.stop();
+  }, []);
+
+  useLayoutEffect(() => sorter.current?.settle(), [order, row, gap]);
+
+  const size = {
+    '--width': typeof width === 'number' ? `${width}px` : width,
+    '--count': items.length,
+    '--row': `${row}px`,
+    '--gap': `${gap}px`,
+  } as CSSProperties;
+
+  return (
+    <div className="sortable-box" style={size}>
+      <style href="sortable-list" precedence="component">{css}</style>
+      <ol ref={root} className="sortable" aria-label={label}>
+        {order.map((item, index) => (
+          <li
+            key={item}
+            className="sortable-row"
+            data-item={item}
+            tabIndex={0}
+            aria-posinset={index + 1}
+            aria-setsize={order.length}
+            aria-describedby={hint}
+            style={{ '--place': index } as CSSProperties}
+          >
+            <span className="sortable-grip" aria-hidden="true" />
+            {item}
+          </li>
+        ))}
+      </ol>
+      <span id={hint} className="sortable-said">Arrow up and down move it</span>
+      <span className="sortable-said" role="status">{said}</span>
+    </div>
+  );
+}
 
 export type SortableListProps = {
   label: string;
@@ -13,13 +81,142 @@ export type SortableListProps = {
   damping?: number;
 };
 
-type Body = { y: number; speed: number; goal: number };
+type Settings = { row: number; gap: number; stiffness: number; damping: number };
+type Body = { y: number; speed: number };
+
+function createSorter(list: HTMLElement, read: () => Settings, told: (order: string[], words: string) => void) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const bodies = new Map<HTMLElement, Body>();
+  let held: { row: HTMLElement; offset: number; pointer: number; y: number; at: number; speed: number } | null = null;
+  let frame = 0;
+  let last = 0;
+
+  const rows = () => [...list.querySelectorAll<HTMLElement>('.sortable-row')];
+  const stride = () => read().row + read().gap;
+  const smooth = (share: number) => {
+    const part = Math.min(1, Math.max(0, share));
+    return part * part * (3 - 2 * part);
+  };
+
+  function slotOf(row: HTMLElement, all: HTMLElement[]) {
+    if (!held || row === held.row) return all.indexOf(row);
+    const others = all.filter((each) => each !== held!.row);
+    const slot = others.indexOf(row);
+    return slot + smooth(slot + 1 - bodies.get(held.row)!.y / stride());
+  }
+
+  function tick(now: number) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    const { stiffness, damping } = read();
+    const all = rows();
+    let moving = false;
+    for (const row of all) {
+      const body = bodies.get(row)!;
+      if (held?.row !== row) {
+        const goal = slotOf(row, all) * stride();
+        body.speed += ((goal - body.y) * stiffness - body.speed * damping) * seconds;
+        body.y += body.speed * seconds;
+        if (calm.matches || (Math.abs(goal - body.y) < 0.1 && Math.abs(body.speed) < 2)) {
+          body.y = goal;
+          body.speed = 0;
+        } else moving = true;
+      }
+      row.style.transform = `translateY(${body.y.toFixed(2)}px)`;
+    }
+    frame = moving ? requestAnimationFrame(tick) : 0;
+  }
+
+  function settle() {
+    rows().forEach((row, index) => {
+      if (!bodies.has(row)) bodies.set(row, { y: index * stride(), speed: 0 });
+    });
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function place(row: HTMLElement, to: number) {
+    const order = rows().map((each) => each.dataset.item!);
+    const from = order.indexOf(row.dataset.item!);
+    const landed = Math.min(order.length - 1, Math.max(0, to));
+    if (landed !== from) {
+      order.splice(landed, 0, ...order.splice(from, 1));
+      told(order, `${row.dataset.item}, now ${landed + 1} of ${order.length}`);
+    }
+    settle();
+  }
+
+  function grab(event: PointerEvent) {
+    const target = event.target as HTMLElement;
+    const row = target.closest<HTMLElement>('.sortable-row');
+    if (!row || held || event.button !== 0) return;
+    if (event.pointerType === 'touch' && !target.closest('.sortable-grip')) return;
+    row.setPointerCapture(event.pointerId);
+    held = { row, offset: event.clientY - bodies.get(row)!.y, pointer: event.pointerId, y: event.clientY, at: event.timeStamp, speed: 0 };
+    row.toggleAttribute('data-held', true);
+  }
+
+  function drag(event: PointerEvent) {
+    if (held?.pointer !== event.pointerId) return;
+    const seconds = Math.max(0.001, (event.timeStamp - held.at) / 1000);
+    held.speed += ((event.clientY - held.y) / seconds - held.speed) * 0.4;
+    held.y = event.clientY;
+    held.at = event.timeStamp;
+    const end = (rows().length - 1) * stride();
+    const wanted = event.clientY - held.offset;
+    const inside = Math.min(end, Math.max(0, wanted));
+    bodies.get(held.row)!.y = inside + (wanted - inside) * 0.2;
+    settle();
+  }
+
+  function letGo(event: PointerEvent) {
+    if (held?.pointer !== event.pointerId) return;
+    const { row, speed, at } = held;
+    const body = bodies.get(row)!;
+    body.speed = event.timeStamp - at < 60 ? Math.min(1600, Math.max(-1600, speed)) : 0;
+    held = null;
+    row.toggleAttribute('data-held', false);
+    place(row, Math.round(body.y / stride()));
+  }
+
+  function press(event: KeyboardEvent) {
+    const all = rows();
+    const at = all.indexOf(event.target as HTMLElement);
+    const moves: Record<string, number> = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: all.length - 1 };
+    const to = moves[event.key];
+    if (at < 0 || held || to === undefined) return;
+    event.preventDefault();
+    place(all[at]!, to);
+    requestAnimationFrame(() => all[at]!.focus());
+  }
+
+  list.addEventListener('pointerdown', grab, { signal: quit.signal });
+  list.addEventListener('pointermove', drag, { signal: quit.signal });
+  list.addEventListener('pointerup', letGo, { signal: quit.signal });
+  list.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  list.addEventListener('keydown', press, { signal: quit.signal });
+  settle();
+
+  return {
+    settle,
+    stop() {
+      cancelAnimationFrame(frame);
+      quit.abort();
+    },
+  };
+}
 
 const css = `
-.sortable {
+.sortable-box {
   position: relative;
   width: var(--width);
-  height: var(--height);
+  max-width: 100%;
+}
+.sortable {
+  position: relative;
+  height: calc(var(--count) * (var(--row) + var(--gap)) - var(--gap));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -29,14 +226,12 @@ const css = `
   inset: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 16px;
   height: var(--row);
-  padding-inline: 20px;
   border-radius: 12px;
   background: var(--card, #eef0f2);
   color: var(--foreground, #14171c);
+  transform: translateY(calc(var(--place) * (var(--row) + var(--gap))));
   cursor: grab;
-  touch-action: none;
   user-select: none;
   transition: background-color 140ms, color 140ms;
 }
@@ -51,10 +246,18 @@ const css = `
   outline-offset: 3px;
 }
 .sortable-grip {
+  display: grid;
   flex: none;
+  place-items: center;
+  width: 54px;
+  height: 100%;
+  touch-action: none;
+}
+.sortable-grip::before {
   width: 14px;
-  height: 8px;
+  height: 5px;
   border-block: 1.5px solid currentColor;
+  content: '';
 }
 .sortable-said {
   position: absolute;
@@ -64,147 +267,3 @@ const css = `
   clip-path: inset(50%);
 }
 `;
-
-export function SortableList({
-  label,
-  items,
-  onOrderChange,
-  width = 400,
-  row = 52,
-  gap = 8,
-  stiffness = 420,
-  damping = 34,
-}: SortableListProps) {
-  const [order, setOrder] = useState(items);
-  const [held, setHeld] = useState<string | null>(null);
-  const [said, setSaid] = useState('');
-  const list = useRef<HTMLOListElement>(null);
-  const bodies = useRef(new Map<string, Body>());
-  const grip = useRef<{ item: string; offset: number } | null>(null);
-  const loop = useRef({ frame: 0, last: 0 });
-
-  const stride = row + gap;
-  const rowOf = (item: string) => list.current?.querySelector<HTMLElement>(`[data-item="${CSS.escape(item)}"]`);
-
-  const show = (item: string, body: Body) => {
-    const element = rowOf(item);
-    if (element) element.style.transform = `translate3d(0, ${body.y}px, 0)`;
-  };
-
-  const tick = (now: number) => {
-    const seconds = Math.min((now - loop.current.last) / 1000, 0.032);
-    loop.current.last = now;
-    let moving = false;
-    for (const [item, body] of bodies.current) {
-      if (grip.current?.item === item) continue;
-      body.speed += ((body.goal - body.y) * stiffness - body.speed * damping) * seconds;
-      body.y += body.speed * seconds;
-      if (Math.abs(body.goal - body.y) < 0.1 && Math.abs(body.speed) < 1) {
-        body.y = body.goal;
-        body.speed = 0;
-      } else moving = true;
-      show(item, body);
-    }
-    loop.current.frame = moving ? requestAnimationFrame(tick) : 0;
-  };
-
-  useEffect(() => {
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    order.forEach((item, index) => {
-      const goal = index * stride;
-      const body = bodies.current.get(item) ?? { y: goal, speed: 0, goal };
-      body.goal = goal;
-      if (calm && grip.current?.item !== item) body.y = goal;
-      bodies.current.set(item, body);
-      show(item, body);
-    });
-    if (!loop.current.frame) {
-      loop.current.last = performance.now();
-      loop.current.frame = requestAnimationFrame(tick);
-    }
-    return () => {
-      cancelAnimationFrame(loop.current.frame);
-      loop.current.frame = 0;
-    };
-  }, [order, held, stride, stiffness, damping]);
-
-  const moveTo = (item: string, to: number) => {
-    const from = order.indexOf(item);
-    const landed = Math.min(order.length - 1, Math.max(0, to));
-    if (from === landed) return;
-    const next = order.toSpliced(from, 1).toSpliced(landed, 0, item);
-    setOrder(next);
-    setSaid(`${item}, now ${landed + 1} of ${order.length}`);
-    onOrderChange?.(next);
-  };
-
-  const grab = (event: PointerEvent<HTMLLIElement>, item: string) => {
-    if (event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    grip.current = { item, offset: event.clientY - bodies.current.get(item)!.y };
-    setHeld(item);
-  };
-
-  const drag = (event: PointerEvent<HTMLLIElement>, item: string) => {
-    if (grip.current?.item !== item) return;
-    const body = bodies.current.get(item)!;
-    body.y = event.clientY - grip.current.offset;
-    body.speed = 0;
-    show(item, body);
-    moveTo(item, Math.round(body.y / stride));
-  };
-
-  const letGo = () => {
-    grip.current = null;
-    setHeld(null);
-  };
-
-  const press = (event: KeyboardEvent, item: string) => {
-    const at = order.indexOf(item);
-    const moves: Record<string, number> = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: order.length - 1 };
-    const next = moves[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    moveTo(item, next);
-  };
-
-  return (
-    <>
-    <ol
-      ref={list}
-      className="sortable"
-      aria-label={label}
-      style={
-        {
-          '--width': typeof width === 'number' ? `${width}px` : width,
-          '--row': `${row}px`,
-          '--height': `${items.length * stride - gap}px`,
-        } as CSSProperties
-      }
-    >
-      <style href="sortable-list" precedence="component">{css}</style>
-      {items.map((item, start) => (
-        <li
-          key={item}
-          className="sortable-row"
-          data-item={item}
-          data-held={held === item || undefined}
-          tabIndex={0}
-          aria-posinset={order.indexOf(item) + 1}
-          aria-setsize={order.length}
-          style={{ transform: `translate3d(0, ${start * stride}px, 0)` }}
-          onPointerDown={(event) => grab(event, item)}
-          onPointerMove={(event) => drag(event, item)}
-          onPointerUp={letGo}
-          onPointerCancel={letGo}
-          onKeyDown={(event) => press(event, item)}
-        >
-          <span className="sortable-grip" aria-hidden="true" />
-          {item}
-        </li>
-      ))}
-    </ol>
-      <span className="sortable-said" role="status">{said}</span>
-    </>
-  );
-}

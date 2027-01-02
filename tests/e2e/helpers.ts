@@ -23,3 +23,16 @@ export const overflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 export const settled = (page: Page) => page.waitForFunction(() => document.documentElement.dataset.ready !== undefined);
+
+export const framesAsked = (page: Page) =>
+  page.evaluate(async () => {
+    let asked = 0;
+    const ask = window.requestAnimationFrame;
+    window.requestAnimationFrame = (run) => {
+      asked++;
+      return ask(run);
+    };
+    await new Promise((resolve) => window.stage.clock.real.setTimeout(resolve, 300));
+    window.requestAnimationFrame = ask;
+    return asked;
+  });

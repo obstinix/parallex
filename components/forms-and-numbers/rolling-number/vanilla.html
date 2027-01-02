@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rolling number</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font-family: 'Mona Sans', system-ui, sans-serif;
+}
+.meter {
+  display: grid;
+  gap: 20px;
+  width: min-content;
+}
+.meter-face {
+  font-size: clamp(40px, 18vw, 112px);
+  font-weight: 600;
+  font-stretch: 88%;
+}
+.meter p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.meter div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.meter button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--card, #eef0f2);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.meter button:active {
+  background: var(--border, #b4bbc3);
+}
+.meter button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+.rolling {
+  --tall: 1.3em;
+  display: inline-flex;
+  gap: 0.055em;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--tall);
+}
+.rolling-wheel {
+  position: relative;
+  width: 0.78em;
+  height: var(--tall);
+  overflow: hidden;
+  border-radius: 0.07em;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  perspective: var(--depth, 3.2em);
+}
+.rolling-wheel[data-part] {
+  background: var(--bronze, #9a4f2b);
+}
+.rolling-wheel::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0) 34% 66%, rgb(0 0 0 / 0.5));
+  content: '';
+}
+.rolling-drum {
+  --round: calc(var(--tall) * 1.539);
+  position: absolute;
+  inset: 0;
+  transform: translateZ(calc(var(--round) * -1)) rotateX(calc(var(--turn, 0) * 36deg));
+  transform-style: preserve-3d;
+  color: color-mix(in srgb, currentcolor var(--clear, 100%), transparent);
+}
+.rolling-drum b {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  font-weight: inherit;
+  text-align: center;
+  transform: rotateX(calc(var(--digit) * -36deg)) translateZ(var(--round));
+}
+.rolling-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+</style>
+</head>
+<body>
+
+<div class="meter">
+  <p><span>Cold water, 14 Tallow Lane</span><span>litres</span></p>
+  <div class="meter-face">
+    <span class="rolling"><span class="rolling-said" role="status">39,999.8 litres</span></span>
+  </div>
+  <div>
+    <button type="button" data-more="0.3">Fill a glass</button>
+    <button type="button" data-more="6">Flush</button>
+    <button type="button" data-more="140">Run a bath</button>
+    <button type="button">Back to this morning</button>
+  </div>
+</div>
+
+<script type="module">
+const digits = 5;
+const decimals = 1;
+const stiffness = 70;
+const damping = 17;
+const depth = 3.2;
+
+function createRoller(root, read, from) {
+  const drums = [...root.querySelectorAll('.rolling-drum')].reverse();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let goal = 0;
+  let shown = from * 10 ** read().decimals;
+  let speed = 0;
+  let frame = 0;
+  let last = 0;
+
+  function show() {
+    root.style.setProperty('--depth', `${read().depth}em`);
+    let lower = shown;
+    drums.forEach((drum, place) => {
+      const counted = place ? Math.floor(shown / 10 ** place) + Math.max(0, lower - 9) : shown;
+      lower = ((counted % 10) + 10) % 10;
+      const rush = Math.abs(speed) / 10 ** place;
+      drum.style.setProperty('--turn', lower.toFixed(4));
+      drum.style.setProperty('--clear', `${100 - Math.min(70, Math.max(0, rush - 9))}%`);
+    });
+  }
+
+  function tick(now) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    const { stiffness, damping } = read();
+    speed += ((goal - shown) * stiffness - speed * damping) * seconds;
+    shown += speed * seconds;
+    const resting = calm.matches || (Math.abs(goal - shown) < 0.002 && Math.abs(speed) < 0.02);
+    if (resting) {
+      shown = goal;
+      speed = 0;
+    }
+    show();
+    frame = resting ? 0 : requestAnimationFrame(tick);
+  }
+
+  function roll(value) {
+    goal = Math.round(value * 10 ** read().decimals);
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  roll(from);
+  show();
+
+  return {
+    roll,
+    stop: () => cancelAnimationFrame(frame),
+  };
+}
+
+const root = document.querySelector('.rolling');
+const faces = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => `<b style="--digit: ${digit}">${digit}</b>`).join('');
+for (let index = 0; index < digits + decimals; index++) {
+  root.insertAdjacentHTML('beforeend', `<span class="rolling-wheel" aria-hidden="true"${index >= digits ? ' data-part' : ''}><span class="rolling-drum">${faces}</span></span>`);
+}
+
+let litres = 39999.8;
+const roller = createRoller(root, () => ({ stiffness, damping, depth, decimals }), litres);
+
+for (const button of document.querySelectorAll('.meter button')) {
+  button.addEventListener('click', () => {
+    litres = button.dataset.more ? litres + Number(button.dataset.more) : 39999.8;
+    roller.roll(litres);
+    root.querySelector('.rolling-said').textContent = `${litres.toLocaleString('en', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} litres`;
+  });
+}
+</script>
+</body>
+</html>

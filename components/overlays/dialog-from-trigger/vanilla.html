@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dialog from its trigger</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.grown-trigger {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.grown-trigger:focus-visible,
+.grown-body :focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+.grown {
+  --share: 0;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: clip;
+  color: var(--foreground, #14171c);
+}
+.grown::backdrop {
+  background: none;
+}
+.grown-shade {
+  position: absolute;
+  inset: 0;
+  background: #05070a;
+  opacity: calc(var(--share) * 0.5);
+}
+.grown-surface {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: clip;
+}
+.grown-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: calc(1 - var(--share) * 4);
+  pointer-events: none;
+}
+.grown-body {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  max-height: calc(100vh - 32px);
+  padding: 26px;
+  overflow: auto;
+  opacity: calc(var(--share) * 3.4 - 2.4);
+  translate: -50% -50%;
+}
+.grown-body h2 {
+  margin: 0;
+}
+.survey {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  width: 100%;
+  height: 100vh;
+  min-height: 340px;
+  text-align: center;
+}
+.survey h1 {
+  margin: 0;
+  font-size: clamp(38px, 8vw, 84px);
+  font-weight: 620;
+  font-stretch: 84%;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+.survey > p {
+  margin: 12px 0 0;
+}
+.survey .grown-trigger {
+  position: absolute;
+}
+.survey .rename {
+  top: 24px;
+  left: 24px;
+  background: var(--card, #eef0f2);
+  color: var(--foreground, #14171c);
+}
+.survey .share {
+  top: 24px;
+  right: 24px;
+}
+.survey .bin {
+  right: 24px;
+  bottom: 24px;
+  background: var(--bronze, #9a4f2b);
+  color: var(--background, #dde1e5);
+}
+.survey .grown-body {
+  text-align: left;
+}
+.survey .grown-body h2 {
+  font-size: 28px;
+  font-weight: 600;
+  font-stretch: 86%;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+.survey .grown-body p {
+  margin: 12px 0 0;
+}
+.survey .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+.survey .row button {
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.survey .row button.quiet {
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+}
+.survey label {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+}
+.survey input[type='text'] {
+  box-sizing: border-box;
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--slate, #4c545e);
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.survey label.pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 4px;
+}
+.survey label.pick input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--foreground, #14171c);
+}
+</style>
+</head>
+<body>
+
+<div class="survey">
+  <h1>Harbour survey</h1>
+  <p class="note" role="status">Sheet 14 of 31, drawn in March 1962</p>
+
+  <button type="button" class="grown-trigger rename" aria-haspopup="dialog">Rename</button>
+  <dialog class="grown" aria-labelledby="rename-title">
+    <div class="grown-shade"></div>
+    <div class="grown-surface">
+      <span class="grown-label" aria-hidden="true">Rename</span>
+      <form method="dialog" class="grown-body">
+        <h2 id="rename-title">Rename this sheet</h2>
+        <label>
+          Name
+          <input type="text" name="name" value="Harbour survey" autocomplete="off">
+        </label>
+        <div class="row">
+          <button value="save">Save</button>
+          <button value="" class="quiet">Leave it</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <button type="button" class="grown-trigger share" aria-haspopup="dialog">Share</button>
+  <dialog class="grown" aria-labelledby="share-title">
+    <div class="grown-shade"></div>
+    <div class="grown-surface">
+      <span class="grown-label" aria-hidden="true">Share</span>
+      <form method="dialog" class="grown-body">
+        <h2 id="share-title">Who may open it?</h2>
+        <label class="pick"><input type="radio" name="who" value="office" checked>The harbour office</label>
+        <label class="pick"><input type="radio" name="who" value="all">Anyone with the link</label>
+        <div class="row">
+          <button value="share">Share it</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <button type="button" class="grown-trigger bin" aria-haspopup="dialog">Delete</button>
+  <dialog class="grown" aria-labelledby="bin-title">
+    <div class="grown-shade"></div>
+    <div class="grown-surface">
+      <span class="grown-label" aria-hidden="true">Delete</span>
+      <form method="dialog" class="grown-body">
+        <h2 id="bin-title">Delete the only copy?</h2>
+        <p>The paper original was lost in the 1987 flood. The bin keeps this scan for seven days.</p>
+        <div class="row">
+          <button value="" autofocus>Keep it</button>
+          <button value="delete" class="quiet">Delete</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+</div>
+
+<script type="module">
+const width = 400;
+const radius = 24;
+const stiffness = 270;
+const damping = 29;
+
+function createGrower(
+  trigger,
+  dialog,
+  read,
+  closed,
+) {
+  const surface = dialog.querySelector('.grown-surface');
+  const body = dialog.querySelector('.grown-body');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let open = false;
+  let share = 0;
+  let speed = 0;
+  let frame = 0;
+  let last = 0;
+  let answer = ['', new FormData()];
+
+  function show() {
+    const { width, radius } = read();
+    const from = trigger.getBoundingClientRect();
+    const style = getComputedStyle(trigger);
+    const wide = Math.min(width, innerWidth - 32);
+    body.style.width = `${wide}px`;
+    const high = Math.min(body.offsetHeight, innerHeight - 32);
+    const part = Math.min(1, Math.max(0, share));
+    const mix = (a, b, by = share) => a + (b - a) * by;
+    const bend = share + Math.sin(part * Math.PI) * 0.12;
+    const grownWidth = mix(from.width, wide);
+    const grownHeight = mix(from.height, high);
+    const round = Math.min(from.height / 2, Number.parseFloat(style.borderTopLeftRadius) || 0);
+    Object.assign(surface.style, {
+      width: `${grownWidth}px`,
+      height: `${grownHeight}px`,
+      borderRadius: `${Math.max(0, mix(round, radius))}px`,
+      transform: `translate(${mix(from.left + from.width / 2, innerWidth / 2, bend) - grownWidth / 2}px, ${mix(from.top + from.height / 2, innerHeight / 2) - grownHeight / 2}px)`,
+      backgroundColor: `color-mix(in oklab, var(--card, #eef0f2) ${part * 100}%, ${style.backgroundColor})`,
+    });
+    surface.style.setProperty('--ink', style.color);
+    dialog.style.setProperty('--share', part.toFixed(4));
+  }
+
+  function tick(now) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    const { stiffness, damping } = read();
+    const goal = open ? 1 : 0;
+    speed += ((goal - share) * stiffness - speed * damping) * seconds;
+    share += speed * seconds;
+    const resting = calm.matches || (Math.abs(goal - share) < 0.0008 && Math.abs(speed) < 0.01) || (!open && share < 0);
+    if (resting) {
+      share = goal;
+      speed = 0;
+    }
+    show();
+    frame = resting ? 0 : requestAnimationFrame(tick);
+    if (!resting || open) return;
+    trigger.style.visibility = '';
+    dialog.close();
+    closed(...answer);
+  }
+
+  function go(next) {
+    open = next;
+    body.inert = !open;
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function grow() {
+    if (dialog.open) return;
+    answer = ['', new FormData()];
+    body.inert = false;
+    dialog.showModal();
+    trigger.style.visibility = 'hidden';
+    show();
+    go(true);
+  }
+
+  trigger.addEventListener('click', grow, { signal: quit.signal });
+  dialog.addEventListener(
+    'cancel',
+    (event) => {
+      event.preventDefault();
+      go(false);
+    },
+    { signal: quit.signal },
+  );
+  dialog.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      go(false);
+    },
+    { signal: quit.signal },
+  );
+  dialog.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (surface.contains(event.target)) return open || go(true);
+      go(false);
+    },
+    { signal: quit.signal },
+  );
+  body.addEventListener(
+    'submit',
+    (event) => {
+      event.preventDefault();
+      answer = [(event.submitter)?.value ?? '', new FormData(body)];
+      go(false);
+    },
+    { signal: quit.signal },
+  );
+  addEventListener('resize', () => dialog.open && show(), { signal: quit.signal });
+
+  return {
+    stop() {
+      cancelAnimationFrame(frame);
+      trigger.style.visibility = '';
+      if (dialog.open) dialog.close();
+      quit.abort();
+    },
+  };
+}
+
+const name = document.querySelector('h1');
+const note = document.querySelector('.note');
+
+for (const trigger of document.querySelectorAll('.grown-trigger')) {
+  createGrower(trigger, trigger.nextElementSibling, () => ({ width, radius, stiffness, damping }), (answer, data) => {
+    if (answer === 'save') name.textContent = data.get('name').trim() || name.textContent;
+    if (answer === 'share') note.textContent = data.get('who') === 'all' ? 'Anyone with the link can look' : 'Only the harbour office can look';
+    if (answer === 'delete') note.textContent = 'In the bin until Friday, then gone';
+  });
+}
+</script>
+</body>
+</html>

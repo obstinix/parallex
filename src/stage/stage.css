@@ -12,6 +12,13 @@
   --card: var(--plate);
 }
 
+:root[data-bare] {
+  --background: transparent;
+  --card: var(--sheet);
+
+  background: none;
+}
+
 body {
   display: grid;
   place-items: center;

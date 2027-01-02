@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sortable list</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font-family: 'Mona Sans', system-ui, sans-serif;
+}
+.bench {
+  --edge: var(--foreground, #14171c);
+  display: grid;
+  gap: 22px;
+  width: min(430px, 92vw);
+}
+.bench svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.bench .steel {
+  fill: var(--slate, #4c545e);
+}
+.bench .handle {
+  fill: var(--foreground, #14171c);
+}
+.bench .edge {
+  fill: var(--edge);
+  transition: fill 400ms;
+}
+.bench p {
+  min-height: 3em;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bench .edge {
+    transition: none;
+  }
+}
+.sortable-box {
+  position: relative;
+  width: var(--width);
+  max-width: 100%;
+}
+.sortable {
+  position: relative;
+  height: calc(var(--count) * (var(--row) + var(--gap)) - var(--gap));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sortable-row {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: var(--row);
+  border-radius: 12px;
+  background: var(--card, #eef0f2);
+  color: var(--foreground, #14171c);
+  transform: translateY(calc(var(--place) * (var(--row) + var(--gap))));
+  cursor: grab;
+  user-select: none;
+  transition: background-color 140ms, color 140ms;
+}
+.sortable-row[data-held] {
+  z-index: 1;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  cursor: grabbing;
+}
+.sortable-row:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+.sortable-grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 54px;
+  height: 100%;
+  touch-action: none;
+}
+.sortable-grip::before {
+  width: 14px;
+  height: 5px;
+  border-block: 1.5px solid currentColor;
+  content: '';
+}
+.sortable-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+</style>
+</head>
+<body>
+
+<div class="bench">
+  <svg viewBox="0 0 430 52" aria-hidden="true">
+    <path d="M0 14q0-6 6-6h10v36H6q-6 0-6-6ZM20 9c40-6 86-4 122 4v26c-36 8-82 10-122 4Z" class="handle"/>
+    <path d="M146 11h12v30h-12ZM162 18l30-4v24l-30-4ZM192 12h170v28H192Z" class="steel"/>
+    <path d="M364 12h20l46 28h-66Z" class="edge"/>
+  </svg>
+  <div class="sortable-box">
+    <ol class="sortable" aria-label="Hardening a chisel, in order">
+      <li class="sortable-row" data-item="Heat to cherry red"><span class="sortable-grip" aria-hidden="true"></span>Heat to cherry red</li>
+      <li class="sortable-row" data-item="Temper to straw"><span class="sortable-grip" aria-hidden="true"></span>Temper to straw</li>
+      <li class="sortable-row" data-item="Quench in oil"><span class="sortable-grip" aria-hidden="true"></span>Quench in oil</li>
+      <li class="sortable-row" data-item="Grind the bevel"><span class="sortable-grip" aria-hidden="true"></span>Grind the bevel</li>
+      <li class="sortable-row" data-item="Hone the edge"><span class="sortable-grip" aria-hidden="true"></span>Hone the edge</li>
+    </ol>
+    <span id="sortable-hint" class="sortable-said">Arrow up and down move it</span>
+    <span class="sortable-said" role="status"></span>
+  </div>
+  <p class="outcome">Tempered before it was hard. It chips at the first knot.</p>
+</div>
+
+<script type="module">
+const row = 52;
+const gap = 8;
+const stiffness = 520;
+const damping = 36;
+
+function createSorter(list, read, told) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const bodies = new Map();
+  let held = null;
+  let frame = 0;
+  let last = 0;
+
+  const rows = () => [...list.querySelectorAll('.sortable-row')];
+  const stride = () => read().row + read().gap;
+  const smooth = (share) => {
+    const part = Math.min(1, Math.max(0, share));
+    return part * part * (3 - 2 * part);
+  };
+
+  function slotOf(row, all) {
+    if (!held || row === held.row) return all.indexOf(row);
+    const others = all.filter((each) => each !== held.row);
+    const slot = others.indexOf(row);
+    return slot + smooth(slot + 1 - bodies.get(held.row).y / stride());
+  }
+
+  function tick(now) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    const { stiffness, damping } = read();
+    const all = rows();
+    let moving = false;
+    for (const row of all) {
+      const body = bodies.get(row);
+      if (held?.row !== row) {
+        const goal = slotOf(row, all) * stride();
+        body.speed += ((goal - body.y) * stiffness - body.speed * damping) * seconds;
+        body.y += body.speed * seconds;
+        if (calm.matches || (Math.abs(goal - body.y) < 0.1 && Math.abs(body.speed) < 2)) {
+          body.y = goal;
+          body.speed = 0;
+        } else moving = true;
+      }
+      row.style.transform = `translateY(${body.y.toFixed(2)}px)`;
+    }
+    frame = moving ? requestAnimationFrame(tick) : 0;
+  }
+
+  function settle() {
+    rows().forEach((row, index) => {
+      if (!bodies.has(row)) bodies.set(row, { y: index * stride(), speed: 0 });
+    });
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function place(row, to) {
+    const order = rows().map((each) => each.dataset.item);
+    const from = order.indexOf(row.dataset.item);
+    const landed = Math.min(order.length - 1, Math.max(0, to));
+    if (landed !== from) {
+      order.splice(landed, 0, ...order.splice(from, 1));
+      told(order, `${row.dataset.item}, now ${landed + 1} of ${order.length}`);
+    }
+    settle();
+  }
+
+  function grab(event) {
+    const target = event.target;
+    const row = target.closest ('.sortable-row');
+    if (!row || held || event.button !== 0) return;
+    if (event.pointerType === 'touch' && !target.closest('.sortable-grip')) return;
+    row.setPointerCapture(event.pointerId);
+    held = { row, offset: event.clientY - bodies.get(row).y, pointer: event.pointerId, y: event.clientY, at: event.timeStamp, speed: 0 };
+    row.toggleAttribute('data-held', true);
+  }
+
+  function drag(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const seconds = Math.max(0.001, (event.timeStamp - held.at) / 1000);
+    held.speed += ((event.clientY - held.y) / seconds - held.speed) * 0.4;
+    held.y = event.clientY;
+    held.at = event.timeStamp;
+    const end = (rows().length - 1) * stride();
+    const wanted = event.clientY - held.offset;
+    const inside = Math.min(end, Math.max(0, wanted));
+    bodies.get(held.row).y = inside + (wanted - inside) * 0.2;
+    settle();
+  }
+
+  function letGo(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const { row, speed, at } = held;
+    const body = bodies.get(row);
+    body.speed = event.timeStamp - at < 60 ? Math.min(1600, Math.max(-1600, speed)) : 0;
+    held = null;
+    row.toggleAttribute('data-held', false);
+    place(row, Math.round(body.y / stride()));
+  }
+
+  function press(event) {
+    const all = rows();
+    const at = all.indexOf(event.target);
+    const moves = { ArrowUp: at - 1, ArrowDown: at + 1, Home: 0, End: all.length - 1 };
+    const to = moves[event.key];
+    if (at < 0 || held || to === undefined) return;
+    event.preventDefault();
+    place(all[at], to);
+    requestAnimationFrame(() => all[at].focus());
+  }
+
+  list.addEventListener('pointerdown', grab, { signal: quit.signal });
+  list.addEventListener('pointermove', drag, { signal: quit.signal });
+  list.addEventListener('pointerup', letGo, { signal: quit.signal });
+  list.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  list.addEventListener('keydown', press, { signal: quit.signal });
+  settle();
+
+  return {
+    settle,
+    stop() {
+      cancelAnimationFrame(frame);
+      quit.abort();
+    },
+  };
+}
+
+const outcomes = {
+  soft: ['There is nothing to quench yet. The steel stays soft.', 'var(--border, #b4bbc3)'],
+  brittle: ['Tempered before it was hard. It chips at the first knot.', 'var(--foreground, #14171c)'],
+  burnt: ['Honed first and put in the fire after. The edge is gone.', 'var(--bronze, #9a4f2b)'],
+  blue: ['Ground once it was hard. The thin edge overheats and turns blue.', 'var(--peacock, #1d4e9e)'],
+  right: ['Straw at the edge, about 230°. It will hold.', 'var(--straw, #c9973a)'],
+};
+
+function outcome(order) {
+  const [grind, heat, quench, temper, hone] = ['Grind', 'Heat', 'Quench', 'Temper', 'Hone'].map((word) => order.findIndex((step) => step.startsWith(word)));
+  if (quench < heat) return outcomes.soft;
+  if (temper < quench) return outcomes.brittle;
+  if (hone < temper) return outcomes.burnt;
+  if (grind > heat) return outcomes.blue;
+  return outcomes.right;
+}
+
+const bench = document.querySelector('.bench');
+const box = bench.querySelector('.sortable-box');
+const list = bench.querySelector('.sortable');
+const rows = () => [...list.children];
+
+function number() {
+  box.style.setProperty('--row', `${row}px`);
+  box.style.setProperty('--gap', `${gap}px`);
+  box.style.setProperty('--width', '100%');
+  box.style.setProperty('--count', rows().length);
+  rows().forEach((each, index) => {
+    each.style.setProperty('--place', index);
+    each.tabIndex = 0;
+    each.setAttribute('aria-posinset', index + 1);
+    each.setAttribute('aria-setsize', rows().length);
+    each.setAttribute('aria-describedby', 'sortable-hint');
+  });
+}
+
+number();
+const sorter = createSorter(list, () => ({ row, gap, stiffness, damping }), (order, words) => {
+  const byName = new Map(rows().map((each) => [each.dataset.item, each]));
+  list.append(...order.map((name) => byName.get(name)));
+  number();
+  sorter.settle();
+  box.querySelector('[role=status]').textContent = words;
+  const [text, edge] = outcome(order);
+  bench.querySelector('.outcome').textContent = text;
+  bench.style.setProperty('--edge', edge);
+});
+</script>
+</body>
+</html>

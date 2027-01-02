@@ -84,7 +84,7 @@ for (const { meta, react, html } of await pieces()) {
 
   test(`${meta.id}: documented defaults match the code`, () => {
     for (const prop of meta.props.filter((each) => each.standard)) {
-      assert.match(react, new RegExp(`\\b${prop.name}(: \\w+)? = ${prop.standard}[,;]`), prop.name);
+      assert.match(react, new RegExp(`\\b${prop.name}(: \\w+)? = ${prop.standard!.replace(/[[\](){}.*+?^$|\\]/g, '\\$&')}[,;]`), prop.name);
     }
   });
 }

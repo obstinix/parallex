@@ -36,7 +36,160 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
   for (const [x, y] of points) await page.mouse.move(x, y, { steps });
 };
 
+const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
+
 export const acts: Record<string, Act> = {
+  'exploded-view': {
+    async use(page) {
+      const { width, height } = page.viewportSize()!;
+      const upright = height > width * 0.9;
+      const from = upright ? { x: width / 2, y: height * 0.34 } : { x: width * 0.64, y: height * 0.48 };
+      const to = upright ? { x: width / 2, y: height * 0.01 } : { x: width * 0.99, y: height * 0.5 };
+      await drag(page, from, to, 40);
+      await pause(page, 600);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('End');
+      await expect(page.getByRole('slider')).toHaveValue('100');
+      await expect(page.getByText('Reflector', { exact: true })).toHaveCSS('visibility', 'visible');
+      await expect(page.getByRole('listitem').first()).toHaveCSS('opacity', '1');
+      await page.keyboard.press('Home');
+      await expect(page.getByRole('slider')).toHaveAttribute('aria-valuetext', '0 percent apart');
+    },
+  },
+  turntable: {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('slider'));
+      await drag(page, { x: x - 130, y }, { x: x + 150, y: y + 30 }, 18);
+      await pause(page, 900);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '2');
+      await page.keyboard.press('Home');
+      await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '332');
+    },
+  },
+  'dialog-from-trigger': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Delete' }).click();
+      await pause(page, 850);
+      await page.getByRole('button', { name: 'Keep it' }).click();
+      await pause(page, 700);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('dialog', { name: 'Rename this sheet' })).toBeVisible();
+      await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused();
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.type('Harbour at low water');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('heading', { name: 'Harbour at low water' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Rename' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Rename' })).toBeFocused();
+    },
+  },
+  'sheet-with-stops': {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('slider'));
+      await drag(page, { x, y }, { x, y: y - 110 }, 16);
+      await pause(page, 500);
+      await page.getByRole('button', { name: '10:35' }).click();
+      await pause(page, 250);
+      const now = await middle(page.getByRole('slider'));
+      await drag(page, now, { x, y: now.y - 150 }, 14);
+    },
+    async keys(page) {
+      const handle = page.getByRole('slider');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowUp');
+      await expect(handle).toHaveAttribute('aria-valuetext', 'Half open');
+      await page.keyboard.press('End');
+      await expect(handle).toHaveAttribute('aria-valuetext', 'Open');
+      await page.keyboard.press('Enter');
+      await expect(handle).toHaveAttribute('aria-valuetext', 'Low');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await expect(handle).toHaveAttribute('aria-valuetext', 'Half open');
+      await page.keyboard.press('Space');
+      await expect(page.getByRole('button', { name: '10:35' })).toHaveAttribute('aria-pressed', 'true');
+    },
+  },
+  'heat-edge': {
+    async use(page) {
+      const { box, x, y } = await middle(page.getByRole('button', { name: 'Light the forge' }));
+      await glide(page, [[box.x - 30, y - 50]], 4);
+      for (let i = 0; i <= 40; i++) {
+        await page.mouse.move(box.x + 30 + i * 6, box.y + 4);
+        await pause(page, 16);
+      }
+      await page.mouse.click(x + 90, y);
+      await pause(page, 700);
+      await page.mouse.move(5, 5);
+    },
+    async keys(page) {
+      await page.evaluate(() => addEventListener('click', (event) => document.body.setAttribute('data-pressed', (event.target as HTMLElement).innerText)));
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('body')).toHaveAttribute('data-pressed', 'Add coke');
+    },
+  },
+  'rolling-number': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Fill a glass' }).click();
+      await pause(page, 900);
+      await page.getByRole('button', { name: 'Run a bath' }).click();
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status')).toHaveText('40,000.1 litres');
+    },
+  },
+  'sortable-list': {
+    async use(page) {
+      const from = await middle(page.getByRole('listitem').filter({ hasText: 'Temper to straw' }));
+      await drag(page, { x: from.box.x + 27, y: from.y }, { x: from.box.x + 34, y: from.y + 62 }, 22);
+      const grind = await middle(page.getByRole('listitem').filter({ hasText: 'Grind the bevel' }));
+      await pause(page, 400);
+      await drag(page, { x: grind.box.x + 27, y: grind.y }, { x: grind.box.x + 34, y: grind.y - 186 }, 30);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowDown');
+      await expect.poll(() => order(page)).toEqual(['Heat to cherry red', 'Quench in oil', 'Temper to straw', 'Grind the bevel', 'Hone the edge']);
+      await expect(page.getByRole('listitem').nth(2)).toBeFocused();
+      await expect(page.getByRole('status')).toHaveText('Temper to straw, now 3 of 5');
+      await page.keyboard.press('End');
+      await expect(page.getByRole('listitem').nth(4)).toBeFocused();
+      await expect(page.getByRole('listitem').nth(4)).toHaveText('Temper to straw');
+    },
+  },
+  'expanding-card': {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('button', { name: 'Open Kiln 2' }));
+      await page.mouse.click(x, y);
+      await pause(page, 1000);
+      await drag(page, { x, y: y - 60 }, { x, y: y + 150 }, 24);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Close Kiln 2' })).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByText('573°, taken slowly')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('button', { name: 'Open Kiln 2' })).toBeFocused();
+    },
+  },
   'shared-element': {
     async use(page) {
       await page.getByRole('button', { name: 'Vatra crossing' }).click();
@@ -272,9 +425,9 @@ export const acts: Record<string, Act> = {
       await page.keyboard.press('Tab');
       await page.keyboard.press('Enter');
       await expect(page.getByRole('button', { name: 'Bring it back' })).toBeFocused();
-      await expect(page.getByRole('article')).toHaveCount(0);
+      await expect(page.locator('[inert] article')).toHaveCount(1);
       await page.keyboard.press('Enter');
-      await expect(page.getByRole('article')).toBeVisible();
+      await expect(page.locator('[inert] article')).toHaveCount(0);
     },
   },
   'words-in-filings': {

@@ -12,7 +12,7 @@ export type Given = {
   parts: PartBox[];
   traced: string;
 };
-type Recorded = { type: string; at: number; path: number[]; x: number; y: number; init: Record<string, unknown> };
+export type Recorded = { type: string; at: number; path: number[]; x: number; y: number; init: Record<string, unknown> };
 
 const GESTURE_GAP = 500;
 const KEPT_GESTURES = 9;
@@ -38,6 +38,9 @@ function createStage() {
   let gestures: Recorded[][] = [];
   let lastInput = -1e9;
   let down = false;
+  let film: Recorded[] | null = null;
+  let act: { over: boolean } | null = null;
+  let hand: { x: number; y: number; down: boolean } | null = null;
   const ears = {
     part: (_: string | null) => {},
     marks: (_: Mark[]) => {},
@@ -89,6 +92,19 @@ function createStage() {
     pen.clearRect(0, 0, innerWidth, innerHeight);
     if (tracing) for (const run of [...runs, marks]) paintRun(run);
     if (shownPart) paintPart(shownPart);
+    if (hand) paintHand(hand);
+  }
+
+  function paintHand({ x, y, down }: { x: number; y: number; down: boolean }) {
+    pen.beginPath();
+    pen.arc(x, y, down ? 11 : 14, 0, 2 * Math.PI);
+    pen.fillStyle = colour('--ink');
+    pen.globalAlpha = down ? 0.5 : 0.18;
+    pen.fill();
+    pen.globalAlpha = 1;
+    pen.lineWidth = 2;
+    pen.strokeStyle = colour('--sheet');
+    pen.stroke();
   }
 
   function paintRun(run: Mark[]) {
@@ -174,24 +190,15 @@ function createStage() {
     path.reduce<Element>((element, index) => element.children[index] ?? element, document.body);
   const origin = () => ({ x: innerWidth / 2, y: innerHeight / 2 });
 
-  function record(event: Event) {
-    if (!event.isTrusted || replaying || !(event.target instanceof Element)) return;
-    const now = clock.now();
-    if (event.type === 'pointermove' && !down) return;
-    if (event.type === 'pointerdown') down = true;
-    const fresh = event.type === 'pointerdown' || (event.type === 'keydown' && now - lastInput > GESTURE_GAP);
-    if (fresh || !gestures.length) gestures.push([]);
-    while (gestures.length > KEPT_GESTURES) gestures.shift();
-    if (event.type === 'pointerup' || event.type === 'pointercancel') down = false;
-    lastInput = now;
+  function describe(event: Event, at: number): Recorded {
     const middle = origin();
     const mouse = event instanceof MouseEvent ? event : null;
     const key = event instanceof KeyboardEvent ? event : null;
     const pointer = event instanceof PointerEvent ? event : null;
-    gestures.at(-1)!.push({
+    return {
       type: event.type,
-      at: now,
-      path: pathOf(event.target),
+      at,
+      path: pathOf(event.target as Element),
       x: mouse ? mouse.clientX - middle.x : 0,
       y: mouse ? mouse.clientY - middle.y : 0,
       init: {
@@ -202,7 +209,41 @@ function createStage() {
         ...(pointer && { pointerId: pointer.pointerId, pointerType: pointer.pointerType, isPrimary: true }),
         ...(key && { key: key.key, code: key.code }),
       },
-    });
+    };
+  }
+
+  function endAct() {
+    if (!act) return;
+    act.over = true;
+    if (hand?.down) {
+      const middle = origin();
+      document.elementFromPoint(hand.x, hand.y)?.dispatchEvent(
+        new PointerEvent('pointercancel', { bubbles: true, pointerId: 1, clientX: middle.x, clientY: middle.y }),
+      );
+    }
+    act = null;
+    hand = null;
+    replaying = false;
+    paint();
+  }
+
+  function record(event: Event) {
+    if (!event.isTrusted || !(event.target instanceof Element)) return;
+    if (act) endAct();
+    if (replaying) return;
+    const now = clock.now();
+    if (film) {
+      const last = film.at(-1);
+      if (event.type !== 'pointermove' || last?.type !== 'pointermove' || now - last.at > 24) film.push(describe(event, now));
+    }
+    if (event.type === 'pointermove' && !down) return;
+    if (event.type === 'pointerdown') down = true;
+    const fresh = event.type === 'pointerdown' || (event.type === 'keydown' && now - lastInput > GESTURE_GAP);
+    if (fresh || !gestures.length) gestures.push([]);
+    while (gestures.length > KEPT_GESTURES) gestures.shift();
+    if (event.type === 'pointerup' || event.type === 'pointercancel') down = false;
+    lastInput = now;
+    gestures.at(-1)!.push(describe(event, now));
     ears.state();
   }
 
@@ -273,6 +314,7 @@ function createStage() {
     },
     async run(next: Mount) {
       mount = next;
+      if (location.search === '?bare') document.documentElement.dataset.bare = '';
       document.documentElement.append(layer);
       await begin();
       document.documentElement.dataset.ready = '';
@@ -297,6 +339,49 @@ function createStage() {
     trace(on: boolean) {
       tracing = on;
       paint();
+    },
+    film(on: boolean) {
+      const made = film ?? [];
+      film = on ? [] : null;
+      const start = (made[0]?.at ?? 0) - 200;
+      return made.map((event) => ({ ...event, at: Math.round(event.at - start), x: Math.round(event.x), y: Math.round(event.y) }));
+    },
+    async perform(take: Recorded[], until = Infinity) {
+      if (replaying || act) return;
+      const mine = { over: false };
+      act = mine;
+      replaying = true;
+      const began = clock.now();
+      const wait = async (time: number) => {
+        while (!mine.over && clock.now() - began < Math.min(time, until)) await new Promise((resolve) => clock.real.frame(resolve));
+        return mine.over || time > until;
+      };
+      for (const event of take) {
+        if (await wait(event.at)) break;
+        send(event);
+        if (event.type.startsWith('pointer')) {
+          const middle = origin();
+          hand = { x: event.x + middle.x, y: event.y + middle.y, down: event.init.buttons === 1 };
+          paint();
+        }
+        await null;
+      }
+      if (until < Infinity) {
+        await wait(until);
+        clock.setRate(0);
+      }
+      if (mine.over) return;
+      act = null;
+      hand = null;
+      replaying = false;
+      paint();
+    },
+    endAct,
+    scrub(share: number) {
+      const room = [...document.querySelectorAll<HTMLElement>('body *')].find(
+        (element) => element.scrollHeight > element.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(element).overflowY),
+      );
+      if (room) room.scrollTop = (room.scrollHeight - room.clientHeight) * share;
     },
     get canReplay() {
       return gestures.length > 0;
