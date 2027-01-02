@@ -39,6 +39,62 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  'horizontal-passage': {
+    use: (page) => roll(page, 1500, 60),
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('End');
+      await expect(page.getByText('You wash up')).toBeInViewport();
+    },
+  },
+  'stacking-sheets': {
+    use: (page) => roll(page, 2100, 70),
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('End');
+      await expect(page.getByRole('img', { name: 'A dog, asleep on top' })).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press('Home');
+      await expect(page.getByRole('img', { name: 'A dog, asleep on top' })).not.toBeInViewport();
+    },
+  },
+  'image-sequence': {
+    use: (page) => roll(page, 1100, 60),
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('End');
+      await expect(page.getByText('That was the orange')).toBeVisible();
+      await page.keyboard.press('Home');
+      await expect(page.getByText('Mostly peel')).toBeVisible();
+    },
+  },
+  'progress-along-a-path': {
+    use: (page) => roll(page, 1700, 60),
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('End');
+      await expect(page.getByText('Many happy returns')).toHaveCSS('opacity', '1');
+      await expect(page.locator('[data-passed]')).toHaveCount(7);
+      await page.keyboard.press('Home');
+      await expect(page.locator('[data-passed]')).toHaveCount(0);
+    },
+  },
+  'speed-dependent-skew': {
+    use: (page) => roll(page, 1500, 26),
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('End');
+      await expect(page.getByText('There were two of these')).toBeInViewport();
+    },
+  },
+  'handed-on-title': {
+    use: (page) => roll(page, 1300, 70),
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('End');
+      await expect(page.getByText('Ines has made more soup')).toBeInViewport();
+      await expect(page.locator('.relay-slot').filter({ hasText: /^Go$/ })).toBeVisible();
+    },
+  },
   'peeking-carousel': {
     async use(page) {
       const { box, y } = await middle(page.getByRole('region'));

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progress along a path</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.trail {
+  position: relative;
+}
+.trail-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.trail-ahead,
+.trail-behind {
+  fill: none;
+  stroke: var(--bronze, #9a4f2b);
+  stroke-width: 9;
+  stroke-linejoin: round;
+}
+.trail-behind {
+  stroke: var(--slate, #4c545e);
+  stroke-width: 3;
+  opacity: 0.55;
+}
+.fuse {
+  width: 100%;
+  height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  container-type: size;
+  color: var(--foreground, #14171c);
+  scrollbar-width: none;
+}
+.fuse:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -4px;
+}
+.fuse .trail {
+  height: max(560cqh, 3000px);
+}
+.fuse p {
+  position: absolute;
+  right: 22cqw;
+  left: 22cqw;
+  max-width: 15ch;
+  margin: 0;
+  font-size: clamp(26px, 6.4cqmin, 54px);
+  font-weight: 640;
+  font-stretch: 84%;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.fuse p:nth-of-type(even) {
+  margin-left: auto;
+  text-align: right;
+}
+.fuse p[data-passed] {
+  color: var(--slate, #4c545e);
+}
+.fuse-end {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(440px, 84cqw);
+  translate: -50% 0;
+  text-align: center;
+}
+.fuse-end svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.fuse-end strong {
+  display: block;
+  padding: 26px 0 44px;
+  font-size: clamp(28px, 7cqmin, 56px);
+  font-weight: 640;
+  font-stretch: 84%;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  opacity: clamp(0, (var(--along, 0) - 0.985) * 100, 1);
+}
+.spark {
+  rotate: calc(var(--along, 0) * 5400deg);
+  scale: calc(1 - clamp(0, (var(--along, 0) - 0.99) * 60, 0.45));
+}
+</style>
+</head>
+<body>
+
+<div class="fuse" tabindex="0" role="region" aria-label="A long fuse">
+  <div class="trail">
+    <svg class="trail-lines" aria-hidden="true"><path class="trail-behind"/><path class="trail-ahead"/><g class="trail-head"></g></svg>
+    <div class="fuse-end">
+      <svg viewBox="0 0 400 294" role="img" aria-label="A cake with one candle"></svg>
+      <strong>Many happy returns, Yuki.</strong>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const lead = 0.58;
+const follow = 8;
+
+function createTrail(root, route, read, told) {
+  const ahead = root.querySelector('.trail-ahead');
+  const behind = root.querySelector('.trail-behind');
+  const head = root.querySelector('.trail-head');
+  const stops = [...root.querySelectorAll('[data-stop]')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const scroller = scrollerOf(root);
+  const fine = 420;
+  let lowest = [];
+  let whole = 1;
+  let shown = -1;
+  let frame = 0;
+  let last = 0;
+
+  function wanted() {
+    const { lead } = read();
+    const view = viewOf(scroller);
+    const box = root.getBoundingClientRect();
+    const above = view.top - box.top;
+    const below = box.bottom - (view.top + view.height);
+    const ease = view.height * 0.5;
+    const line = lead * Math.min(1, Math.max(0, above / ease)) + (1 - lead) * (1 - Math.min(1, Math.max(0, below / ease)));
+    const depth = above + line * view.height;
+    let [from, to] = [0, fine];
+    while (from < to) {
+      const middle = (from + to) >> 1;
+      if (lowest[middle] < depth) from = middle + 1;
+      else to = middle;
+    }
+    const before = lowest[from - 1] ?? 0;
+    const part = from ? (depth - before) / (lowest[from] - before || 1) : 0;
+    return Math.min(whole, Math.max(0, ((from - 1 + Math.min(1, part)) / fine) * whole));
+  }
+
+  function show() {
+    const here = ahead.getPointAtLength(shown);
+    const next = ahead.getPointAtLength(Math.min(whole, shown + 2));
+    const back = ahead.getPointAtLength(Math.max(0, shown - 2));
+    const turn = (Math.atan2(next.y - back.y, next.x - back.x) * 180) / Math.PI;
+    ahead.style.strokeDasharray = `0 ${shown.toFixed(1)} ${whole.toFixed(1)}`;
+    behind.style.strokeDasharray = dashes(shown);
+    head.setAttribute('transform', `translate(${here.x.toFixed(1)} ${here.y.toFixed(1)}) rotate(${turn.toFixed(1)})`);
+    root.style.setProperty('--along', (shown / whole).toFixed(4));
+    const top = root.getBoundingClientRect().top;
+    for (const stop of stops) {
+      const box = stop.getBoundingClientRect();
+      stop.toggleAttribute('data-passed', here.y > box.top + box.height / 2 - top);
+    }
+    told(shown / whole);
+  }
+
+  function dashes(length) {
+    const pieces = Math.floor(length / 15);
+    return pieces > 0 ? `${'5 10 '.repeat(pieces)}0 ${whole.toFixed(0)}` : `0 ${whole.toFixed(0)}`;
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const goal = wanted();
+    shown += shown < 0 || calm.matches ? goal - shown : (goal - shown) * (1 - Math.exp(-read().follow * seconds));
+    if (Math.abs(goal - shown) < 0.3) shown = goal;
+    show();
+    frame = shown === goal ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function lay() {
+    const line = route(root.clientWidth, root.clientHeight);
+    ahead.setAttribute('d', line);
+    behind.setAttribute('d', line);
+    whole = ahead.getTotalLength();
+    lowest = [];
+    for (let i = 0; i <= fine; i++) lowest.push(Math.max(lowest[i - 1] ?? 0, ahead.getPointAtLength((i / fine) * whole).y));
+    shown = -1;
+    wake();
+  }
+
+  scroller.addEventListener('scroll', wake, { passive: true, signal: quit.signal });
+  const resized = new ResizeObserver(lay);
+  resized.observe(root);
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+function scrollerOf(element) {
+  for (let at = element.parentElement; at && at !== document.body; at = at.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(at).overflowY)) return at;
+  }
+  return window;
+}
+
+const viewOf = (scroller) => {
+  if (scroller instanceof Window) return { top: 0, height: window.innerHeight };
+  const { top, height } = scroller.getBoundingClientRect();
+  return { top, height };
+};
+
+function fuse(width, height) {
+  const narrow = width < 620;
+  const side = narrow ? width * 0.12 : width * 0.1;
+  const [left, right] = [side, width - side];
+  const middle = width / 2;
+  const end = height - Math.min(560, height * 0.14);
+  const turns = [0.1, 0.235, 0.37, 0.505, 0.64, 0.775].map((share) => share * height);
+  const bend = Math.min(90, width * 0.12);
+  let line = `M${right} -20V${turns[0] - bend}`;
+  turns.forEach((y, index) => {
+    const way = index % 2 ? 1 : -1;
+    const [from, to] = index % 2 ? [left, right] : [right, left];
+    const loop = narrow ? 24 : 44;
+    line += `Q${from} ${y} ${from + way * bend} ${y}H${middle - way * loop}c${way * loop * 1.9} 0 ${way * loop * 1.9} ${-loop * 1.7} ${way * loop} ${-loop * 1.7}s${-way * loop * 0.9} ${loop * 1.7} ${way * loop} ${loop * 1.7}H${to - way * bend}Q${to} ${y} ${to} ${y + bend}`;
+    line += `V${(turns[index + 1] ?? y + height * 0.08) - bend}`;
+  });
+  const last = turns.length % 2 ? left : right;
+  const low = turns.at(-1) + height * 0.08;
+  return `${line}V${low - bend}Q${last} ${low} ${last + (last > middle ? -bend : bend)} ${low}H${middle + (last > middle ? 60 : -60)}Q${middle} ${low} ${middle} ${low + 60}V${end}`;
+}
+
+const spark = '<g class="spark"><path d="M0-30 5-9 21-21 9-5 30 0 9 5 21 21 5 9 0 30-5 9-21 21-9 5-30 0-9-5-21-21-5-9Z" fill="var(--straw, #c9973a)"/><circle r="8" fill="var(--card, #eef0f2)"/></g>';
+const cake = '<path d="M192 40h16v92h-16Z" fill="var(--peacock, #1d4e9e)"/><path d="M192 62l16-12M192 86l16-12M192 110l16-12" stroke="var(--card, #eef0f2)" stroke-width="5"/><path d="M40 132h320q14 0 14 14v36q-20 26-40 0-20 26-40 0-20 26-40 0-20 26-40 0-20 26-40 0-20 26-40 0-20 26-40 0-20 26-40 0-20 26-40 0-14 18-28 6v-42q0-14 14-14Z" fill="var(--plum, #6a2c63)"/><path d="M26 190q14 12 28-8 20 26 40 0 20 26 40 0 20 26 40 0 20 26 40 0 20 26 40 0 20 26 40 0 20 26 40 0 20 26 40 0v98H26Z" fill="var(--straw, #c9973a)"/><path d="M0 280h400v14H0Z" fill="currentColor"/>';
+const warnings = ['Do not light this.', 'You scrolled. It is lit.', 'It burns as fast as you scroll. Stop, and it waits.', 'You can also go back up. Real ones do not allow that.', 'It is a long fuse. You could be in the next village by now.', 'Cover your ears.', 'Look away.'];
+
+const root = document.querySelector('.trail');
+root.querySelector('.trail-head').innerHTML = spark;
+root.querySelector('.fuse-end svg').innerHTML = cake;
+root.querySelector('.fuse-end').insertAdjacentHTML('beforebegin', warnings.map((text, index) => `<p data-stop style="top: ${3.4 + index * 13.5}%">${text}</p>`).join(''));
+createTrail(root, fuse, () => ({ lead, follow }), () => {});
+</script>
+</body>
+</html>

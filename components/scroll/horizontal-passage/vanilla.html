@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horizontal passage</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.passage {
+  position: relative;
+}
+.passage-stage {
+  position: sticky;
+  top: 0;
+  height: 100cqh;
+  overflow: clip;
+}
+.passage-track {
+  display: flex;
+  width: max-content;
+  height: 100%;
+}
+.meal {
+  width: 100%;
+  height: 100vh;
+  overflow-y: auto;
+  container-type: size;
+  color: var(--foreground, #14171c);
+  scrollbar-width: none;
+}
+.meal:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -4px;
+}
+.meal-table {
+  position: relative;
+  flex: none;
+  width: calc(100cqh * 3000 / 660);
+  height: 100cqh;
+}
+.meal-table > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: inherit;
+}
+.meal-table h2 {
+  position: absolute;
+  top: 50%;
+  left: max(20px, 7cqh);
+  margin: 0;
+  font-size: 21cqh;
+  font-weight: 640;
+  font-stretch: 80%;
+  letter-spacing: -0.05em;
+  line-height: 0.84;
+  translate: 0 -52%;
+}
+.meal-end {
+  position: relative;
+  display: grid;
+  flex: none;
+  align-content: center;
+  width: min(74cqh, 88cqw);
+  padding-right: 24px;
+}
+.meal-end p {
+  margin: 0;
+  font-size: 8cqh;
+  font-weight: 620;
+  font-stretch: 84%;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+}
+.stand {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--wide);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+.stand i {
+  position: absolute;
+  inset: calc(50% - var(--wide) * var(--r) / 2);
+  border-radius: 50%;
+  background: var(--paint);
+  transform: translateX(calc(var(--across, 0) * var(--high) * 11cqh));
+}
+.stand[data-kind='candle'] i:last-child {
+  border-radius: 50% 50% 50% 6%;
+  rotate: 135deg;
+  transform: translateX(calc(var(--across, 0) * var(--high) * 11cqh));
+}
+</style>
+</head>
+<body>
+
+<div class="meal" tabindex="0" role="region" aria-label="A walk along a dinner table">
+  <div class="passage">
+    <div class="passage-stage">
+      <div class="passage-track">
+        <div class="meal-table">
+          <h2>Dinner<br>for eight</h2>
+          <svg viewBox="0 0 3000 660" fill="currentColor" role="img" aria-label="A long table from above, with eight places"></svg>
+        </div>
+        <div class="meal-end"><p>You are the last one here. You wash up.</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const pace = 1.3;
+const wait = 0.2;
+const follow = 11;
+
+function createPassage(root, read) {
+  const stage = root.querySelector('.passage-stage');
+  const track = root.querySelector('.passage-track');
+  const tall = [...track.querySelectorAll('[data-across]')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const scroller = scrollerOf(root);
+  let places = [];
+  let far = 0;
+  let shown = -1;
+  let frame = 0;
+  let last = 0;
+
+  function wanted() {
+    const view = viewOf(scroller);
+    return Math.min(far, Math.max(0, (view.top - root.getBoundingClientRect().top - read().wait * view.height) * read().pace));
+  }
+
+  function show() {
+    const width = stage.clientWidth;
+    track.style.transform = `translate3d(${(-shown).toFixed(2)}px, 0, 0)`;
+    tall.forEach((element, index) => {
+      const across = ((places[index] - shown) / width) * 2 - 1;
+      if (Math.abs(across) < 1.6) element.style.setProperty('--across', across.toFixed(4));
+    });
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const goal = wanted();
+    shown += shown < 0 || calm.matches ? goal - shown : (goal - shown) * (1 - Math.exp(-read().follow * seconds));
+    if (Math.abs(goal - shown) < 0.2) shown = goal;
+    show();
+    frame = shown === goal ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function lay() {
+    const { pace, wait } = read();
+    const view = viewOf(scroller);
+    const left = track.getBoundingClientRect().left;
+    far = Math.max(0, track.scrollWidth - stage.clientWidth);
+    places = tall.map((element) => element.getBoundingClientRect().left + element.offsetWidth / 2 - left);
+    root.style.height = `${Math.round(view.height * (1 + wait * 2) + far / pace)}px`;
+    shown = wanted();
+    show();
+  }
+
+  function bring(event) {
+    const target = (event.target).getBoundingClientRect();
+    const view = stage.getBoundingClientRect();
+    if (target.left >= view.left && target.right <= view.right) return;
+    const middle = target.left + target.width / 2 - track.getBoundingClientRect().left;
+    const goal = Math.min(far, Math.max(0, middle - view.width / 2));
+    scroller.scrollBy({ top: (goal - wanted()) / read().pace });
+  }
+
+  track.addEventListener('focusin', bring, { signal: quit.signal });
+  scroller.addEventListener('scroll', wake, { passive: true, signal: quit.signal });
+  const resized = new ResizeObserver(lay);
+  resized.observe(stage);
+  resized.observe(track);
+  lay();
+
+  return {
+    lay,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+function scrollerOf(element) {
+  for (let at = element.parentElement; at && at !== document.body; at = at.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(at).overflowY)) return at;
+  }
+  return window;
+}
+
+const viewOf = (scroller) => {
+  if (scroller instanceof Window) return { top: 0, height: window.innerHeight };
+  const { top, height } = scroller.getBoundingClientRect();
+  return { top, height };
+};
+
+const plateAt = (x, y, food) => `<g transform="translate(${x} ${y})"><circle r="66" fill="var(--card, #eef0f2)"/><circle r="47" fill="none" stroke="var(--background, #dde1e5)" stroke-width="3"/>${food}</g>`;
+const ringOf = (count, far, paint) =>
+  Array.from({ length: count }, (_, index) => paint(Math.cos((index / count) * 2 * Math.PI) * far, Math.sin((index / count) * 2 * Math.PI) * far, index)).join('');
+const fork = '<path d="M-9-44v24q0 9 9 9t9-9v-24M0-44v86" fill="none" stroke="var(--slate, #4c545e)" stroke-width="5" stroke-linecap="round"/>';
+const bones = '<path d="M-36 0h62M-22-13v26M-10-17v34M2-15v30M14-10v20" fill="none" stroke="var(--slate, #4c545e)" stroke-width="4" stroke-linecap="round"/><path d="M26-11q17 2 20 11-3 9-20 11ZM-36 0l-12-12v24Z" fill="var(--slate, #4c545e)"/>';
+const soup = '<circle r="43" fill="var(--bronze, #9a4f2b)"/><path d="M-24-8q10-9 20 0t20 0M-14 14q8-7 16 0t16 0" fill="none" stroke="var(--card, #eef0f2)" stroke-width="3" stroke-linecap="round" opacity=".7"/>';
+const fish = '<path d="M-44-15 -28 0-44 15ZM-32 0q14-25 42-22 24 4 36 22-12 18-36 22Q-18 25-32 0Z" fill="var(--peacock, #1d4e9e)"/><circle cx="28" cy="-5" r="3.5" fill="var(--card, #eef0f2)"/>';
+const corn = `${ringOf(14, 34, (x, y) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="var(--straw, #c9973a)"/>`)}<circle cx="-11" cy="-8" r="5.5" fill="var(--straw, #c9973a)"/><circle cx="11" cy="-8" r="5.5" fill="var(--straw, #c9973a)"/>${[-14, -5, 5, 14].map((x) => `<circle cx="${x}" cy="${14 - Math.abs(x) * 0.35}" r="4.5" fill="var(--bronze, #9a4f2b)"/>`).join('')}`;
+const pie = '<path d="M0 0V-42A42 42 0 1 1-36-21Z" fill="var(--straw, #c9973a)"/><path d="M0 0-36-21A42 42 0 0 1 0-42Z" transform="translate(-9 -14)" fill="var(--plum, #6a2c63)"/>';
+
+const guests = [
+  [980, 0, 'Ines', 'cooked, so she is not hungry', fork],
+  [1210, 1, 'Tomas', 'had the fish', bones],
+  [1440, 0, 'Yuki', 'is still waiting for the fish', ''],
+  [1670, 1, 'Milo, 4', 'has made the corn smile', corn],
+  [1900, 0, 'Piet', 'has been talking since the soup', soup],
+  [2130, 1, 'Noor', 'began with the pudding', pie],
+  [2360, 0, 'A coat', 'Nobody knows whose', '<path d="M-30-34h22l8 14 8-14h22l12 26-14 8v40h-56V0l-14-8Z" fill="var(--plum, #6a2c63)"/><path d="M0-18v58" stroke="var(--card, #eef0f2)" stroke-width="3"/>'],
+  [2590, 1, 'The cat', 'was not invited', fish],
+];
+
+const dinner = `<path d="M836 190h1956q30 0 30 30v220q0 30-30 30H836q-30 0-30-30V220q0-30 30-30Z" fill="var(--foreground, #14171c)"/>${guests
+  .map(([x, side, name, says, food]) => {
+    const y = side ? 392 : 268;
+    return `<rect x="${x - 54}" y="${side ? 480 : 142}" width="108" height="38" rx="11" fill="var(--slate, #4c545e)"/>${plateAt(x, y, food)}<path d="M${x + 84} ${y - 44}v88" stroke="var(--card, #eef0f2)" stroke-width="5" stroke-linecap="round"/><text x="${x}" y="${side ? 566 : 62}" text-anchor="middle" font-size="30" font-weight="650">${name}</text><text x="${x}" y="${side ? 596 : 92}" text-anchor="middle" font-size="20" fill="var(--slate, #4c545e)">${says}</text>`;
+  })
+  .join('')}`;
+
+const bottles = [
+  [1095, 318, 'wine'],
+  [1325, 346, 'candle'],
+  [1555, 322, 'salt'],
+  [1785, 340, 'wine'],
+  [2015, 318, 'candle'],
+  [2245, 344, 'wine'],
+  [2475, 322, 'candle'],
+  [2700, 330, 'wine'],
+];
+
+const table = document.querySelector('.meal-table');
+table.querySelector('svg').innerHTML = dinner;
+
+const many = (count, make) => Array.from({ length: count }, (_, i) => make(i));
+const layers = {
+  wine: [
+    ...many(9, (i) => [1, i / 16, 'var(--bronze, #9a4f2b)']),
+    ...many(4, (i) => [0.86 - i * 0.17, 0.52 + i * 0.05, 'var(--bronze, #9a4f2b)']),
+    ...many(5, (i) => [0.36, 0.72 + i * 0.07, i > 1 ? 'var(--straw, #c9973a)' : 'var(--bronze, #9a4f2b)']),
+  ],
+  candle: [
+    [1.1, 0, 'var(--slate, #4c545e)'],
+    [1, 0.03, 'var(--slate, #4c545e)'],
+    ...many(11, (i) => [0.5, 0.06 + i * 0.055, i === 10 ? 'var(--background, #dde1e5)' : 'var(--card, #eef0f2)']),
+    [0.26, 0.68, 'var(--straw, #c9973a)'],
+  ],
+  salt: [
+    ...many(5, (i) => [0.62, i * 0.05, 'var(--card, #eef0f2)']),
+    [0.5, 0.26, 'var(--slate, #4c545e)'],
+    [0.42, 0.3, 'var(--slate, #4c545e)'],
+  ],
+};
+for (const [x, y, kind] of bottles) {
+  const discs = layers[kind].map(([r, high, paint]) => `<i style="--r: ${r}; --high: ${high}; --paint: ${paint}"></i>`).join('');
+  table.insertAdjacentHTML('beforeend', `<div class="stand" data-across data-kind="${kind}" aria-hidden="true" style="--x: ${x / 30}%; --y: ${y / 6.6}%; --wide: 7.4cqh">${discs}</div>`);
+}
+
+createPassage(document.querySelector('.passage'), () => ({ pace, wait, follow }));
+</script>
+</body>
+</html>

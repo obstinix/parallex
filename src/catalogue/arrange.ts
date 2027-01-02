@@ -67,6 +67,12 @@ export const arrangement: Record<string, Arrangement> = {
   'thumbnail-scrubber': { wide: [6, 7, 'high'], medium: [6, 7, 'high'], phone: 'mid', moment: 0.42 },
   'leaning-ticker': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'mid', scrolls: true, moment: 0.3 },
   'crossing-tickers': { wide: [1, 12, 'mid'], medium: [1, 12, 'mid'], phone: 'low', moment: 0.25 },
+  'horizontal-passage': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'high', scrolls: true, moment: 0.45 },
+  'stacking-sheets': { wide: [1, 5, 'high'], medium: [1, 6, 'high'], phone: 'high', scrolls: true, moment: 0.99 },
+  'image-sequence': { wide: [6, 7, 'high'], medium: [7, 6, 'high'], phone: 'high', scrolls: true, moment: 0.5 },
+  'speed-dependent-skew': { wide: [1, 7, 'full'], medium: [1, 6, 'full'], phone: 'high', scrolls: true, moment: 0.4 },
+  'progress-along-a-path': { wide: [8, 5, 'full'], medium: [7, 6, 'full'], phone: 'full', scrolls: true, moment: 0.35 },
+  'handed-on-title': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'high', scrolls: true, moment: 0.25 },
 };
 
 export const groupOrder = [

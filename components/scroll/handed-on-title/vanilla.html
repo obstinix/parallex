@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Section that hands its title on</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.relay {
+  position: relative;
+}
+.relay-title {
+  position: sticky;
+  top: 0;
+}
+.relay-slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin-left: -0.05em;
+  padding-inline: 0.05em 0.1em;
+  overflow: clip;
+  white-space: nowrap;
+}
+.relay-slot i {
+  display: block;
+  font-style: normal;
+}
+.relay[data-live] h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.leave {
+  width: 100%;
+  height: 100vh;
+  overflow-y: auto;
+  container-type: size;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  scrollbar-width: none;
+}
+.leave:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -4px;
+}
+.leave .relay {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 5cqw;
+  padding: 0 5cqw;
+}
+.leave .relay-title {
+  top: 9cqh;
+  align-self: start;
+  font-size: clamp(38px, 11.4cqw, 168px);
+  font-weight: 640;
+  font-stretch: 80%;
+  letter-spacing: -0.05em;
+  line-height: 0.94;
+}
+.leave .relay-slot {
+  padding-bottom: 0.14em;
+}
+.leave .relay-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 84cqh;
+  padding-bottom: 12cqh;
+}
+.leave .relay-section:last-child {
+  min-height: 100cqh;
+}
+.leave h2 {
+  margin: 0 0 12px;
+  font-size: 32px;
+}
+.leave p {
+  max-width: 24ch;
+  margin: 0;
+  font-size: clamp(20px, 2.6cqw, 32px);
+  line-height: 1.22;
+}
+.leave small {
+  margin-top: 14px;
+  color: var(--slate, #4c545e);
+  font-size: 16px;
+}
+@container (max-width: 640px) {
+  .leave .relay {
+    display: block;
+    padding: 0 20px;
+  }
+  .leave .relay-title {
+    z-index: 1;
+    top: 22px;
+    margin-top: 22px;
+    font-size: 15.5cqw;
+  }
+  .leave .relay-title::before {
+    position: absolute;
+    z-index: -1;
+    inset: -22px -20px -8px;
+    background: var(--background, #dde1e5);
+    content: '';
+  }
+  .leave .relay-section {
+    min-height: 74cqh;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="leave" tabindex="0" role="region" aria-label="How to leave a party">
+  <div class="relay">
+    <div class="relay-title" aria-hidden="true"></div>
+    <div class="relay-sections"></div>
+  </div>
+</div>
+
+<script type="module">
+const from = 0.78;
+const until = 0.42;
+const follow = 12;
+
+function createRelay(root, read) {
+  const board = root.querySelector('.relay-title');
+  const sections = [...root.querySelectorAll('.relay-section')];
+  const titles = sections.map((section) => section.querySelector('h2').textContent.split(/\s+/));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const scroller = scrollerOf(root);
+  let threads = [];
+  let shown = -1;
+  let frame = 0;
+  let last = 0;
+
+  function spin() {
+    const rows = titles.map((words) => {
+      const row = document.createElement('div');
+      row.append(...words.flatMap((word) => [Object.assign(document.createElement('span'), { textContent: word }), ' ']));
+      board.append(row);
+      const spots = [...row.children].map((span, index) => ({ x: (span).offsetLeft, y: (span).offsetTop, order: index / words.length }));
+      const high = row.offsetHeight;
+      row.remove();
+      return { spots, high };
+    });
+    board.style.height = `${Math.max(...rows.map(({ high }) => high))}px`;
+    for (const { slot } of threads) slot.remove();
+    threads = [];
+    let open = [];
+    titles.forEach((words, at) => {
+      const pairs = at ? shared(titles[at - 1], words) : new Map();
+      open = words.map((text, index) => {
+        const before = pairs.get(index);
+        const thread = before === undefined ? begin(text, at) : open[before];
+        thread.spots.push(rows[at].spots[index]);
+        return thread;
+      });
+    });
+    board.append(...threads.map(({ slot }) => slot));
+  }
+
+  function begin(text, first) {
+    const slot = document.createElement('span');
+    const word = Object.assign(document.createElement('i'), { textContent: text });
+    slot.className = 'relay-slot';
+    slot.append(word);
+    const thread = { first, spots: [], slot, word };
+    threads.push(thread);
+    return thread;
+  }
+
+  function wanted() {
+    const { from, until } = read();
+    const view = viewOf(scroller);
+    let at = 0;
+    for (const section of sections.slice(1)) {
+      const top = (section.getBoundingClientRect().top - view.top) / view.height;
+      at += Math.min(1, Math.max(0, (from - top) / Math.max(0.02, from - until)));
+    }
+    return at;
+  }
+
+  function show() {
+    const at = Math.min(sections.length - 1, Math.floor(shown));
+    const part = shown - at;
+    const between = (from, to) => {
+      const t = Math.min(1, Math.max(0, (part - from) / (to - from)));
+      return t * t * (3 - 2 * t);
+    };
+    const [gone, come] = [between(0, 0.55), between(0.5, 1)];
+    for (const { first, spots, slot, word } of threads) {
+      const here = spots[at - first];
+      const next = spots[at + 1 - first];
+      const spot = here ?? next;
+      const seen = Boolean(here || (next && part > 0));
+      slot.style.visibility = seen ? 'visible' : 'hidden';
+      if (!seen || !spot) continue;
+      const later = here && next && (next.y - here.y || next.x - here.x) > 0;
+      const turn = 0.12 + 0.36 * (later ? 1 - spot.order : spot.order);
+      const moved = between(turn, turn + 0.42);
+      const x = here && next ? here.x + (next.x - here.x) * moved : spot.x;
+      const y = here && next ? here.y + (next.y - here.y) * moved : spot.y;
+      const roll = here && next ? 0 : here ? -gone : 1 - come;
+      slot.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
+      word.style.transform = roll ? `translateY(${(roll * 134).toFixed(2)}%)` : '';
+    }
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const goal = wanted();
+    shown += shown < 0 || calm.matches ? goal - shown : (goal - shown) * (1 - Math.exp(-read().follow * seconds));
+    if (Math.abs(goal - shown) < 0.002) shown = goal;
+    if (calm.matches) shown = Math.round(shown);
+    show();
+    frame = calm.matches || shown === goal ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function lay() {
+    spin();
+    shown = -1;
+    wake();
+  }
+
+  scroller.addEventListener('scroll', wake, { passive: true, signal: quit.signal });
+  const resized = new ResizeObserver(lay);
+  resized.observe(root);
+  document.fonts.ready.then(() => quit.signal.aborted || lay());
+  root.toggleAttribute('data-live', true);
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+      for (const { slot } of threads) slot.remove();
+      root.toggleAttribute('data-live', false);
+    },
+  };
+}
+
+function shared(before, after) {
+  const long = Array.from({ length: before.length + 1 }, () => new Array(after.length + 1).fill(0));
+  for (let i = before.length - 1; i >= 0; i--) {
+    for (let j = after.length - 1; j >= 0; j--) {
+      long[i][j] = before[i] === after[j] ? long[i + 1][j + 1] + 1 : Math.max(long[i + 1][j], long[i][j + 1]);
+    }
+  }
+  const pairs = new Map();
+  for (let i = 0, j = 0; i < before.length && j < after.length;) {
+    if (before[i] === after[j]) pairs.set(j++, i++);
+    else if (long[i + 1][j] >= long[i][j + 1]) i++;
+    else j++;
+  }
+  return pairs;
+}
+
+function scrollerOf(element) {
+  for (let at = element.parentElement; at && at !== document.body; at = at.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(at).overflowY)) return at;
+  }
+  return window;
+}
+
+const viewOf = (scroller) => {
+  if (scroller instanceof Window) return { top: 0, height: window.innerHeight };
+  const { top, height } = scroller.getBoundingClientRect();
+  return { top, height };
+};
+
+const leaving = [
+  ['Say goodbye to the host', 'Find Ines. Thank her for the soup, even if you had none.', 'Four minutes'],
+  ['Say goodbye to the dog', 'He is under the coats. This is the real goodbye, and everybody knows it.', 'Ten minutes'],
+  ['Do not say goodbye to Piet', 'He has just begun the one about the boat.', 'Saves forty minutes'],
+  ['Do not go back for the umbrella', 'You are out. The door is shut. It is hardly raining.', 'No time at all'],
+  ['Go back for the umbrella', 'Ines has made more soup.', 'Until about two'],
+];
+
+const root = document.querySelector('.relay');
+root.querySelector('.relay-sections').innerHTML = leaving
+  .map(([title, text, time]) => `<section class="relay-section"><h2>${title}</h2><p>${text}</p><small>${time}</small></section>`)
+  .join('');
+createRelay(root, () => ({ from, until, follow }));
+</script>
+</body>
+</html>
