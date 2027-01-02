@@ -39,6 +39,90 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  coverflow: {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('listbox'));
+      await drag(page, { x: x + 120, y }, { x: x - 130, y }, 14);
+      await pause(page, 900);
+      await page.mouse.click(x, y);
+      await pause(page, 900);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('option', { selected: true })).toHaveAccessibleName(/^Two Left Shoes Orchestra of the Lower Town$/);
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('option', { selected: true })).toHaveAccessibleName(/^Two Left Shoes.*Waltz for One/);
+      await page.keyboard.press('Home');
+      await expect(page.getByRole('option', { selected: true })).toHaveAccessibleName(/^Low Water The Harlow Band$/);
+    },
+  },
+  ring: {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('img'));
+      await drag(page, { x: x + 110, y }, { x: x - 110, y }, 22);
+      await pause(page, 700);
+      await page.getByRole('button').click();
+      await pause(page, 1500);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Keep it going' })).toBeFocused();
+    },
+  },
+  helix: {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('slider'));
+      await drag(page, { x: x + 130, y }, { x: x - 130, y: y + 6 }, 20);
+      await pause(page, 900);
+    },
+    async keys(page) {
+      const mast = page.getByRole('slider');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowUp');
+      await expect(mast).toHaveAttribute('aria-valuetext', 'Lima. Stop your vessel at once.');
+      await page.keyboard.press('End');
+      await expect(mast).toHaveAttribute('aria-valuenow', '26');
+      await page.keyboard.press('Home');
+      await expect(mast).toHaveAttribute('aria-valuetext', /^Alfa/);
+    },
+  },
+  stack: {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('group'));
+      await drag(page, { x: x + 60, y: y + 90 }, { x: x + 260, y: y + 10 }, 9);
+      await pause(page, 800);
+      await drag(page, { x: x - 40, y: y - 60 }, { x: x - 250, y: y - 20 }, 9);
+      await pause(page, 700);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('status')).toHaveText('2 of 7');
+      await page.keyboard.press('ArrowLeft');
+      await expect(page.getByRole('status')).toHaveText('1 of 7');
+      await page.keyboard.press('ArrowLeft');
+      await expect(page.getByRole('status')).toHaveText('7 of 7');
+    },
+  },
+  'depth-of-field': {
+    async use(page) {
+      const { width, height } = page.viewportSize()!;
+      await glide(page, [[width * 0.3, height * 0.4], [width * 0.6, height * 0.3]], 14);
+      for (const key of ['ArrowRight', 'ArrowRight', 'ArrowLeft']) {
+        await page.getByRole('slider').press(key);
+        await pause(page, 800);
+      }
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('slider')).toHaveAttribute('aria-valuetext', 'The lamp, on since noon');
+      await page.keyboard.press('Home');
+      await expect(page.getByRole('slider')).toHaveAttribute('aria-valuetext', 'The rain on the glass');
+    },
+  },
   'label-cursor': {
     async use(page) {
       const buttons = page.getByRole('button');

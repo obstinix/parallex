@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Helix</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.mast {
+  --flag: min(150px, 36vw);
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.mast:active {
+  cursor: grabbing;
+}
+.mast:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -4px;
+}
+.mast-view {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  perspective: 1100px;
+}
+.mast-pole {
+  grid-area: 1 / 1;
+  width: 9px;
+  height: 130%;
+  background: var(--foreground, #14171c);
+}
+.mast-item {
+  grid-area: 1 / 1;
+  width: var(--flag);
+  height: calc(var(--flag) * 0.8);
+}
+.mast-item > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: brightness(calc(1 - var(--dim, 0)));
+}
+.mast-text {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  width: min(330px, 84%);
+  margin: 0;
+  padding: 10px 16px 12px;
+  border-radius: 12px;
+  background: var(--card, #eef0f2);
+  text-align: center;
+  line-height: 1.35;
+  translate: -50% 0;
+}
+.mast-text b {
+  display: block;
+  font-weight: 650;
+}
+
+</style>
+</head>
+<body>
+
+<div style="width: 100%; height: 100vh">
+  <div class="mast" role="slider" tabindex="0" aria-label="Signal flags. Turn the mast" aria-valuemin="1" aria-valuemax="26" aria-valuenow="11">
+    <div class="mast-view" aria-hidden="true"><i class="mast-pole"></i></div>
+    <p class="mast-text" aria-hidden="true"></p>
+  </div>
+</div>
+
+<script type="module">
+const start = 10;
+const turn = 38;
+const rise = 30;
+const grip = 0.011;
+const stiffness = 90;
+const damping = 17;
+
+function createMast(root, read, start, told) {
+  const items = [...root.querySelectorAll('.mast-item')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const last = items.length - 1;
+  let place = start;
+  let speed = 0;
+  let goal = start;
+  let flap = 0;
+  let held = null;
+  let frame = 0;
+  let before = 0;
+
+  function show() {
+    const { turn, rise } = read();
+    const wide = items[0].offsetWidth;
+    const gust = Math.max(-26, Math.min(26, speed * 2.2));
+    items.forEach((item, index) => {
+      const off = index - place;
+      const angle = off * turn;
+      const front = Math.cos((angle * Math.PI) / 180);
+      const wave = Math.sin(flap + index * 1.3) * Math.min(6, Math.abs(speed) * 0.7);
+      item.style.transform = `translateY(${(off * rise).toFixed(1)}px) rotateY(${(angle + gust * 0.4 + wave).toFixed(2)}deg) translateX(${(wide / 2 + 5).toFixed(1)}px) skewY(${(gust * -0.16 + wave * 0.4).toFixed(2)}deg)`;
+      item.style.opacity = Math.max(0, Math.min(1, 1.5 - Math.abs(off) * 0.115)).toFixed(3);
+      item.style.setProperty('--dim', (Math.abs(off) < 0.5 ? 0 : 0.24 - 0.14 * front).toFixed(3));
+    });
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - before) / 1000, 0.032));
+    before = now;
+    const { stiffness, damping } = read();
+    if (!held) {
+      speed += ((goal - place) * stiffness - speed * damping) * seconds;
+      place += speed * seconds;
+    }
+    flap += seconds * 13;
+    const rest = calm.matches || (!held && Math.abs(goal - place) < 0.001 && Math.abs(speed) < 0.006);
+    if (rest && !held) {
+      place = goal;
+      speed = 0;
+    }
+    show();
+    frame = rest ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    before = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function go(next) {
+    goal = Math.max(0, Math.min(last, next));
+    told(goal);
+    wake();
+  }
+
+  function grab(event) {
+    if (held || event.button !== 0) return;
+    root.setPointerCapture(event.pointerId);
+    held = { pointer: event.pointerId, x: event.clientX, from: place, at: event.timeStamp, lastX: event.clientX, far: 0 };
+    speed = 0;
+    wake();
+  }
+
+  function drag(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const { grip } = read();
+    const wanted = held.from - (event.clientX - held.x) * grip;
+    const inside = Math.max(0, Math.min(last, wanted));
+    const seconds = Math.max(0.001, (event.timeStamp - held.at) / 1000);
+    speed += (((held.lastX - event.clientX) * grip) / seconds - speed) * 0.4;
+    place = inside + (wanted - inside) * 0.25;
+    held.far += Math.abs(event.clientX - held.lastX);
+    held.at = event.timeStamp;
+    held.lastX = event.clientX;
+    const near = Math.round(inside);
+    if (near !== goal) told((goal = near));
+    if (calm.matches) show();
+  }
+
+  function letGo(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const { far, at } = held;
+    held = null;
+    if (event.timeStamp - at > 70) speed = 0;
+    speed = Math.max(-22, Math.min(22, speed));
+    const box = root.getBoundingClientRect();
+    if (far < 5) go(goal + (event.clientX < box.left + box.width / 2 ? -1 : 1));
+    else go(Math.round(place + speed * 0.22));
+  }
+
+  function press(event) {
+    const moves = { ArrowLeft: goal - 1, ArrowDown: goal - 1, ArrowRight: goal + 1, ArrowUp: goal + 1, PageUp: goal + 5, PageDown: goal - 5, Home: 0, End: last };
+    const next = moves[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    go(next);
+  }
+
+  root.addEventListener('pointerdown', grab, { signal: quit.signal });
+  root.addEventListener('pointermove', drag, { signal: quit.signal });
+  root.addEventListener('pointerup', letGo, { signal: quit.signal });
+  root.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  root.addEventListener('keydown', press, { signal: quit.signal });
+  const resized = new ResizeObserver(show);
+  resized.observe(root);
+  show();
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const dye = { r: 'var(--bronze, #9a4f2b)', b: 'var(--peacock, #1d4e9e)', y: 'var(--straw, #c9973a)', w: '#eef0f2', k: '#14171c' };
+
+const piece = (colour, path) => `<path d="${path}" fill="${dye[colour]}"/>`;
+const all = (colour) => piece(colour, 'M0 0H100V80H0Z');
+const upright = (colours) => [...colours].map((each, i) => piece(each, `M${(100 / colours.length) * i} 0h${100 / colours.length + 0.5}v80h-${100 / colours.length + 0.5}Z`)).join('');
+const level = (colours) => [...colours].map((each, i) => piece(each, `M0 ${(80 / colours.length) * i}h100v${80 / colours.length + 0.5}H0Z`)).join('');
+const tail = (body) => `<g style="clip-path: polygon(0 0, 100% 0, 78% 50%, 100% 100%, 0 100%)">${body}</g>`;
+const saltire = 'M0 0H16L50 27 84 0H100V13L66 40 100 67V80H84L50 53 16 80H0V67L34 40 0 13Z';
+const plus = 'M40 0H60V31H100V49H60V80H40V49H0V31H40Z';
+
+const signals = [
+  ['Alfa', 'I have a diver down. Keep clear, and go slowly.', tail(upright('wb'))],
+  ['Bravo', 'I am carrying dangerous goods.', tail(all('r'))],
+  ['Charlie', 'Yes.', level('bwrwb')],
+  ['Delta', 'Keep clear of me. I can hardly steer.', piece('y', 'M0 0H100V80H0Z') + piece('b', 'M0 16H100V64H0Z')],
+  ['Echo', 'I am turning to starboard.', level('br')],
+  ['Foxtrot', 'I am disabled. Talk to me.', all('w') + piece('r', 'M50 0L100 40 50 80 0 40Z')],
+  ['Golf', 'I need a pilot.', upright('ybybyb')],
+  ['Hotel', 'I have a pilot on board.', upright('wr')],
+  ['India', 'I am turning to port.', all('y') + `<circle cx="50" cy="40" r="20" fill="${dye.k}"/>`],
+  ['Juliett', 'I am on fire, with dangerous goods. Keep clear.', level('bwb')],
+  ['Kilo', 'I wish to talk to you.', upright('yb')],
+  ['Lima', 'Stop your vessel at once.', all('y') + piece('k', 'M50 0H100V40H50ZM0 40H50V80H0Z')],
+  ['Mike', 'My vessel is stopped.', all('b') + piece('w', saltire)],
+  ['November', 'No.', all('w') + piece('b', Array.from({ length: 16 }, (_, i) => ((i + Math.floor(i / 4)) % 2 ? '' : `M${(i % 4) * 25} ${Math.floor(i / 4) * 20}h25v20h-25Z`)).join(''))],
+  ['Oscar', 'Man overboard.', all('y') + piece('r', 'M0 0H100V80Z')],
+  ['Papa', 'Everybody back on board. We are leaving.', all('b') + piece('w', 'M33 26H67V54H33Z')],
+  ['Quebec', 'We are all healthy. May we come in?', all('y')],
+  ['Romeo', 'On its own it says nothing at all.', all('r') + piece('y', plus)],
+  ['Sierra', 'My engines are going astern.', all('w') + piece('b', 'M33 26H67V54H33Z')],
+  ['Tango', 'Keep clear. We are two boats with one net.', upright('rwb')],
+  ['Uniform', 'You are heading into danger.', all('r') + piece('w', 'M50 0H100V40H50ZM0 40H50V80H0Z')],
+  ['Victor', 'I need help.', all('w') + piece('r', saltire)],
+  ['Whiskey', 'I need a doctor.', all('b') + piece('w', 'M17 14H83V66H17Z') + piece('r', 'M34 28H66V52H34Z')],
+  ['X-ray', 'Stop what you are doing and watch for my signals.', all('w') + piece('b', plus)],
+  ['Yankee', 'My anchor is dragging.', all('y') + piece('r', Array.from({ length: 5 }, (_, i) => `M${i * 40 - 60} 80h20l60 -80h-20Z`).join(''))],
+  ['Zulu', 'I need a tug.', piece('y', 'M0 0H100L50 40Z') + piece('k', 'M0 0L50 40 0 80Z') + piece('b', 'M100 0L50 40 100 80Z') + piece('r', 'M0 80L50 40 100 80Z')],
+];
+
+const root = document.querySelector('.mast');
+root.querySelector('.mast-view').insertAdjacentHTML('beforeend', signals.map(([, , drawing]) => `<div class="mast-item"><svg viewBox="0 0 100 80">${drawing}</svg></div>`).join(''));
+
+const say = (at) => {
+  const [name, text] = signals[at];
+  root.ariaValueNow = at + 1;
+  root.ariaValueText = `${name}. ${text}`;
+  root.querySelector('.mast-text').innerHTML = `<b>${name}</b>${text}`;
+};
+say(start);
+createMast(root, () => ({ turn, rise, grip, stiffness, damping }), start, say);
+</script>
+</body>
+</html>

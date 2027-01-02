@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ring</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.drum {
+  --width: min(640px, 92vw);
+  --round: calc(var(--width) * 0.4);
+  --panel: calc(var(--round) * 2 * tan(180deg / var(--count)) + 1px);
+  display: grid;
+  justify-items: center;
+  width: var(--width);
+}
+.drum-view {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: calc(var(--width) * 0.62);
+  perspective: calc(var(--width) * 1.7);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.drum-view:active {
+  cursor: grabbing;
+}
+.drum-ring,
+.drum-wall {
+  grid-area: 1 / 1;
+  width: 0;
+  height: 0;
+  translate: 0 calc(var(--width) * -0.1);
+  rotate: x var(--tilt);
+  transform-style: preserve-3d;
+}
+.drum-picture,
+.drum-wall i {
+  position: absolute;
+  width: var(--panel);
+  height: var(--high);
+  margin: calc(var(--high) / -2) 0 0 calc(var(--panel) / -2);
+  backface-visibility: hidden;
+}
+.drum-picture {
+  --high: calc(var(--panel) * 1.16);
+  background: var(--card, #eef0f2);
+  transform: rotateY(calc(var(--at) * 360deg / var(--count))) translateZ(calc(var(--round) * -1));
+}
+.drum-picture > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.drum-wall i {
+  --high: calc(var(--panel) * 0.5);
+  --paint: color-mix(in srgb, transparent var(--thin, 0%), var(--foreground, #14171c));
+  background: linear-gradient(90deg, var(--paint) 45%, transparent 0 55%, var(--paint) 0) 0 0 / 100% 45% no-repeat, linear-gradient(var(--paint), var(--paint)) 0 100% / 100% 55% no-repeat;
+  transform: translateY(calc(var(--panel) * 0.42)) rotateY(calc(var(--at) * 360deg / var(--count) + 180deg)) translateZ(calc(var(--round) * 1.02));
+}
+.drum button {
+  min-height: 46px;
+  margin-top: 10px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.drum button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+
+</style>
+</head>
+<body>
+
+<div class="drum" style="--count: 12">
+  <div class="drum-view" role="img" aria-label="A drum with twelve pictures of a gull inside. Spun, the gull flies">
+    <div class="drum-ring"></div>
+    <div class="drum-wall"></div>
+  </div>
+  <button type="button">Spin it</button>
+</div>
+
+<script type="module">
+const push = 760;
+const friction = 0.34;
+const blend = 7;
+const tilt = 13;
+
+function createDrum(root, read, told) {
+  const ring = root.querySelector('.drum-ring');
+  const wall = root.querySelector('.drum-wall');
+  const count = ring.children.length;
+  const step = 360 / count;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let angle = 0;
+  let speed = 0;
+  let owed = 0;
+  let alive = false;
+  let held = null;
+  let frame = 0;
+  let last = 0;
+
+  function show() {
+    const { blend, tilt } = read();
+    const pace = Math.abs(speed) / step;
+    const still = Math.min(1, Math.max(0, (pace - blend * 0.6) / (blend * 0.4)));
+    const snapped = Math.round(angle / step) * step;
+    const seen = angle + (snapped - angle) * still;
+    root.style.setProperty('--tilt', `${-tilt}deg`);
+    ring.style.transform = `rotateY(${seen.toFixed(2)}deg)`;
+    wall.style.transform = `rotateY(${angle.toFixed(2)}deg)`;
+    wall.style.setProperty('--thin', `${Math.round(still * 55)}%`);
+    if (still > 0.9 !== alive) told((alive = still > 0.9));
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    if (!held) {
+      speed += owed;
+      owed = 0;
+      speed *= Math.exp(-read().friction * seconds);
+      speed = Math.sign(speed) * Math.max(0, Math.abs(speed) - 22 * seconds);
+      angle += speed * seconds;
+    }
+    show();
+    frame = speed || held ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function grab(event) {
+    if (held || event.button !== 0) return;
+    root.setPointerCapture(event.pointerId);
+    held = { pointer: event.pointerId, x: event.clientX, at: event.timeStamp };
+    speed = 0;
+    wake();
+  }
+
+  function drag(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const turn = ((event.clientX - held.x) / root.clientWidth) * -150;
+    const seconds = Math.max(0.001, (event.timeStamp - held.at) / 1000);
+    angle -= turn;
+    speed += (-turn / seconds - speed) * 0.35;
+    Object.assign(held, { x: event.clientX, at: event.timeStamp });
+  }
+
+  function letGo(event) {
+    if (held?.pointer !== event.pointerId) return;
+    if (event.timeStamp - held.at > 70 || calm.matches) speed = 0;
+    speed = Math.max(-1600, Math.min(1600, speed * 1.6));
+    held = null;
+    wake();
+  }
+
+  root.addEventListener('pointerdown', grab, { signal: quit.signal });
+  root.addEventListener('pointermove', drag, { signal: quit.signal });
+  root.addEventListener('pointerup', letGo, { signal: quit.signal });
+  root.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  const resized = new ResizeObserver(show);
+  resized.observe(root);
+  show();
+
+  return {
+    wake,
+    spin() {
+      if (calm.matches) {
+        angle += step;
+        return show();
+      }
+      owed = Math.min(1600, Math.abs(speed) + read().push) - Math.abs(speed);
+      if (speed < 0) owed *= -1;
+      wake();
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+function gull(index) {
+  const beat = (index / 12) * 2 * Math.PI;
+  const elbow = -Math.sin(beat) * 17 - 4;
+  const tip = -Math.sin(beat - 0.95) * 30 - 2;
+  const bob = Math.sin(beat) * 5;
+  const wing = (side) => `M0 -3Q${side * 15} ${(elbow * 0.5 - 7).toFixed(1)} ${side * 24} ${elbow.toFixed(1)}Q${side * 37} ${((elbow + tip) / 2 - 5).toFixed(1)} ${side * 46} ${tip.toFixed(1)}Q${side * 36} ${((elbow + tip) / 2 + 3).toFixed(1)} ${side * 24} ${(elbow + 9).toFixed(1)}Q${side * 12} ${(elbow * 0.5 + 5).toFixed(1)} 0 7Z`;
+  return `<g transform="translate(50 ${(58 + bob).toFixed(1)})" fill="var(--foreground, #14171c)"><path d="${wing(1)}${wing(-1)}"/><ellipse cy="1" rx="5.5" ry="11"/><path d="M-1.5 11h3l-1.5 5Z" fill="var(--bronze, #9a4f2b)"/></g><path d="M0 104q12 -4 25 0t25 0 25 0 25 0" transform="translate(${(-(index % 2) * 8).toFixed(0)} 0)" fill="none" stroke="var(--slate, #4c545e)" stroke-width="2"/>`;
+}
+
+const root = document.querySelector('.drum');
+const button = root.querySelector('button');
+const twelve = Array.from({ length: 12 }, (_, index) => index);
+
+root.querySelector('.drum-ring').innerHTML = twelve
+  .map((index) => `<div class="drum-picture" style="--at: ${index}"><svg viewBox="0 0 100 116" aria-hidden="true">${gull(index)}</svg></div>`)
+  .join('');
+root.querySelector('.drum-wall').innerHTML = twelve.map((index) => `<i style="--at: ${index}"></i>`).join('');
+
+const drum = createDrum(root.querySelector('.drum-view'), () => ({ push, friction, blend, tilt }), (alive) => {
+  button.textContent = alive ? 'Keep it going' : 'Spin it';
+});
+button.addEventListener('click', () => drum.spin());
+</script>
+</body>
+</html>

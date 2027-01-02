@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stack</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.pile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  user-select: none;
+}
+.pile[data-held] {
+  cursor: grabbing;
+}
+.pile:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 18px;
+  border-radius: 6px;
+}
+.pile-sheet {
+  grid-area: 1 / 1;
+  position: relative;
+  touch-action: none;
+}
+.pile-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.slip {
+  box-sizing: border-box;
+  display: grid;
+  align-content: start;
+  width: min(264px, 62vw);
+  min-height: 320px;
+  padding: 34px 30px;
+  background: var(--card, #eef0f2);
+  box-shadow: 0 0 0 1px var(--border, #b4bbc3);
+  font-size: 26px;
+  font-weight: 560;
+  font-stretch: 88%;
+  letter-spacing: -0.025em;
+  line-height: 1.38;
+}
+.slip[data-look='receipt'] {
+  width: min(204px, 50vw);
+  min-height: 380px;
+  padding: 40px 22px;
+  font: 600 20px / 1.7 'Courier New', ui-monospace, monospace;
+  letter-spacing: 0;
+}
+.slip[data-look='ruled'] {
+  min-height: 290px;
+  padding: 22px 26px 22px 44px;
+  background: linear-gradient(90deg, transparent 32px, var(--bronze, #9a4f2b) 32px 33.5px, transparent 0), repeating-linear-gradient(var(--card, #eef0f2) 0 35px, var(--border, #b4bbc3) 35px 36px);
+  line-height: 36px;
+}
+.slip[data-look='wide'] {
+  width: min(340px, 76vw);
+  min-height: 190px;
+  font-size: 30px;
+  line-height: 1.25;
+}
+.slip[data-look='dark'] {
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  box-shadow: none;
+}
+.slip[data-look='torn'] {
+  padding-bottom: 60px;
+  box-shadow: none;
+  clip-path: polygon(0 0, 100% 0, 100% 88%, 91% 93%, 80% 89%, 69% 95%, 55% 90%, 41% 96%, 30% 91%, 17% 97%, 8% 92%, 0 95%);
+  background: var(--straw, #c9973a);
+  color: #14171c;
+}
+</style>
+</head>
+<body>
+
+<div class="pile" role="group" aria-roledescription="pile" aria-label="Shopping lists found in the shop. Arrow keys go through them" tabindex="0"></div>
+
+<script type="module">
+const mess = 9;
+const away = 130;
+const stiffness = 170;
+const damping = 20;
+const weight = 0.14;
+
+function createPile(root, read, told) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const wild = (seed) => ((Math.sin(seed * 127.1 + 31.7) * 43758.5) % 1 + 1) % 1 - 0.5;
+  const sheets = [...root.querySelectorAll('.pile-sheet')].map((element, index) => ({
+    element,
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    turn: 0,
+    vt: 0,
+    restX: wild(index + 1) * 2.4,
+    restY: wild(index + 9) * 2,
+    restTurn: wild(index + 21) * 2,
+    going: false,
+  }));
+  let order = sheets.map((_, index) => index);
+  let held = null;
+  let frame = 0;
+  let last = 0;
+
+  const layer = () => order.forEach((index, depth) => (sheets[index].element.style.zIndex = String(sheets.length - depth)));
+
+  function settle(sheet, seconds) {
+    const { mess, stiffness, damping } = read();
+    const goal = { x: sheet.restX * mess, y: sheet.restY * mess, turn: sheet.restTurn * mess * 0.62 };
+    sheet.vx += ((goal.x - sheet.x) * stiffness - sheet.vx * damping) * seconds;
+    sheet.vy += ((goal.y - sheet.y) * stiffness - sheet.vy * damping) * seconds;
+    sheet.vt += ((goal.turn - sheet.turn) * stiffness * 0.8 - sheet.vt * damping * 0.9) * seconds;
+    const still = Math.hypot(goal.x - sheet.x, goal.y - sheet.y) < 0.1 && Math.hypot(sheet.vx, sheet.vy) < 2 && Math.abs(goal.turn - sheet.turn) < 0.03 && Math.abs(sheet.vt) < 0.4;
+    if (still || calm.matches) Object.assign(sheet, { x: goal.x, y: goal.y, turn: goal.turn, vx: 0, vy: 0, vt: 0 });
+    return still || calm.matches;
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    let busy = false;
+    for (const sheet of sheets) {
+      if (held?.sheet === sheet) {
+        busy = true;
+        sheet.vt += (-sheet.turn * 20 - sheet.vt * 5) * seconds;
+      } else if (sheet.going) {
+        busy = true;
+        sheet.vx *= Math.exp(-1.6 * seconds);
+        sheet.vy *= Math.exp(-1.6 * seconds);
+        const clear = sheet.element.offsetWidth * 0.86 + 20;
+        const tall = sheet.element.offsetHeight * 0.92 + 20;
+        if (Math.abs(sheet.x) > clear || Math.abs(sheet.y) > tall || Math.hypot(sheet.vx, sheet.vy) < 260) {
+          sheet.going = false;
+          layer();
+        }
+      } else busy = !settle(sheet, seconds) || busy;
+      sheet.x += sheet.vx * (held?.sheet === sheet ? 0 : seconds);
+      sheet.y += sheet.vy * (held?.sheet === sheet ? 0 : seconds);
+      sheet.turn += sheet.vt * seconds;
+      sheet.element.style.transform = `translate(${sheet.x.toFixed(1)}px, ${sheet.y.toFixed(1)}px) rotate(${sheet.turn.toFixed(2)}deg)`;
+    }
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function under(sheet, vx, vy) {
+    const index = sheets.indexOf(sheet);
+    order = [...order.filter((each) => each !== index), index];
+    told(order[0]);
+    if (calm.matches) layer();
+    else {
+      const fast = Math.hypot(vx, vy) || 1;
+      const speed = Math.max(1500, Math.min(3400, fast));
+      Object.assign(sheet, { going: true, vx: (vx / fast) * speed, vy: (vy / fast) * speed });
+    }
+    wake();
+  }
+
+  function back() {
+    const sheet = sheets[order.at(-1)];
+    order = [order.at(-1), ...order.slice(0, -1)];
+    if (!calm.matches) Object.assign(sheet, { x: -root.clientWidth * 0.6, y: 30, turn: -22 });
+    layer();
+    told(order[0]);
+    wake();
+  }
+
+  function grab(event) {
+    const sheet = sheets[order[0]];
+    if (held || event.button !== 0 || !sheet.element.contains(event.target)) return;
+    root.setPointerCapture(event.pointerId);
+    const box = sheet.element.getBoundingClientRect();
+    held = { sheet, pointer: event.pointerId, x: event.clientX, y: event.clientY, dx: event.clientX - box.left - box.width / 2, dy: event.clientY - box.top - box.height / 2, at: event.timeStamp };
+    sheet.vx = sheet.vy = 0;
+    root.toggleAttribute('data-held', true);
+    wake();
+  }
+
+  function drag(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const { weight } = read();
+    const { sheet } = held;
+    const [mx, my] = [event.clientX - held.x, event.clientY - held.y];
+    const seconds = Math.max(0.001, (event.timeStamp - held.at) / 1000);
+    sheet.x += mx;
+    sheet.y += my;
+    sheet.vx += (mx / seconds - sheet.vx) * 0.4;
+    sheet.vy += (my / seconds - sheet.vy) * 0.4;
+    sheet.vt += (held.dx * my - held.dy * mx) * weight * 0.06;
+    Object.assign(held, { x: event.clientX, y: event.clientY, at: event.timeStamp });
+  }
+
+  function letGo(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const { sheet, at } = held;
+    held = null;
+    root.toggleAttribute('data-held', false);
+    if (event.timeStamp - at > 70) sheet.vx = sheet.vy = 0;
+    const reach = { x: sheet.x + sheet.vx * 0.12, y: sheet.y + sheet.vy * 0.12 };
+    if (event.type === 'pointerup' && Math.hypot(reach.x, reach.y) > read().away) under(sheet, sheet.vx || sheet.x * 8, sheet.vy || sheet.y * 8);
+    else wake();
+  }
+
+  function press(event) {
+    const top = sheets[order[0]];
+    if (['ArrowRight', 'ArrowDown', ' ', 'Enter'].includes(event.key)) {
+      top.vt = 90;
+      under(top, 1900, -300);
+    } else if (['ArrowLeft', 'ArrowUp'].includes(event.key)) back();
+    else return;
+    event.preventDefault();
+  }
+
+  layer();
+  for (const sheet of sheets) settle(sheet, 0);
+  for (const sheet of sheets) Object.assign(sheet, { x: sheet.restX * read().mess, y: sheet.restY * read().mess, turn: sheet.restTurn * read().mess * 0.62, vx: 0, vy: 0, vt: 0 });
+  root.addEventListener('pointerdown', grab, { signal: quit.signal });
+  root.addEventListener('pointermove', drag, { signal: quit.signal });
+  root.addEventListener('pointerup', letGo, { signal: quit.signal });
+  root.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  root.addEventListener('keydown', press, { signal: quit.signal });
+  wake();
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      quit.abort();
+    },
+  };
+}
+
+const lists = [
+  { look: 'plain', lines: ['eggs', 'string', 'a card that says sorry', 'eggs (Tomas)'] },
+  { look: 'receipt', lines: ['LAMP OIL', 'LAMP', 'PLASTERS', 'BETTER LAMP', 'THANK YOU'] },
+  { look: 'ruled', lines: ['6 lemons', 'NOT limes', '6 lemons'] },
+  { look: 'wide', lines: ['something for Ines', 'nothing with a lid'] },
+  { look: 'dark', lines: ['paint', 'brush', 'find out who', 'painted it', 'last time'] },
+  { look: 'torn', lines: ['bread', 'butter', 'the other bread'] },
+  { look: 'plain', lines: ['milk', 'milk', 'ask what happened', 'to the milk'] },
+];
+
+const root = document.querySelector('.pile');
+root.innerHTML = `${lists
+  .map(({ look, lines }, index) => `<div class="pile-sheet" aria-hidden="${index !== 0}"><div class="slip" data-look="${look}">${lines.map((line) => `<span>${line}</span>`).join('')}</div></div>`)
+  .join('')}<span class="pile-said" role="status"></span>`;
+
+createPile(root, () => ({ mess, away, stiffness, damping, weight }), (top) => {
+  root.querySelectorAll('.pile-sheet').forEach((sheet, index) => (sheet.ariaHidden = index !== top));
+  root.querySelector('.pile-said').textContent = `${top + 1} of ${lists.length}`;
+});
+</script>
+</body>
+</html>

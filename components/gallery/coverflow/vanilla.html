@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coverflow</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.rack {
+  --size: min(380px, 56vw, 60vh);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: calc(var(--size) * 1.5);
+  overflow: hidden;
+  perspective: 1100px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.rack:active {
+  cursor: grabbing;
+}
+.rack:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -4px;
+}
+.rack-cover {
+  grid-area: 1 / 1;
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  transform: translateX(calc(var(--from) * var(--size) * 0.5));
+  transform-style: preserve-3d;
+}
+.rack-front,
+.rack-back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 3px;
+  backface-visibility: hidden;
+}
+.rack-front::after {
+  position: absolute;
+  inset: 0;
+  background: var(--background, #dde1e5);
+  opacity: var(--dim, 0);
+  content: '';
+}
+.rack-back {
+  transform: rotateY(180deg);
+}
+.rack-front > *,
+.rack-back > * {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+.sleeve {
+  position: relative;
+}
+.sleeve svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sleeve b, .sleeve span {
+  position: absolute;
+  left: 7%;
+  font-stretch: 84%;
+  line-height: 1;
+}
+.sleeve b {
+  top: 6.5%;
+  font-size: calc(var(--size) * 0.105);
+  font-weight: 640;
+  letter-spacing: -0.035em;
+}
+.sleeve span {
+  top: 18.5%;
+  font-size: calc(var(--size) * 0.052);
+  font-weight: 500;
+}
+.sleeve ol {
+  margin: 0;
+  padding: 30% 7% 0 15%;
+  font-size: calc(var(--size) * 0.062);
+  line-height: 1.55;
+}
+</style>
+</head>
+<body>
+
+<div class="rack" role="listbox" tabindex="0" aria-label="Records, from the left end of the shelf" aria-activedescendant="sleeve-2"></div>
+
+<script type="module">
+const start = 2;
+const angle = 62;
+const apart = 0.3;
+const beside = 0.72;
+const stiffness = 120;
+const damping = 19;
+
+function createRack(root, read, start, told) {
+  const covers = [...root.querySelectorAll('.rack-cover')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const last = covers.length - 1;
+  let place = start;
+  let speed = 0;
+  let goal = start;
+  let flip = 0;
+  let flipSpeed = 0;
+  let turned = false;
+  let held = null;
+  let frame = 0;
+  let before = 0;
+
+  const size = () => covers[0].offsetWidth;
+
+  function show() {
+    const { angle, apart, beside } = read();
+    const wide = size();
+    covers.forEach((cover, index) => {
+      const off = index - place;
+      const near = Math.max(-1, Math.min(1, off));
+      const ease = Math.sign(near) * Math.sin((Math.abs(near) * Math.PI) / 2);
+      const x = (ease * beside + (off - near) * apart) * wide;
+      const back = index === goal ? flip : 0;
+      const up = Math.sin(back * Math.PI) * 60;
+      cover.style.transform = `translateX(${x.toFixed(1)}px) translateZ(${(-Math.abs(ease) * wide * 0.55 + up).toFixed(1)}px) rotateY(${(-ease * angle + back * 180).toFixed(2)}deg)`;
+      cover.style.zIndex = String(100 - Math.round(Math.abs(off) * 10));
+      cover.style.setProperty('--dim', Math.min(0.5, Math.abs(ease) * 0.28 + Math.max(0, Math.abs(off) - 1) * 0.07).toFixed(3));
+    });
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - before) / 1000, 0.032));
+    before = now;
+    const { stiffness, damping } = read();
+    if (!held?.moved) {
+      speed += ((goal - place) * stiffness - speed * damping) * seconds;
+      place += speed * seconds;
+    }
+    flipSpeed += (((turned ? 1 : 0) - flip) * 110 - flipSpeed * 16) * seconds;
+    flip += flipSpeed * seconds;
+    const rest = calm.matches || (Math.abs(goal - place) < 0.0006 && Math.abs(speed) < 0.004 && Math.abs((turned ? 1 : 0) - flip) < 0.0006 && Math.abs(flipSpeed) < 0.004);
+    if (rest && !held?.moved) {
+      place = goal;
+      flip = turned ? 1 : 0;
+      speed = flipSpeed = 0;
+    }
+    show();
+    frame = (rest && !held) || calm.matches ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    before = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function go(next, back = false) {
+    goal = Math.max(0, Math.min(last, next));
+    turned = back;
+    told(goal, turned);
+    wake();
+  }
+
+  function grab(event) {
+    if (held || event.button !== 0) return;
+    held = { pointer: event.pointerId, x: event.clientX, from: place, at: event.timeStamp, lastX: event.clientX, moved: false };
+  }
+
+  function drag(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const far = event.clientX - held.x;
+    if (!held.moved) {
+      if (Math.abs(far) < 6) return;
+      held.moved = true;
+      held.x = held.lastX = event.clientX;
+      root.setPointerCapture(event.pointerId);
+      if (turned) go(goal);
+      return;
+    }
+    const step = size() * 0.5;
+    const wanted = held.from - (event.clientX - held.x) / step;
+    const inside = Math.max(0, Math.min(last, wanted));
+    const seconds = Math.max(0.001, (event.timeStamp - held.at) / 1000);
+    speed += ((held.lastX - event.clientX) / step / seconds - speed) * 0.4;
+    place = inside + (wanted - inside) * 0.25;
+    held.at = event.timeStamp;
+    held.lastX = event.clientX;
+    wake();
+    if (calm.matches) show();
+  }
+
+  function letGo(event) {
+    if (held?.pointer !== event.pointerId) return;
+    const { moved, at } = held;
+    held = null;
+    if (moved) {
+      if (event.timeStamp - at > 70) speed = 0;
+      speed = Math.max(-26, Math.min(26, speed));
+      return go(Math.round(place + speed * 0.14));
+    }
+    if (event.type === 'pointercancel') return;
+    const index = covers.findIndex((cover) => cover.contains(event.target));
+    if (index >= 0) go(index, index === goal && !turned);
+  }
+
+  function press(event) {
+    const moves = {
+      ArrowLeft: () => go(goal - 1),
+      ArrowRight: () => go(goal + 1),
+      Home: () => go(0),
+      End: () => go(last),
+      Enter: () => go(goal, !turned),
+      ' ': () => go(goal, !turned),
+    };
+    const move = moves[event.key];
+    if (!move) return;
+    event.preventDefault();
+    move();
+  }
+
+  root.addEventListener('pointerdown', grab, { signal: quit.signal });
+  root.addEventListener('pointermove', drag, { signal: quit.signal });
+  root.addEventListener('pointerup', letGo, { signal: quit.signal });
+  root.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  root.addEventListener('keydown', press, { signal: quit.signal });
+  const resized = new ResizeObserver(show);
+  resized.observe(root);
+  show();
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const sleeves = [
+  {
+    name: 'Low Water',
+    by: 'The Harlow Band',
+    ground: '#1d4e9e',
+    ink: '#dde1e5',
+    art: Array.from({ length: 9 }, (_, i) => `<path d="M0 ${104 + i * 11}q25 ${-4 - i * 2.2} 50 0t50 0 50 0 50 0" fill="none" stroke="currentColor" stroke-width="${1 + i * 0.9}"/>`).join('') + '<circle cx="146" cy="52" r="25" fill="currentColor"/>',
+    sides: ['Six Hours Down', 'The Smell of Rope', 'Crab on the Stairs', 'Nobody Swims Here'],
+  },
+  {
+    name: 'Goods Lift',
+    by: 'Ines Vane',
+    ground: '#14171c',
+    ink: '#eef0f2',
+    art: Array.from({ length: 7 }, (_, i) => `<path d="M${28 + i * 21} ${184 - i * 24}v${-(18 + i * 12)}h13v${18 + i * 12}Z" fill="currentColor"/>`).join(''),
+    sides: ['Between Floors', 'Load Limit', 'Mind the Gate', 'Fourth, Ladies’ Hats'],
+  },
+  {
+    name: 'Warm Iron',
+    by: 'Trio Marrow',
+    ground: '#c9973a',
+    ink: '#14171c',
+    art: Array.from({ length: 8 }, (_, i) => `<circle cx="100" cy="128" r="${8 + i * 13}" fill="none" stroke="currentColor" stroke-width="${7 - i * 0.7}" stroke-dasharray="${40 + i * 31} 999" transform="rotate(${i * 47} 100 128)"/>`).join(''),
+    sides: ['Straw', 'Bronze', 'Plum', 'Too Far'],
+  },
+  {
+    name: 'Two Left Shoes',
+    by: 'Orchestra of the Lower Town',
+    ground: '#dde1e5',
+    ink: '#9a4f2b',
+    art: [[58, 118, -14], [112, 138, -9]].map(([x, y, turn]) => `<g transform="translate(${x} ${y}) rotate(${turn})" fill="currentColor"><path d="M-17-44q20-14 30 8 8 26-1 50l-26 2q-12-32-3-60Z"/><path d="M-12 24l25-2q3 18-9 21-14 1-16-19Z"/></g>`).join(''),
+    sides: ['Waltz for One', 'The Same Foot Again', 'Borrowed Laces', 'Home by the Wall'],
+  },
+  {
+    name: 'Answering Machine',
+    by: 'Yuki & the Exchange',
+    ground: '#6a2c63',
+    ink: '#eef0f2',
+    art: Array.from({ length: 64 }, (_, i) => `<circle cx="${30 + (i % 8) * 20}" cy="${56 + Math.floor(i / 8) * 17}" r="${(1.6 + 5.4 * Math.abs(Math.sin(i * 0.39 + Math.floor(i / 8) * 0.7))).toFixed(1)}" fill="currentColor"/>`).join(''),
+    sides: ['You Know Who This Is', 'Eleven Seconds', 'Call Me Back', 'Don’t Call Me Back'],
+  },
+  {
+    name: 'Flat Country',
+    by: 'Pike',
+    ground: '#9a4f2b',
+    ink: '#eef0f2',
+    art: '<path d="M0 138h200v62H0Z" fill="currentColor"/><path d="M128 138V74m0 0l-26-15m26 15l20-22m-20 22l-4 30" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M36 138v-9h15v9" fill="currentColor"/>',
+    sides: ['One Tree', 'Still One Tree', 'A Man with a Dog', 'The Dog'],
+  },
+];
+
+const root = document.querySelector('.rack');
+root.innerHTML = sleeves
+  .map(
+    ({ name, by, ground, ink, art, sides }, index) => `<div id="sleeve-${index}" class="rack-cover" role="option" aria-selected="${index === start}" style="--from: ${index - start}">
+      <div class="rack-front"><div class="sleeve" style="background: ${ground}; color: ${ink}"><svg viewBox="0 0 200 200" aria-hidden="true">${art}</svg><b>${name}</b><span>${by}</span></div></div>
+      <div class="rack-back" aria-hidden="true"><div class="sleeve" style="background: ${ground}; color: ${ink}"><b>${name}</b><ol>${sides.map((side) => `<li>${side}</li>`).join('')}</ol></div></div>
+    </div>`,
+  )
+  .join('');
+
+createRack(root, () => ({ angle, apart, beside, stiffness, damping }), start, (at, turned) => {
+  root.setAttribute('aria-activedescendant', `sleeve-${at}`);
+  [...root.children].forEach((cover, index) => {
+    cover.ariaSelected = index === at;
+    cover.firstElementChild.ariaHidden = index === at && turned;
+    cover.lastElementChild.ariaHidden = index !== at || !turned;
+  });
+});
+</script>
+</body>
+</html>

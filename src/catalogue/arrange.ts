@@ -57,6 +57,11 @@ export const arrangement: Record<string, Arrangement> = {
   'drag-hint': { wide: [1, 12, 'mid'], medium: [1, 12, 'mid'], phone: 'low', moment: 0.55 },
   'shared-pointers': { wide: [1, 7, 'high'], medium: [1, 12, 'high'], phone: 'mid', moment: 2.6 },
   'carrying-cursor': { wide: [8, 5, 'high'], medium: [3, 8, 'high'], phone: 'high', moment: 0.4 },
+  coverflow: { wide: [1, 12, 'mid'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.5 },
+  ring: { wide: [1, 7, 'high'], medium: [1, 12, 'high'], phone: 'mid', moment: 0.45 },
+  helix: { wide: [8, 5, 'fill', 2], medium: [1, 6, 'full'], phone: 'full', moment: 0.9 },
+  stack: { wide: [1, 7, 'high'], medium: [7, 6, 'full'], phone: 'high', moment: 0.2 },
+  'depth-of-field': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'mid', boxed: true, moment: 0.1 },
 };
 
 export const groupOrder = [
