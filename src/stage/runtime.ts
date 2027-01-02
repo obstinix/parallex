@@ -43,6 +43,7 @@ function createStage() {
   let act: { over: boolean } | null = null;
   let hovered: Element | null = null;
   let hand: { x: number; y: number; down: boolean } | null = null;
+  const reel = { take: [] as Recorded[], next: 0, from: 0 };
   const ears = {
     part: (_: string | null) => {},
     marks: (_: Mark[]) => {},
@@ -339,6 +340,27 @@ function createStage() {
     await begin();
   }
 
+  async function rewind() {
+    clock.setRate(0);
+    replaying = true;
+    hovered = null;
+    hand = null;
+    await reset();
+    reel.next = 0;
+    reel.from = clock.now();
+  }
+
+  async function feed() {
+    while (reel.next < reel.take.length && reel.take[reel.next]!.at <= clock.now() - reel.from) {
+      const event = reel.take[reel.next++]!;
+      send(event);
+      const middle = origin();
+      if (event.type.startsWith('pointer')) hand = { x: event.x + middle.x, y: event.y + middle.y, down: event.init.buttons === 1 };
+      await null;
+    }
+    paint();
+  }
+
   return {
     values,
     ears,
@@ -420,6 +442,24 @@ function createStage() {
       paint();
     },
     endAct,
+    async load(take: Recorded[]) {
+      reel.take = take;
+      await rewind();
+    },
+    async seek(time: number) {
+      clock.setRate(0);
+      if (time < clock.now() - reel.from - 1) await rewind();
+      while (clock.now() - reel.from < time - 1) {
+        await feed();
+        clock.step();
+      }
+      await feed();
+    },
+    async roll(rate: number) {
+      clock.setRate(rate);
+      await feed();
+      return clock.now() - reel.from;
+    },
     scrub(share: number) {
       const room = [...document.querySelectorAll<HTMLElement>('body *')].find(
         (element) => element.scrollHeight > element.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(element).overflowY),
