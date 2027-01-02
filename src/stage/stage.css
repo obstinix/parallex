@@ -19,6 +19,7 @@
 
 body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   min-height: 100vh;
   margin: 0;
@@ -36,6 +37,7 @@ body {
 #piece,
 [data-markup] {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   width: 100%;
 }

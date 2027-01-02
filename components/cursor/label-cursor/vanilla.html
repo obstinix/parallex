@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label cursor</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.tagged {
+  position: relative;
+}
+.tagged-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.tagged-tag i {
+  position: absolute;
+  left: -1px;
+  width: 2px;
+  height: calc(var(--string) * var(--out));
+  background: var(--foreground, #14171c);
+}
+.tagged-tag span {
+  position: absolute;
+  top: calc(var(--string) * var(--out) - 9px);
+  left: 0;
+  display: grid;
+  width: max-content;
+  max-width: 210px;
+  padding: 20px 18px 13px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%, 0 18px);
+  text-align: center;
+  transform: translateX(-50%) scale(calc(0.4 + var(--out) * 0.6));
+  transform-origin: 50% 9px;
+  opacity: var(--out);
+}
+.tagged-tag span::before {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--card, #eef0f2);
+  content: '';
+  translate: -50% 0;
+}
+.tagged-tag b {
+  font-weight: 650;
+  line-height: 1.2;
+}
+.tagged-tag em {
+  font-size: 0.88em;
+  font-style: normal;
+  line-height: 1.3;
+}
+.wall {
+  box-sizing: border-box;
+  display: grid;
+  grid-template: "saw saw hammer chisel" auto "square spanner spanner brace" auto / 1fr 1fr 1fr 1fr;
+  place-items: center;
+  gap: clamp(20px, 5vh, 44px) clamp(16px, 4vw, 40px);
+  width: min(760px, 92vw);
+  padding: 10px 0 60px;
+}
+.wall button {
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--foreground, #14171c);
+  cursor: none;
+}
+.wall button:first-child {
+  grid-area: saw;
+}
+.wall button:nth-child(5) {
+  grid-area: spanner;
+}
+.wall button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 2px;
+}
+.wall svg {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: clamp(90px, 24vh, 168px);
+  fill: currentColor;
+}
+.wall button:first-child svg, .wall button:nth-child(5) svg {
+  height: auto;
+  width: clamp(130px, 30vw, 240px);
+}
+</style>
+</head>
+<body>
+
+<div class="tagged">
+  <div class="wall"></div>
+  <div class="tagged-tag" aria-hidden="true">
+    <i></i>
+    <span><b></b><em></em></span>
+  </div>
+</div>
+
+<script type="module">
+const string = 34;
+const gravity = 2600;
+const friction = 5.5;
+const grip = 620;
+
+function createTag(root, read) {
+  const tag = root.querySelector('.tagged-tag');
+  const [name, note] = [tag.querySelector('b'), tag.querySelector('em')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const hand = { x: 0, y: 0, vx: 0, vy: 0 };
+  const goal = { x: 0, y: 0 };
+  let over = null;
+  let gone;
+  let out = 0;
+  let outSpeed = 0;
+  let turn = 0;
+  let swing = 0;
+  let frame = 0;
+  let last = 0;
+
+  function tick(now) {
+    const whole = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { string, gravity, friction, grip } = read();
+    const open = over ? 1 : 0;
+    const beats = 4;
+    for (let i = 0; i < beats; i++) {
+      const seconds = whole / beats;
+      const ax = (goal.x - hand.x) * grip - hand.vx * 2 * Math.sqrt(grip);
+      const ay = (goal.y - hand.y) * grip - hand.vy * 2 * Math.sqrt(grip);
+      hand.vx += ax * seconds;
+      hand.vy += ay * seconds;
+      hand.x += hand.vx * seconds;
+      hand.y += hand.vy * seconds;
+      const long = string + 46;
+      swing += ((-(gravity + Math.max(-gravity * 0.8, -ay)) * Math.sin(turn) - ax * 0.42 * Math.cos(turn)) / long - swing * friction) * seconds;
+      swing = Math.max(-16, Math.min(16, swing));
+      turn = Math.max(-1.25, Math.min(1.25, turn + swing * seconds));
+      outSpeed += ((open - out) * 420 - outSpeed * 27) * seconds;
+      out += outSpeed * seconds;
+    }
+    if (calm.matches) {
+      Object.assign(hand, { x: goal.x, y: goal.y, vx: 0, vy: 0 });
+      turn = swing = outSpeed = 0;
+      out = open;
+    }
+    tag.style.transform = `translate(${hand.x.toFixed(1)}px, ${hand.y.toFixed(1)}px) rotate(${(-turn).toFixed(4)}rad)`;
+    tag.style.setProperty('--out', Math.max(0, out).toFixed(3));
+    tag.style.setProperty('--string', `${string}px`);
+    tag.style.visibility = out > 0.01 ? 'visible' : 'hidden';
+    const rest = Math.hypot(goal.x - hand.x, goal.y - hand.y) < 0.2 && Math.abs(turn) < 0.002 && Math.abs(swing) < 0.01 && Math.abs(open - out) < 0.002;
+    frame = rest || calm.matches || (!open && out < 0.01) ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function show(element, x, y) {
+    Object.assign(goal, { x, y });
+    if (out < 0.02) {
+      Object.assign(hand, { x, y, vx: 0, vy: 0 });
+      turn = swing = 0;
+    }
+    if (element && element !== over) {
+      name.textContent = element.dataset.label ?? '';
+      note.textContent = element.dataset.note ?? '';
+    }
+    clearTimeout(gone);
+    if (element || calm.matches) over = element;
+    else {
+      gone = setTimeout(() => {
+        over = null;
+        wake();
+      }, 160);
+    }
+    wake();
+  }
+
+  function follow(event) {
+    const box = root.getBoundingClientRect();
+    show((event.target).closest ('[data-label]'), event.clientX - box.left, event.clientY - box.top);
+  }
+
+  root.addEventListener('pointermove', follow, { signal: quit.signal });
+  root.addEventListener('pointerdown', follow, { signal: quit.signal });
+  root.addEventListener('pointerleave', () => show(null, goal.x, goal.y), { signal: quit.signal });
+  root.addEventListener(
+    'focusin',
+    (event) => {
+      const element = (event.target).closest ('[data-label]');
+      if (!element?.matches(':focus-visible')) return;
+      const box = root.getBoundingClientRect();
+      const own = element.getBoundingClientRect();
+      show(element, own.left + own.width / 2 - box.left, own.top + own.height * 0.6 - box.top);
+    },
+    { signal: quit.signal },
+  );
+  root.addEventListener('focusout', () => show(null, goal.x, goal.y), { signal: quit.signal });
+
+  return {
+    wake,
+    stop() {
+      clearTimeout(gone);
+      cancelAnimationFrame(frame);
+      quit.abort();
+    },
+  };
+}
+
+const wall = [
+  ['Tenon saw', 'Ines has had it since May', '0 0 190 76', 'M2 4H130l8 8Q152-2 172 8q16 10 14 34-4 24-24 26-20 0-24-20l-8-4v14l-4 7-4-7l-4 7-4-7l-4 7-4-7l-4 7-4-7l-4 7-4-7l-4 7-4-7l-4 7-4-7l-4 7-4-7l-4 7-4-7l-4 7-4-7l-4 7-4-7l-4 7-4-7l-4 7-4-7l-4 7-4-7l-4 7-4-7l-4 7-4-7H2ZM152 22q-4 16 4 30 14 2 16-14 0-18-20-16Z'],
+  ['Claw hammer', 'The good one', '0 0 92 190', 'M4 40Q8 10 40 10h36v-4h12v36H76v-4H58v148q-10 8-20 0V40Q22 34 4 40Z'],
+  ['Wide chisel', 'Not for paint tins', '0 0 40 190', 'M6 4h28v6L30 62q-2 8 2 18l-2 6H10l-2-6q4-10 2-18L6 10ZM12 92h16l6 74-28 20Z'],
+  ['Try square', 'True to a hair', '0 0 130 150', 'M4 4h22v146H4ZM30 10h96v20H30Z'],
+  ['Spanner, 19 mm', 'Somebody’s. Ask around', '0 0 180 50', 'M4 16Q14-4 40 6L30 20l4 12 14 2Q40 50 18 46-2 38 4 16ZM48 18h86v14H48ZM132 14q22-20 44 4-2 4 0 14-22 22-44 2l20 0 4-10-6-10Z'],
+  ['Brace', 'Older than the shed', '0 0 90 190', 'M30 4h30v14H52v26h22q10 0 10 12v52q0 10-10 10H52v26l8 12-10 30-10-30-2-38q0-16 14-16h16V60H42q-8 0-8-10V18h-4Z'],
+];
+
+document.querySelector('.wall').innerHTML = wall
+  .map(
+    ([name, note, box, shape]) => `<button type="button" aria-label="${name}. ${note}" data-label="${name}" data-note="${note}">
+      <svg viewBox="${box}" aria-hidden="true"><path d="${shape}"/></svg>
+    </button>`,
+  )
+  .join('');
+
+createTag(document.querySelector('.tagged'), () => ({ string, gravity, friction, grip }));
+</script>
+</body>
+</html>

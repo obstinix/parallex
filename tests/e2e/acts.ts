@@ -39,6 +39,128 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  'label-cursor': {
+    async use(page) {
+      const buttons = page.getByRole('button');
+      const at = async (index: number) => {
+        const { x, y } = await middle(buttons.nth(index));
+        return [x, y] as [number, number];
+      };
+      await glide(page, [await at(0), await at(1), await at(2), await at(4)], 18);
+      await pause(page, 700);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await expect(page.locator('.tagged-tag b')).toHaveText('Tenon saw');
+      await page.keyboard.press('Tab');
+      await expect(page.locator('.tagged-tag b')).toHaveText('Claw hammer');
+      await expect(page.locator('.tagged-tag')).toHaveCSS('visibility', 'visible');
+    },
+  },
+  'trail-with-mass': {
+    async use(page) {
+      const { width, height } = page.viewportSize()!;
+      await glide(page, [[width * 0.7, height * 0.35], [width * 0.35, height * 0.2], [width * 0.3, height * 0.5], [width * 0.75, height * 0.4]], 20);
+      await pause(page, 900);
+    },
+    async keys(page) {
+      const head = page.locator('.trail-head > *');
+      const from = await middle(head);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('ArrowLeft');
+      await expect.poll(async () => from.x - (await middle(head)).x).toBeGreaterThan(110);
+    },
+  },
+  magnifier: {
+    async use(page) {
+      const { box } = await middle(page.locator('.fare ol').first());
+      const y = box.y + box.height * 0.5;
+      await glide(page, [[box.x + 20, box.y - 90], [box.x + 50, y], [box.x + box.width - 50, y]], 30);
+      await pause(page, 400);
+    },
+    async keys(page) {
+      const glass = page.getByRole('button');
+      const from = await middle(glass);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('+');
+      await expect.poll(async () => from.x - (await middle(glass)).x).toBeGreaterThan(48);
+      await expect(page.locator('.magnified-copy')).toHaveAttribute('style', /scale\(4(\.0+)?\)/);
+    },
+  },
+  'inverting-cursor': {
+    async use(page) {
+      const { width, height } = page.viewportSize()!;
+      await glide(page, [[width * 0.1, height * 0.25], [width * 0.6, height * 0.5]], 30);
+      await page.mouse.click(width * 0.6, height * 0.5);
+      await pause(page, 1100);
+      await glide(page, [[width * 0.3, height * 0.7]], 20);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.invert-front')).toHaveAttribute('aria-hidden', 'true');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.invert-front')).toHaveAttribute('aria-hidden', 'false');
+    },
+  },
+  'drag-hint': {
+    async use(page) {
+      const { width, height } = page.viewportSize()!;
+      await glide(page, [[width * 0.5, height * 0.5], [width * 0.8, height * 0.5]], 10);
+      await pause(page, 300);
+      await drag(page, { x: width * 0.8, y: height * 0.5 }, { x: width * 0.25, y: height * 0.52 }, 24);
+      await pause(page, 1100);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('region')).toBeFocused();
+      await page.keyboard.press('End');
+      await expect.poll(() => page.getByRole('region').evaluate((room) => room.scrollWidth - room.clientWidth - room.scrollLeft)).toBeLessThan(2);
+      await page.keyboard.press('Home');
+      await expect.poll(() => page.getByRole('region').evaluate((room) => room.scrollLeft)).toBe(0);
+    },
+  },
+  'carrying-cursor': {
+    async use(page) {
+      const spot = async (selector: string) => middle(page.locator(selector));
+      for (const item of ['fork', 'knife']) {
+        await drag(page, await spot(`[data-item="${item}"]`), await spot(`[data-place="${item}"]`), 26);
+        await pause(page, 350);
+      }
+    },
+    async keys(page) {
+      const fork = page.getByRole('button', { name: 'The fork' });
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(fork).toHaveAttribute('aria-pressed', 'true');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('status')).toHaveText('Over its place, where the fork goes');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('status')).toHaveText('The fork is on its place, where the fork goes');
+      await expect(fork).toBeFocused();
+    },
+  },
+  'shared-pointers': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Ask them' }).click();
+      await pause(page, 3600);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      const ines = page.locator('[data-peer="ines"]');
+      const from = await middle(ines);
+      await expect.poll(async () => (await middle(ines)).y - from.y).toBeGreaterThan(20);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Space');
+      await expect(page.getByRole('button', { name: 'Show it as it arrives' })).toHaveAttribute('aria-pressed', 'true');
+    },
+  },
   'split-and-settle': {
     async use(page) {
       await page.getByRole('button').click();

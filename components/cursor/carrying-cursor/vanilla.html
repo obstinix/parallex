@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrying cursor</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.carry {
+  position: relative;
+}
+.carry[data-carrying],
+.carry[data-carrying] * {
+  cursor: none;
+}
+.carry-item {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: grab;
+  touch-action: none;
+  transform-origin: 50% 12%;
+}
+.carry-item:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.carry-place {
+  display: grid;
+  place-items: center;
+}
+.carry-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.kitchen {
+  width: min(520px, 92vw);
+}
+.kitchen p {
+  min-height: 1.5em;
+  margin: 18px 0 0;
+  text-align: center;
+}
+.kitchen svg {
+  display: block;
+  width: clamp(40px, 11vw, 54px);
+  height: auto;
+  fill: currentColor;
+}
+.carry-table, .carry-places {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.carry-table {
+  padding-bottom: 26px;
+}
+.carry-places {
+  padding: 22px 10px;
+  border-radius: 18px;
+  background: var(--foreground, #14171c);
+}
+.carry-places svg {
+  fill: none;
+  stroke: var(--card, #eef0f2);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 5;
+  opacity: 0.55;
+}
+.carry-places [data-taken] svg {
+  opacity: 0;
+}
+.carry-places [data-over][data-fits] svg {
+  stroke-dasharray: none;
+  opacity: 1;
+}
+.carry-item {
+  color: var(--slate, #4c545e);
+}
+.carry-item[data-placed] {
+  color: var(--card, #eef0f2);
+}
+</style>
+</head>
+<body>
+
+<div class="kitchen">
+  <div class="carry" role="group" aria-label="Put the cutlery away">
+    <div class="carry-table"></div>
+    <div class="carry-places"></div>
+    <span class="carry-said" role="status"></span>
+  </div>
+  <p>Four things for the drawer</p>
+</div>
+
+<script type="module">
+const stiffness = 340;
+const damping = 27;
+const swing = 0.05;
+const lift = 1.08;
+
+function createCarrier(root, read, told) {
+  const places = [...root.querySelectorAll('.carry-place')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const things = [...root.querySelectorAll('.carry-item')].map((element) => ({ element, place: element.parentElement, x: 0, y: 0, vx: 0, vy: 0, turn: 0, vt: 0, up: 0 }));
+  const hand = { x: 0, y: 0, dx: 0, dy: 0 };
+  let held = null;
+  let over = null;
+  let byKey = false;
+  let pressed = null;
+  let frame = 0;
+  let last = 0;
+
+  const nameOf = (thing) => thing.element.getAttribute('aria-label');
+  const taken = (place) => things.some((thing) => thing !== held && thing.place === place);
+  const fits = (thing, place) => !taken(place) && (place.dataset.home ? place.dataset.home === thing.element.dataset.item : place.dataset.takes.split(' ').includes(thing.element.dataset.item));
+
+  function middle(element) {
+    const box = root.getBoundingClientRect();
+    const own = element.getBoundingClientRect();
+    return { x: own.left + own.width / 2 - box.left, y: own.top + own.height / 2 - box.top };
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping, swing, lift } = read();
+    let busy = false;
+    for (const thing of things) {
+      const home = middle(thing.element.parentElement);
+      const spot = middle(thing.place);
+      const wanted = thing === held ? (byKey ? { x: middle(over).x, y: middle(over).y - 16 } : { x: hand.x - hand.dx, y: hand.y - hand.dy }) : spot;
+      const goal = { x: wanted.x - home.x, y: wanted.y - home.y };
+      const ax = (goal.x - thing.x) * stiffness - thing.vx * damping;
+      const ay = (goal.y - thing.y) * stiffness - thing.vy * damping;
+      thing.vx += ax * seconds;
+      thing.vy += ay * seconds;
+      thing.x += thing.vx * seconds;
+      thing.y += thing.vy * seconds;
+      const lean = thing === held ? Math.max(-38, Math.min(38, thing.vx * swing)) : 0;
+      thing.vt += ((lean - thing.turn) * 190 - thing.vt * 15) * seconds;
+      thing.turn += thing.vt * seconds;
+      thing.up += ((thing === held ? 1 : 0) - thing.up) * (1 - Math.exp(-18 * seconds));
+      if (calm.matches) Object.assign(thing, { x: goal.x, y: goal.y, vx: 0, vy: 0, turn: 0, vt: 0, up: thing === held ? 1 : 0 });
+      const still = Math.hypot(goal.x - thing.x, goal.y - thing.y) < 0.1 && Math.hypot(thing.vx, thing.vy) < 2 && Math.abs(lean - thing.turn) < 0.05 && Math.abs(thing.vt) < 0.5;
+      if (still && thing !== held) Object.assign(thing, { x: goal.x, y: goal.y, vx: 0, vy: 0, turn: 0, vt: 0, up: 0 });
+      busy ||= !still;
+      thing.element.style.transform = `translate(${thing.x.toFixed(1)}px, ${thing.y.toFixed(1)}px) rotate(${thing.turn.toFixed(2)}deg) scale(${(1 + (lift - 1) * thing.up).toFixed(3)})`;
+      thing.element.style.zIndex = thing === held || !still ? '2' : '1';
+    }
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function mark() {
+    for (const place of places) {
+      place.toggleAttribute('data-taken', taken(place));
+      place.toggleAttribute('data-over', held !== null && place === over);
+      place.toggleAttribute('data-fits', held !== null && fits(held, place));
+    }
+  }
+
+  function pick(thing, keyed) {
+    held = thing;
+    byKey = keyed;
+    over = thing.place;
+    thing.element.setAttribute('aria-pressed', 'true');
+    root.toggleAttribute('data-carrying', !keyed);
+    told(thing.element.dataset.item, '', `Carrying ${nameOf(thing)}${keyed ? '. Arrow keys choose a place' : ''}`);
+    mark();
+    wake();
+  }
+
+  function put() {
+    if (!held) return;
+    const thing = held;
+    const good = over !== null && fits(thing, over);
+    const moved = good && over !== thing.place;
+    if (good) thing.place = over;
+    else Object.assign(thing, { vx: thing.vx + 260, vt: 500 });
+    held = null;
+    thing.element.toggleAttribute('data-placed', thing.place.dataset.place !== undefined);
+    thing.element.setAttribute('aria-pressed', 'false');
+    root.toggleAttribute('data-carrying', false);
+    mark();
+    told(thing.element.dataset.item, moved ? thing.place.dataset.place ?? '' : '', good ? `${nameOf(thing)} is on ${thing.place.dataset.name}` : `${nameOf(thing)} does not belong there`);
+    wake();
+  }
+
+  function aim(event) {
+    const box = root.getBoundingClientRect();
+    hand.x = event.clientX - box.left;
+    hand.y = event.clientY - box.top;
+    const thing = held;
+    const centre = { x: hand.x - hand.dx, y: hand.y - hand.dy };
+    const near = places
+      .map((place) => ({ place, far: Math.hypot(middle(place).x - centre.x, middle(place).y - centre.y) }))
+      .filter(({ place, far }) => far < Math.max(place.offsetWidth, place.offsetHeight) * 0.62)
+      .sort((a, b) => a.far - b.far)[0];
+    const next = near?.place ?? null;
+    if (next !== over) {
+      over = next;
+      mark();
+    }
+    wake();
+  }
+
+  function down(event) {
+    if (event.button !== 0) return;
+    if (held) {
+      aim(event);
+      pressed = { pointer: event.pointerId, x: event.clientX, y: event.clientY, fresh: false };
+      return;
+    }
+    const thing = things.find(({ element }) => element.contains(event.target));
+    if (!thing) return;
+    const box = root.getBoundingClientRect();
+    const centre = middle(thing.element);
+    Object.assign(hand, { x: event.clientX - box.left, y: event.clientY - box.top });
+    Object.assign(hand, { dx: hand.x - centre.x, dy: hand.y - centre.y });
+    pressed = { pointer: event.pointerId, x: event.clientX, y: event.clientY, fresh: true };
+    root.setPointerCapture(event.pointerId);
+    pick(thing, false);
+  }
+
+  function up(event) {
+    if (pressed?.pointer !== event.pointerId) return;
+    const far = Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y);
+    const { fresh } = pressed;
+    pressed = null;
+    if (fresh && far < 8) return;
+    put();
+  }
+
+  function key(event) {
+    const thing = things.find(({ element }) => element === event.target);
+    if (!thing) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (held === thing) put();
+      else if (!held) pick(thing, true);
+    } else if (event.key === 'Escape' && held) {
+      over = held.place;
+      put();
+    } else if (/^Arrow/.test(event.key) && held) {
+      event.preventDefault();
+      byKey = true;
+      const free = places.filter((place) => !taken(place) && (!place.dataset.home || place.dataset.home === thing.element.dataset.item));
+      const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : -1;
+      over = free[(free.indexOf(over) + step + free.length) % free.length];
+      told(thing.element.dataset.item, '', `Over ${over.dataset.name}`);
+      mark();
+      wake();
+    }
+  }
+
+  root.addEventListener('pointerdown', down, { signal: quit.signal });
+  root.addEventListener('pointermove', (event) => held && !(byKey && !pressed) && aim(event), { signal: quit.signal });
+  root.addEventListener('pointerup', up, { signal: quit.signal });
+  root.addEventListener('pointercancel', () => held && ((over = held.place), (pressed = null), put()), { signal: quit.signal });
+  root.addEventListener('keydown', key, { signal: quit.signal });
+  const resized = new ResizeObserver(() => {
+    for (const thing of things) {
+      const [home, spot] = [middle(thing.element.parentElement), middle(thing.place)];
+      if (thing !== held) Object.assign(thing, { x: spot.x - home.x, y: spot.y - home.y });
+    }
+    wake();
+  });
+  resized.observe(root);
+
+  return {
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const cutlery = [
+  ['knife', 'The knife', 'M26 4q16 10 16 44v46q0 6-8 7l2 72q0 13-9 13t-9-13V4Z'],
+  ['fork', 'The fork', 'M12 4v44q0 15 11 18l-4 108q0 12 8 12t8-12L31 66q11-3 11-18V4h-6v36h-5V4h-8v36h-5V4Z'],
+  ['spoon', 'The spoon', 'M27 4q17 0 17 28 0 26-12 31l4 111q0 12-9 12t-9-12l4-111Q10 58 10 32 10 4 27 4Z'],
+  ['whisk', 'The whisk', 'M27 2q20 4 20 44 0 30-15 42v4l3 82q0 12-8 12t-8-12l3-82v-4Q7 76 7 46 7 6 27 2Zm0 8q-12 8-12 36t12 38q12-10 12-38T27 10Zm-3 2h6v70h-6Z'],
+];
+
+const root = document.querySelector('.carry');
+const note = document.querySelector('.kitchen p');
+const drawing = (shape) => `<svg viewBox="0 0 54 190" aria-hidden="true"><path d="${shape}" fill-rule="evenodd"/></svg>`;
+const done = new Set();
+
+root.querySelector('.carry-table').innerHTML = cutlery
+  .map(([id, name, shape]) => `<div class="carry-place" data-name="the table" data-home="${id}"><button type="button" class="carry-item" data-item="${id}" aria-label="${name}" aria-pressed="false">${drawing(shape)}</button></div>`)
+  .join('');
+root.querySelector('.carry-places').innerHTML = ['fork', 'spoon', 'whisk', 'knife']
+  .map((id) => cutlery.find((each) => each[0] === id))
+  .map(([id, name, shape]) => `<div class="carry-place" data-name="its place, where ${name.toLowerCase()} goes" data-place="${id}" data-takes="${id}">${drawing(shape)}</div>`)
+  .join('');
+
+createCarrier(root, () => ({ stiffness, damping, swing, lift }), (item, place, words) => {
+  root.querySelector('.carry-said').textContent = words;
+  if (!place) return;
+  done.add(item);
+  if (done.size === 4) note.textContent = 'The drawer closes. It has not done that in years.';
+});
+</script>
+</body>
+</html>

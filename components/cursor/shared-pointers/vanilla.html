@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared pointers</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.together {
+  position: relative;
+  overflow: clip;
+}
+.together-peer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.together-peer path {
+  fill: var(--tint);
+  stroke: var(--card, #eef0f2);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.together-peer svg {
+  display: block;
+}
+.together-peer span {
+  position: absolute;
+  top: 24px;
+  left: 16px;
+  padding: 2px 10px 3px;
+  border-radius: 3px 12px 12px;
+  background: var(--tint);
+  color: var(--card, #eef0f2);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  translate: var(--tag, 0 0);
+}
+.together-peer[data-left] span {
+  right: 4px;
+  left: auto;
+  border-radius: 12px 3px 12px 12px;
+}
+.meeting {
+  width: min(820px, 94vw, 136vh);
+}
+.meeting-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-bottom: 14px;
+}
+.meeting h2 {
+  margin: 0;
+  font-size: clamp(24px, 4vw, 34px);
+  font-weight: 600;
+  font-stretch: 86%;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+.meeting .plan {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  background: var(--card, #eef0f2);
+}
+.meeting .walk {
+  fill: none;
+  stroke: var(--background, #dde1e5);
+  stroke-width: 26;
+}
+.meeting .pond {
+  fill: var(--border, #b4bbc3);
+}
+.meeting .tree {
+  fill: none;
+  stroke: var(--slate, #4c545e);
+  stroke-width: 1.5;
+}
+.meeting .branch {
+  stroke: var(--slate, #4c545e);
+  stroke-width: 1.2;
+}
+.meeting button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--card, #eef0f2);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.meeting button[aria-pressed='true'] {
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+}
+.meeting button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 2px;
+}
+.meeting-top div {
+  display: flex;
+  gap: 8px;
+}
+</style>
+</head>
+<body>
+
+<div class="meeting">
+  <div class="meeting-top">
+    <h2>Where should the bench go?</h2>
+    <div>
+      <button type="button" class="ask">Ask them</button>
+      <button type="button" class="raw" aria-pressed="false">Show it as it arrives</button>
+    </div>
+  </div>
+  <div class="together">
+    <svg class="plan" viewBox="0 0 760 460" role="img" aria-label="Plan of a small park with a pond"></svg>
+  </div>
+</div>
+
+<script type="module">
+const behind = 1.15;
+const lag = 90;
+
+function createRoom(root, read) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const known = new Map();
+  let frame = 0;
+  let last = 0;
+
+  function spot(samples, at) {
+    const next = samples.findIndex((sample) => sample.at > at);
+    if (next < 0) return samples.at(-1);
+    if (next === 0) return samples[0];
+    const [a, b] = [samples[next - 1], samples[next]];
+    const [before, after] = [samples[next - 2] ?? a, samples[next + 1] ?? b];
+    const long = b.at - a.at;
+    const t = (at - a.at) / long;
+    const curve = (key) => {
+      const from = ((b[key] - before[key]) / Math.max(1, b.at - before.at)) * long;
+      const to = ((after[key] - a[key]) / Math.max(1, after.at - a.at)) * long;
+      return a[key] + t * (from + t * (3 * (b[key] - a[key]) - 2 * from - to + t * (2 * (a[key] - b[key]) + from + to)));
+    };
+    return { x: curve('x'), y: curve('y'), at };
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { raw, behind, lag } = read();
+    const [width, height] = [root.clientWidth, root.clientHeight];
+    let busy = false;
+    for (const element of root.querySelectorAll('.together-peer')) {
+      const peer = known.get(element.dataset.peer);
+      if (!peer) continue;
+      const newest = peer.samples.at(-1);
+      const at = raw || calm.matches ? newest : spot(peer.samples, now - peer.every * behind);
+      const [x, y] = [at.x * width, at.y * height];
+      const { tag } = peer;
+      tag.vx += ((x - tag.x) * (40000 / lag) - tag.vx * 32) * seconds;
+      tag.vy += ((y - tag.y) * (40000 / lag) - tag.vy * 32) * seconds;
+      tag.x += tag.vx * seconds;
+      tag.y += tag.vy * seconds;
+      if (raw || calm.matches) Object.assign(tag, { x, y, vx: 0, vy: 0 });
+      element.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      element.style.setProperty('--tag', `${(tag.x - x).toFixed(1)}px ${(tag.y - y).toFixed(1)}px`);
+      element.toggleAttribute('data-left', x + (element.lastElementChild).offsetWidth + 20 > width);
+      element.style.visibility = 'visible';
+      busy ||= now - newest.at < peer.every * behind + 60 || Math.hypot(tag.x - x, tag.y - y) > 0.2 || Math.hypot(tag.vx, tag.vy) > 2;
+    }
+    frame = busy && !calm.matches ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  const resized = new ResizeObserver(() => {
+    for (const peer of known.values()) {
+      const { x, y } = peer.samples.at(-1);
+      Object.assign(peer.tag, { x: x * root.clientWidth, y: y * root.clientHeight, vx: 0, vy: 0 });
+    }
+    wake();
+  });
+  resized.observe(root);
+
+  return {
+    wake,
+    hear(peers) {
+      const at = performance.now();
+      for (const { id, x, y } of peers) {
+        const peer = known.get(id);
+        if (!peer) {
+          known.set(id, { samples: [{ x, y, at }], every: 200, tag: { x: x * root.clientWidth, y: y * root.clientHeight, vx: 0, vy: 0 } });
+          continue;
+        }
+        const before = peer.samples.at(-1);
+        if (before.x === x && before.y === y) continue;
+        const gap = at - before.at;
+        if (gap < 1500) peer.every += (gap - peer.every) * 0.25;
+        else peer.samples.push({ x: before.x, y: before.y, at: at - peer.every });
+        peer.samples.push({ x, y, at });
+        peer.samples = peer.samples.slice(-6);
+      }
+      wake();
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+    },
+  };
+}
+
+const walkers = [
+  { id: 'ines', name: 'Ines', colour: 'var(--bronze)', way: [[0.12, 0.2], [0.24, 0.34], [0.3, 0.66], [0.52, 0.72], [0.66, 0.5], [0.58, 0.28], [0.7, 0.2]] },
+  { id: 'tomas', name: 'Tomas', colour: 'var(--plum)', way: [[0.86, 0.82], [0.74, 0.62], [0.82, 0.36], [0.6, 0.2], [0.4, 0.3], [0.34, 0.5], [0.27, 0.7]] },
+  { id: 'yuki', name: 'Yuki', colour: 'var(--peacock)', way: [[0.5, 0.9], [0.46, 0.66], [0.2, 0.56], [0.14, 0.34], [0.36, 0.16], [0.62, 0.34], [0.48, 0.56]] },
+];
+const walk = 7200;
+
+function whereAt(way, share) {
+  const along = Math.min(0.9999, Math.max(0, share)) * (way.length - 1);
+  const [i, t] = [Math.floor(along), along % 1];
+  const point = (index) => way[Math.min(way.length - 1, Math.max(0, index))];
+  const [a, b, c, d] = [point(i - 1), point(i), point(i + 1), point(i + 2)];
+  const ease = t * t * (3 - 2 * t);
+  const curve = (k) => b[k] + 0.5 * ease * (c[k] - a[k] + ease * (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k] + ease * (3 * (b[k] - c[k]) + d[k] - a[k])));
+  return { x: curve(0), y: curve(1) };
+}
+
+const peersAt = (time) => walkers.map(({ way, ...peer }, index) => ({ ...peer, ...whereAt(way, (time - index * 350) / walk) }));
+
+const trees = [[70, 60, 34], [128, 96, 26], [640, 70, 40], [700, 130, 30], [590, 120, 24], [90, 360, 38], [160, 396, 28], [660, 380, 44], [590, 408, 26], [330, 60, 26]];
+const park = `
+  <path d="M-20 250C120 230 180 120 330 150S520 330 800 250M330 150C350 240 300 360 380 480" class="walk"/>
+  <path d="M440 250c-44-10-62 20-56 48 8 36 70 46 108 26 34-18 22-62-52-74Z" class="pond"/>
+  ${trees.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" class="tree"/><path d="${Array.from({ length: 9 }, (_, i) => `M${x} ${y}L${(x + Math.cos(i * 0.7 + x) * r * 0.72).toFixed(1)} ${(y + Math.sin(i * 0.7 + x) * r * 0.72).toFixed(1)}`).join('')}" class="branch"/>`).join('')}`;
+
+const root = document.querySelector('.together');
+const rawButton = document.querySelector('.raw');
+let raw = false;
+let line = 0;
+
+root.querySelector('.plan').innerHTML = park;
+for (const { id, name, colour } of walkers) {
+  root.insertAdjacentHTML('beforeend', `<div class="together-peer" data-peer="${id}" style="--tint: ${colour}">
+    <svg viewBox="-2 -2 22 26" width="26" height="31" aria-hidden="true"><path d="M0 0L18 12.5 10 14 6.5 22Z"/></svg>
+    <span>${name}</span>
+  </div>`);
+}
+
+const room = createRoom(root, () => ({ raw, behind, lag }));
+room.hear(peersAt(0));
+
+document.querySelector('.ask').addEventListener('click', () => {
+  clearInterval(line);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return room.hear(peersAt(walk * 2));
+  const began = performance.now();
+  line = setInterval(() => {
+    const time = performance.now() - began;
+    room.hear(peersAt(time));
+    if (time > walk + 900) clearInterval(line);
+  }, 260);
+});
+rawButton.addEventListener('click', () => {
+  raw = !raw;
+  rawButton.ariaPressed = raw;
+  room.wake();
+});
+</script>
+</body>
+</html>

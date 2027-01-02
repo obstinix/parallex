@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magnifier</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.magnified {
+  position: relative;
+}
+.magnified-glass {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--radius) * 2);
+  height: calc(var(--radius) * 2);
+  border-radius: 50%;
+  cursor: none;
+  touch-action: none;
+}
+.magnified-glass button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: none;
+  touch-action: none;
+}
+.magnified-glass::after {
+  position: absolute;
+  inset: -7px;
+  border: 8px solid var(--foreground, #14171c);
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+}
+.magnified-glass button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 10px;
+}
+.magnified-view {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  border-radius: 50%;
+  background: var(--background, #dde1e5);
+}
+.magnified-copy {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+.fare {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 24px;
+  width: min(560px, 90vw);
+  padding: 30px 32px 26px;
+  background: var(--card, #eef0f2);
+  border-radius: 6px;
+}
+.fare b {
+  font-size: clamp(30px, 6.4vw, 54px);
+  font-weight: 620;
+  font-stretch: 84%;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+}
+.fare time {
+  font-size: clamp(30px, 6.4vw, 54px);
+  font-weight: 300;
+  font-stretch: 84%;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+.fare small {
+  grid-column: 1 / -1;
+  font-size: 15px;
+}
+.fare ol {
+  grid-column: 1 / -1;
+  columns: 2;
+  column-gap: 20px;
+  margin: 18px 0 0;
+  padding: 14px 0 0 12px;
+  border-top: 1px dashed var(--slate, #4c545e);
+  font-size: 6.4px;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+}
+.fare li {
+  break-inside: avoid;
+  padding-bottom: 2px;
+}
+</style>
+</head>
+<body>
+
+<div class="magnified">
+  <div class="fare">
+    <b>Skerrow, single</b>
+    <time>10:20</time>
+    <small>One foot passenger. Keep this until you are dry.</small>
+    <ol></ol>
+  </div>
+  <div class="magnified-glass">
+    <div class="magnified-view" aria-hidden="true" inert><div class="magnified-copy"></div></div>
+    <button type="button" aria-label="Magnifying glass. Arrow keys move it, plus and minus change it"></button>
+  </div>
+</div>
+
+<script type="module">
+const radius = 92;
+const zoom = 3.4;
+const stiffness = 420;
+const damping = 34;
+
+function createLoupe(root, read) {
+  const glass = root.querySelector('.magnified-glass');
+  const copy = root.querySelector('.magnified-copy');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const at = { x: 0, y: 0, vx: 0, vy: 0, more: 0, grow: 0 };
+  const goal = { x: 0, y: 0 };
+  let extra = 0;
+  let held = null;
+  let width = 0;
+  let frame = 0;
+  let last = 0;
+
+  function lay() {
+    const before = width;
+    width = root.clientWidth;
+    copy.style.width = `${width}px`;
+    copy.style.height = `${root.clientHeight}px`;
+    if (!before && width) Object.assign(goal, { x: width * 0.64, y: root.clientHeight * 0.72 });
+    else if (before) Object.assign(goal, { x: (goal.x / before) * width, y: Math.min(root.clientHeight, goal.y) });
+    if (before !== width) Object.assign(at, { x: goal.x, y: goal.y, vx: 0, vy: 0 });
+    show();
+    wake();
+  }
+
+  function show() {
+    const { radius, zoom } = read();
+    const scale = Math.max(1.1, zoom + at.more);
+    glass.style.transform = `translate(${(at.x - radius).toFixed(2)}px, ${(at.y - radius).toFixed(2)}px)`;
+    copy.style.transform = `translate(${(radius - at.x * scale).toFixed(2)}px, ${(radius - at.y * scale).toFixed(2)}px) scale(${scale.toFixed(3)})`;
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    at.vx += ((goal.x - at.x) * stiffness - at.vx * damping) * seconds;
+    at.vy += ((goal.y - at.y) * stiffness - at.vy * damping) * seconds;
+    at.grow += ((extra - at.more) * 300 - at.grow * 26) * seconds;
+    at.x += at.vx * seconds;
+    at.y += at.vy * seconds;
+    at.more += at.grow * seconds;
+    const rest = calm.matches || (Math.hypot(goal.x - at.x, goal.y - at.y) < 0.1 && Math.hypot(at.vx, at.vy) < 2 && Math.abs(extra - at.more) < 0.002);
+    if (rest) Object.assign(at, { x: goal.x, y: goal.y, vx: 0, vy: 0, more: extra, grow: 0 });
+    show();
+    frame = rest ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function send(x, y) {
+    goal.x = Math.min(width, Math.max(0, x));
+    goal.y = Math.min(root.clientHeight, Math.max(0, y));
+    wake();
+  }
+
+  function point(event) {
+    const box = root.getBoundingClientRect();
+    return { x: event.clientX - box.left, y: event.clientY - box.top };
+  }
+
+  function grab(event) {
+    if (held || event.pointerType === 'mouse') return;
+    const { x, y } = point(event);
+    glass.setPointerCapture(event.pointerId);
+    held = { pointer: event.pointerId, x: x - at.x, y: y - at.y };
+  }
+
+  function move(event) {
+    const { x, y } = point(event);
+    if (held?.pointer === event.pointerId) send(x - held.x, y - held.y);
+    else if (event.pointerType === 'mouse') send(x, y);
+  }
+
+  function letGo(event) {
+    if (held?.pointer === event.pointerId) held = null;
+  }
+
+  function press(event) {
+    const steps = { ArrowLeft: [-26, 0], ArrowRight: [26, 0], ArrowUp: [0, -26], ArrowDown: [0, 26] };
+    const closer = { '+': 0.6, '=': 0.6, '-': -0.6 }[event.key];
+    if (closer) {
+      extra = Math.min(6, Math.max(1.4 - read().zoom, extra + closer));
+      wake();
+    } else if (steps[event.key]) send(goal.x + steps[event.key][0], goal.y + steps[event.key][1]);
+    else return;
+    event.preventDefault();
+  }
+
+  root.addEventListener('pointermove', move, { signal: quit.signal });
+  glass.addEventListener('pointerdown', grab, { signal: quit.signal });
+  glass.addEventListener('pointerup', letGo, { signal: quit.signal });
+  glass.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  glass.querySelector('button').addEventListener('keydown', press, { signal: quit.signal });
+  const resized = new ResizeObserver(lay);
+  resized.observe(root);
+  lay();
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const terms = [
+  'The company carries you, your coat and one opinion about the weather.',
+  'A bicycle counts as a passenger if it has a bell.',
+  'The captain decides what is a dog.',
+  'Gulls are not crew. Please do not give them instructions.',
+  'If you are early, you may help with the rope.',
+  'If you are late, wave. It changes nothing, but we like it.',
+  'The tea is included. So is the silence after it.',
+  'You have now read more of this than anyone since 1988.',
+];
+
+const root = document.querySelector('.magnified');
+const ticket = root.querySelector('.fare');
+ticket.querySelector('ol').innerHTML = terms.map((term) => `<li>${term}</li>`).join('');
+root.style.setProperty('--radius', `${radius}px`);
+root.querySelector('.magnified-copy').append(ticket.cloneNode(true));
+
+createLoupe(root, () => ({ radius, zoom, stiffness, damping }));
+</script>
+</body>
+</html>

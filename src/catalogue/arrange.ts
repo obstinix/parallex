@@ -7,8 +7,6 @@ export const arrangement: Record<string, Arrangement> = {
   'words-in-filings': { wide: [1, 7, 'low'], medium: [1, 12, 'low'], phone: 'strip', moment: 0.3 },
   'dissolve-and-reform': { wide: [8, 5, 'mid'], medium: [3, 8, 'mid'], phone: 'mid', moment: 0.28 },
 
-  'snap-to-target': { wide: [3, 8, 'mid'], medium: [2, 10, 'mid'], phone: 'mid', moment: 0.55 },
-
   'endless-grid': { wide: [1, 5, 'fill', 2], medium: [1, 12, 'mid'], phone: 'high', boxed: true, moment: 0.6 },
   sphere: { wide: [6, 7, 'high'], medium: [1, 12, 'high'], phone: 'mid', moment: 0.6 },
   'zoom-into-detail': { wide: [6, 7, 'high'], medium: [1, 12, 'high'], phone: 'mid', moment: 0.01 },
@@ -51,6 +49,14 @@ export const arrangement: Record<string, Arrangement> = {
   'highlight-by-reading': { wide: [8, 5, 'mid'], medium: [6, 7, 'high'], phone: 'mid', moment: 0.8 },
   'morphing-word': { wide: [1, 7, 'mid'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.4 },
   'parting-text': { wide: [8, 5, 'mid'], medium: [1, 12, 'mid'], phone: 'high', moment: 0.7 },
+  'label-cursor': { wide: [1, 7, 'high'], medium: [1, 12, 'high'], phone: 'mid', moment: 0.98 },
+  'trail-with-mass': { wide: [8, 5, 'high'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.62 },
+  'inverting-cursor': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'mid', boxed: true, moment: 0.2 },
+  'snap-to-target': { wide: [1, 5, 'mid'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.55 },
+  magnifier: { wide: [6, 7, 'mid'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.4 },
+  'drag-hint': { wide: [1, 12, 'mid'], medium: [1, 12, 'mid'], phone: 'low', moment: 0.55 },
+  'shared-pointers': { wide: [1, 7, 'high'], medium: [1, 12, 'high'], phone: 'mid', moment: 2.6 },
+  'carrying-cursor': { wide: [8, 5, 'high'], medium: [3, 8, 'high'], phone: 'high', moment: 0.4 },
 };
 
 export const groupOrder = [

@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drag hint</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.hinted {
+  position: relative;
+  contain: inline-size;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.hinted-room {
+  height: 100%;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  user-select: none;
+}
+@media (pointer: fine) {
+  .hinted-room {
+    cursor: none;
+  }
+}
+.hinted-room:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -4px;
+}
+.hinted-hint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  opacity: var(--open, 0);
+  pointer-events: none;
+}
+.hinted-hint circle {
+  fill: var(--foreground, #14171c);
+}
+.hinted-line,
+.hinted-grip {
+  fill: none;
+  stroke: var(--foreground, #14171c);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hinted-grip {
+  stroke: var(--card, #eef0f2);
+}
+.view {
+  width: 100%;
+  height: 100vh;
+}
+.view svg.hills {
+  display: block;
+  width: auto;
+  height: 100%;
+  min-height: 300px;
+}
+.hills .far {
+  fill: var(--border, #b4bbc3);
+}
+.hills .near {
+  fill: var(--slate, #4c545e);
+}
+.hills .moor {
+  fill: var(--foreground, #14171c);
+}
+.hills .gully {
+  fill: none;
+  stroke: var(--card, #eef0f2);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.hills .pin {
+  stroke: var(--foreground, #14171c);
+  stroke-width: 1.5;
+}
+.hills text {
+  fill: var(--foreground, #14171c);
+  font-size: 17px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.hills .height {
+  font-size: 15px;
+  font-weight: 450;
+}
+</style>
+</head>
+<body>
+
+<div class="view">
+  <div class="hinted">
+    <div class="hinted-room" role="region" aria-label="The hills from Harlow Point, west to east" tabindex="0">
+      <svg class="hills" viewBox="0 20 2800 500" role="img"></svg>
+    </div>
+    <svg class="hinted-hint" aria-hidden="true">
+      <path class="hinted-line"/>
+      <circle/>
+      <path class="hinted-grip" d="M-5-9V9M5-9V9"/>
+    </svg>
+  </div>
+</div>
+
+<script type="module">
+const size = 78;
+const arms = 58;
+const friction = 2.4;
+const follow = 480;
+
+function createHint(root, read) {
+  const room = root.querySelector('.hinted-room');
+  const hint = root.querySelector('.hinted-hint');
+  const line = hint.querySelector('.hinted-line');
+  const circle = hint.querySelector('circle');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const at = { x: 0, y: 0, vx: 0, vy: 0 };
+  const goal = { x: 0, y: 0 };
+  const shown = { open: 0, left: 0, right: 0, press: 0 };
+  let over = false;
+  let held = null;
+  let place = 0;
+  let speed = 0;
+  let frame = 0;
+  let last = 0;
+  let stamp = 0;
+
+  const most = () => room.scrollWidth - room.clientWidth;
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { size, arms, friction, follow } = read();
+    if (!held && speed) {
+      speed *= Math.exp(-friction * seconds);
+      place = Math.min(most(), Math.max(0, place + speed * seconds));
+      if (place <= 0 || place >= most() || Math.abs(speed) < 8 || calm.matches) speed = 0;
+      room.scrollLeft = place;
+    }
+    at.vx += ((goal.x - at.x) * follow - at.vx * 2 * Math.sqrt(follow) * 0.85) * seconds;
+    at.vy += ((goal.y - at.y) * follow - at.vy * 2 * Math.sqrt(follow) * 0.85) * seconds;
+    at.x += at.vx * seconds;
+    at.y += at.vy * seconds;
+    if (calm.matches) Object.assign(at, { x: goal.x, y: goal.y, vx: 0, vy: 0 });
+    const range = Math.max(1, most());
+    const wanted = { open: over ? 1 : 0, left: room.scrollLeft / range, right: 1 - room.scrollLeft / range, press: held ? 1 : 0 };
+    const ease = calm.matches ? 1 : 1 - Math.exp(-15 * seconds);
+    let off = 0;
+    for (const key of ['open', 'left', 'right', 'press']) {
+      shown[key] += (wanted[key] - shown[key]) * ease;
+      off = Math.max(off, Math.abs(wanted[key] - shown[key]));
+    }
+    const half = (size / 2) * shown.open * (1 - shown.press * 0.34);
+    const lean = Math.max(-1, Math.min(1, at.vx / 900)) * 8;
+    const reach = (share) => half + 10 + Math.sqrt(share) * arms * shown.open;
+    const arm = (side, share) => {
+      const tip = side * reach(share) + lean;
+      const wing = Math.min(9, share * 300) * shown.open;
+      return share < 0.004 ? '' : `M${side * (half + 7)} 0H${tip.toFixed(1)}M${(tip - side * wing).toFixed(1)} ${-wing}L${tip.toFixed(1)} 0L${(tip - side * wing).toFixed(1)} ${wing}`;
+    };
+    hint.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
+    hint.style.setProperty('--open', shown.open.toFixed(3));
+    circle.setAttribute('r', Math.max(0, half).toFixed(1));
+    line.setAttribute('d', arm(-1, shown.left) + arm(1, shown.right));
+    const rest = off < 0.002 && !speed && Math.hypot(goal.x - at.x, goal.y - at.y) < 0.2 && Math.hypot(at.vx, at.vy) < 2;
+    frame = rest || (calm.matches && !held) ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function point(event) {
+    const box = root.getBoundingClientRect();
+    Object.assign(goal, { x: event.clientX - box.left, y: event.clientY - box.top });
+    if (shown.open < 0.02) Object.assign(at, { x: goal.x, y: goal.y, vx: 0, vy: 0 });
+  }
+
+  function grab(event) {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    held = { pointer: event.pointerId, x: event.clientX, from: room.scrollLeft, moved: false };
+    place = room.scrollLeft;
+    speed = 0;
+    stamp = event.timeStamp;
+    room.toggleAttribute('data-held', true);
+    wake();
+  }
+
+  function move(event) {
+    if (event.pointerType !== 'mouse') return;
+    over = true;
+    point(event);
+    if (held?.pointer === event.pointerId) {
+      if (!held.moved && Math.abs(event.clientX - held.x) > 4) {
+        held.moved = true;
+        room.setPointerCapture(event.pointerId);
+      }
+      const before = place;
+      place = Math.min(most(), Math.max(0, held.from - (event.clientX - held.x)));
+      const seconds = Math.max(0.001, (event.timeStamp - stamp) / 1000);
+      speed += ((place - before) / seconds - speed) * 0.35;
+      stamp = event.timeStamp;
+      room.scrollLeft = place;
+    }
+    wake();
+  }
+
+  function letGo(event) {
+    if (held?.pointer !== event.pointerId) return;
+    if (event.timeStamp - stamp > 70) speed = 0;
+    speed = Math.max(-4200, Math.min(4200, speed));
+    held = null;
+    room.toggleAttribute('data-held', false);
+    wake();
+  }
+
+  function leave() {
+    over = false;
+    wake();
+  }
+
+  function press(event) {
+    if (event.key !== 'Home' && event.key !== 'End') return;
+    event.preventDefault();
+    speed = 0;
+    room.scrollTo({ left: event.key === 'End' ? most() : 0, behavior: calm.matches ? 'auto' : 'smooth' });
+  }
+
+  room.addEventListener('keydown', press, { signal: quit.signal });
+  room.addEventListener('pointerdown', grab, { signal: quit.signal });
+  room.addEventListener('pointermove', move, { signal: quit.signal });
+  room.addEventListener('pointerup', letGo, { signal: quit.signal });
+  room.addEventListener('pointercancel', letGo, { signal: quit.signal });
+  room.addEventListener('pointerleave', leave, { signal: quit.signal });
+  room.addEventListener('scroll', wake, { passive: true, signal: quit.signal });
+  room.addEventListener('wheel', () => (speed = 0), { passive: true, signal: quit.signal });
+  room.addEventListener('dragstart', (event) => event.preventDefault(), { signal: quit.signal });
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      quit.abort();
+    },
+  };
+}
+
+const peaks = [
+  ['Ben Aird', 260, 731],
+  ['The Anvil', 640, 1044],
+  ['Little Anvil', 865, 866],
+  ['Cold Shoulder', 1290, 1187],
+  ['Stac Mhor', 1700, 912],
+  ['Widow’s Chair', 2080, 1271],
+  ['Ben Lorne', 2520, 803],
+];
+const wide = 2800;
+
+const rough = (x, seed) => Math.sin(x * 0.021 + seed) * 9 + Math.sin(x * 0.057 + seed * 2) * 6 + Math.sin(x * 0.13 + seed * 3) * 3.5 + Math.sin(x * 0.31 + seed) * 1.8;
+
+function crest(x) {
+  let high = 60;
+  for (const [, at, metres] of peaks) {
+    const top = metres * 0.24;
+    const far = Math.abs(x - at);
+    high = Math.max(high, top - far * (0.62 + (at % 7) * 0.03) + Math.min(0, 14 - far) * 0.08);
+  }
+  return high;
+}
+
+const outline = (height) => {
+  const line = Array.from({ length: wide / 7 + 1 }, (_, i) => `${i * 7} ${(420 - height(i * 7)).toFixed(1)}`);
+  return `M0 560L${line.join('L')}L${wide} 560Z`;
+};
+
+const gullies = peaks
+  .flatMap(([, at, metres]) =>
+    Array.from({ length: 11 }, (_, i) => {
+      const side = (i - 5) * 13;
+      const top = 420 - crest(at + side) + 5 + Math.abs(i - 5) * 2;
+      const long = metres * 0.05 + ((i * 37) % 23);
+      return `M${at + side} ${top.toFixed(1)}l${(side * 0.16 + ((i * 13) % 5) - 2).toFixed(1)} ${(long * 0.5).toFixed(1)}l${(side * 0.1 - 2).toFixed(1)} ${(long * 0.5).toFixed(1)}`;
+    }),
+  )
+  .join('');
+
+const ridge = `
+  <path d="${outline((x) => 110 + Math.sin(x * 0.0061 + 2) * 46 + Math.sin(x * 0.017) * 20 + rough(x, 4) * 0.7)}" class="far"/>
+  <path d="${outline((x) => crest(x) + (crest(x) > 62 ? rough(x, 1) * 0.55 : rough(x, 1)))}" class="near"/>
+  <path d="${gullies}" class="gully"/>
+  <path d="${outline((x) => 34 + Math.sin(x * 0.0042 + 1) * 20 + rough(x, 7) * 0.5)}" class="moor"/>
+  ${peaks.map(([name, at, metres]) => `<path d="M${at} ${(400 - crest(at)).toFixed(0)}V${(372 - crest(at)).toFixed(0)}" class="pin"/><text x="${at}" y="${(346 - crest(at)).toFixed(0)}">${name}</text><text x="${at}" y="${(364 - crest(at)).toFixed(0)}" class="height">${metres.toLocaleString('en')} m</text>`).join('')}`;
+
+const hills = document.querySelector('.hills');
+hills.innerHTML = ridge;
+hills.setAttribute('aria-label', peaks.map(([name, , metres]) => `${name}, ${metres} metres`).join('. '));
+createHint(document.querySelector('.hinted'), () => ({ size, arms, friction, follow }));
+</script>
+</body>
+</html>
