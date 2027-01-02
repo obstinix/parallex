@@ -32,6 +32,24 @@
   min-height: var(--target);
 }
 
+:global(:root[data-under='cloth']) .bar {
+  color: var(--lettering);
+}
+
+:global(:root[data-under]) .bar {
+  transition:
+    translate var(--panel) var(--enter),
+    color var(--panel);
+}
+
+:global(:root[data-under]) .home[data-current] {
+  background: repeating-linear-gradient(to right, currentColor 0 var(--s2), transparent 0 calc(var(--s2) + var(--s1))) 0 calc(100% - var(--s1)) / 100% var(--focus-width) no-repeat;
+}
+
+:global(:root[data-under='cloth']) .home[data-current] {
+  background-image: repeating-linear-gradient(to right, var(--topstitch) 0 var(--s2), transparent 0 calc(var(--s2) + var(--s1)));
+}
+
 .side {
   display: flex;
   align-items: center;

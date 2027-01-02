@@ -14,6 +14,22 @@
   --sheen: #7d8792;
   --shade: rgb(20 23 28 / 0.16);
 
+  --indigo: #193b74;
+  --weft: #ccd9e6;
+  --topstitch: #d9a441;
+  --lettering: #eef0f2;
+  --wall: #e3ae3f;
+  --wall-hole: #b98523;
+  --lamp: #ffecb4;
+  --lamp-strength: 46%;
+  --corner: rgb(90 40 0 / 0.3);
+  --signal: #b5402b;
+  --hide: #82431f;
+  --machine: #14171c;
+  --marble-blue: #1d4e9e;
+  --marble-dark: #252b33;
+  --marble-plum: #6a2c63;
+
   --foreground: var(--ink);
   --card: var(--sheet);
   --border: var(--rule);
@@ -32,6 +48,10 @@
   --title-track: -0.035em;
   --title-weight: 600;
   --title-width: 86%;
+  --printed-size: min(15.3vw, 28svh);
+  --printed-line: 0.93;
+  --printed-track: -0.045em;
+  --printed-weight: 680;
   --heading-size: 1.5rem;
   --heading-line: 1.2;
   --heading-track: -0.02em;
@@ -137,11 +157,28 @@
   --pale: #b8dbfa;
   --sheen: #f6fbff;
   --shade: rgb(0 0 0 / 0.5);
+
+  --indigo: #0f2347;
+  --weft: #9fb2c8;
+  --wall: #58400f;
+  --wall-hole: #33240a;
+  --lamp: #f0b13c;
+  --lamp-strength: 78%;
+  --corner: rgb(12 6 0 / 0.62);
+  --signal: #a63a27;
+  --hide: #6b3517;
+  --machine: #0c0e11;
 }
 
 @media (width < 1080px) {
   :root {
     --dock: 232px;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  :root {
+    --printed-size: min(23.2vw, 15svh);
   }
 }
 

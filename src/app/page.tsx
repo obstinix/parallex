@@ -1,10 +1,9 @@
-import { excerpts } from '@/stand/excerpt.ts';
-import { Opening } from '@/stand/opening.tsx';
+import { Opening } from '@/opening/opening.tsx';
 
-export default async function Home() {
+export default function Home() {
   return (
     <main id="content">
-      <Opening excerpts={await excerpts()} />
+      <Opening />
     </main>
   );
 }

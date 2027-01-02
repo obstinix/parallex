@@ -1,0 +1,95 @@
+.volume {
+  --foreground: var(--signal);
+}
+
+.volume :global(.volume) {
+  border-radius: 99px;
+}
+
+.volume :global(.volume-level) {
+  border-radius: inherit;
+  transition: none;
+}
+
+.volume :global(.volume-value) {
+  color: var(--ink);
+  mix-blend-mode: normal;
+}
+
+.volume[data-covered] :global(.volume-value) {
+  color: var(--lettering);
+}
+
+.bearing {
+  display: grid;
+  gap: calc(var(--k) * 2px);
+  font-size: calc(var(--k) * 13px);
+  font-weight: 560;
+  line-height: 1.1;
+}
+
+.bearing b {
+  font-size: calc(var(--k) * 34px);
+  font-weight: 620;
+  font-stretch: 82%;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.journey {
+  position: relative;
+  padding-top: 18px;
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 640;
+  font-stretch: 80%;
+  letter-spacing: -0.03em;
+}
+
+.journey :global(.guess-line) {
+  margin-top: 12px;
+}
+
+.journey :global(.guess-band) {
+  fill: var(--signal);
+}
+
+.journey :global(.guess-past),
+.journey :global(.guess-now) {
+  fill: var(--ink);
+  stroke: var(--ink);
+}
+
+.journey :global(.guess-marks),
+.journey :global(.guess-likely) {
+  stroke: var(--ink);
+}
+
+.send {
+  --card: var(--signal);
+  --foreground: var(--lettering);
+  width: 100%;
+  height: 100%;
+  min-height: 0 !important;
+  font-size: calc(var(--k) * var(--send, 24px)) !important;
+  font-stretch: 84%;
+  font-weight: 640 !important;
+}
+
+.count {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border-radius: calc(var(--k) * 14px);
+  font-size: calc(var(--k) * var(--count, 66px));
+  font-weight: 640;
+  font-stretch: 84%;
+}
+
+.meals {
+  width: 640px;
+}
+
+.meals :global(.canteen) {
+  width: 100%;
+}

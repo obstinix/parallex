@@ -1,12 +1,12 @@
 export type Line = { text: string; x: number; base: number; width: number };
 export type Lettering = { font: string; spacing: string; stretch: CanvasFontStretch; lines: Line[] };
-export type Art = { width: number; height: number; ratio: number; ink: string; stitch: string; letters: Lettering[] };
+export type Art = { width: number; height: number; ratio: number; ink: string; stitch: string; dark: string; letters: Lettering[] };
 
 const ROWS = [17, 23.5];
 const DASH = 10;
 const GAP = 4.6;
 
-function topstitch(pen: CanvasRenderingContext2D, { width, height, stitch }: Art) {
+function topstitch(pen: CanvasRenderingContext2D, { width, height, stitch, dark, ink }: Art) {
   for (const inset of ROWS) {
     const sides = [
       [inset, inset, width - inset, inset],
@@ -31,9 +31,9 @@ function topstitch(pen: CanvasRenderingContext2D, { width, height, stitch }: Art
           pen.lineTo(ax + dx * to, ay + dy * to + shift);
           pen.stroke();
         };
-        line(1.5, 3, '#000', 0.34);
+        line(1.5, 3, dark, 0.4);
         line(0, 2.7, stitch, 1);
-        line(-0.7, 0.9, '#fff', 0.28);
+        line(-0.7, 0.9, ink, 0.3);
       }
     }
   }

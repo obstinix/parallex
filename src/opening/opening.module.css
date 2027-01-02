@@ -1,0 +1,195 @@
+.opening {
+  position: relative;
+  height: 200svh;
+}
+
+.scene {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--wall);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.scene[data-covered] {
+  cursor: grab;
+}
+
+.scene[data-held] {
+  cursor: grabbing;
+}
+
+.scene[data-covered] :global([data-machine]) {
+  pointer-events: none;
+}
+
+.ground,
+.cloth,
+.still,
+.still img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ground {
+  background: var(--indigo);
+}
+
+.cloth {
+  opacity: 0;
+}
+
+.scene[data-mode='cloth'] .cloth {
+  opacity: 1;
+  transition: opacity var(--small-change);
+}
+
+.scene[data-handed] .ground,
+.scene[data-mode='still'] .ground {
+  display: none;
+}
+
+.still img {
+  object-fit: cover;
+  object-position: 0 0;
+}
+
+.letters {
+  position: absolute;
+  inset: auto max(var(--edge), (100% - var(--content)) / 2) calc(var(--s6) + var(--action) + var(--s5));
+  color: var(--lettering);
+  pointer-events: none;
+}
+
+.scene[data-handed] .letters {
+  opacity: 0;
+}
+
+.headline {
+  font-size: var(--printed-size);
+  font-weight: var(--printed-weight);
+  font-stretch: 75%;
+  letter-spacing: var(--printed-track);
+  line-height: var(--printed-line);
+  white-space: nowrap;
+}
+
+.headline span:nth-child(2)::after {
+  content: '\A';
+  white-space: pre;
+}
+
+.line {
+  margin-top: var(--s5);
+  font-size: var(--lead-size);
+  line-height: var(--lead-line);
+  letter-spacing: 0;
+}
+
+.actions {
+  position: absolute;
+  inset: auto max(var(--edge), (100% - var(--content)) / 2) var(--s6);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  pointer-events: none;
+}
+
+.actions > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--action);
+  padding-inline: var(--s5);
+  border-radius: var(--r-full);
+  font-size: var(--small-size);
+  font-weight: var(--strong-weight);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    scale var(--press),
+    background-color var(--quick);
+}
+
+.actions > :active {
+  scale: 0.98;
+}
+
+.actions > :focus-visible {
+  outline-color: var(--lettering);
+}
+
+.primary {
+  background: var(--lettering);
+  color: var(--machine);
+}
+
+.primary:hover {
+  background: var(--topstitch);
+}
+
+.action,
+.sound {
+  background: color-mix(in srgb, var(--machine), transparent 12%);
+  color: var(--lettering);
+}
+
+.action:hover,
+.sound:hover {
+  background: color-mix(in srgb, var(--machine), var(--lettering) 18%);
+}
+
+.scene[data-phase='open'] .action,
+.scene[data-phase='open'] .sound {
+  background: color-mix(in srgb, var(--machine), var(--lettering) 13%);
+}
+
+.scene[data-phase='open'] .action:hover,
+.scene[data-phase='open'] .sound:hover {
+  background: color-mix(in srgb, var(--machine), var(--lettering) 24%);
+}
+
+.sound {
+  width: var(--action);
+  padding: 0;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .headline span {
+    display: block;
+  }
+
+  .headline span:nth-child(2)::after {
+    content: none;
+  }
+}
+
+@media (width < 760px) {
+  .letters {
+    bottom: calc(var(--s5) + var(--action) + var(--s5));
+  }
+
+  .line {
+    margin-top: var(--s4);
+    font-size: var(--body-size);
+  }
+
+  .actions {
+    bottom: var(--s4);
+  }
+
+  .actions > * {
+    padding-inline: var(--s4);
+  }
+
+  .actions > .sound {
+    padding: 0;
+  }
+}

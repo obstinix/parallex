@@ -223,7 +223,7 @@ export function createWorld(layout: Layout, seed = 11) {
     told.push({ kind: 'land', x: marble.x, y: marble.y });
   }
 
-  function free(marble: Marble) {
+  function nudge(marble: Marble) {
     marble.still++;
     if (marble.still < 64) return;
     const moved = Math.hypot(marble.x - marble.markX, marble.y - marble.markY);
@@ -295,7 +295,7 @@ export function createWorld(layout: Layout, seed = 11) {
       if (marble.ghost && (marble.ghost > 1 || marble.y > height * 0.82)) marble.ghost--;
       ring(marble);
       pass(marble);
-      free(marble);
+      nudge(marble);
       marble.turn += marble.vx / R;
       if (marble.x < R + 4) {
         marble.x = R + 4;
@@ -364,7 +364,19 @@ export function createWorld(layout: Layout, seed = 11) {
     return best ?? [part.homeX, part.homeY];
   }
 
+  function press() {
+    const { send } = by;
+    if (!send) return false;
+    const near = marbles
+      .filter((marble) => marble.at === 'run' && !marble.air && !marble.ghost && Math.abs(marble.x - send.x) < send.wide * 0.8 && marble.y < send.y && marble.y > send.y - send.tall * 2.4)
+      .sort((a, b) => Math.hypot(a.x - send.x, a.y - send.y) - Math.hypot(b.x - send.x, b.y - send.y))[0];
+    if (near) launch(near, send);
+    return Boolean(near);
+  }
+
   return {
+    press,
+    free: (part: Piece, x: number, y: number) => !meets(part, x, y),
     layout,
     parts,
     by,

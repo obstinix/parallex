@@ -1,0 +1,103 @@
+.machine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--wall);
+  touch-action: pan-y;
+}
+
+.holes {
+  --pitch: calc(var(--k, 1) * 36px);
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+      circle at 50% 42%,
+      color-mix(in srgb, var(--wall-hole), black 34%) 0 calc(var(--k, 1) * 1.7px),
+      var(--wall-hole) calc(var(--k, 1) * 2.1px) calc(var(--k, 1) * 2.9px),
+      transparent calc(var(--k, 1) * 3.5px)
+    )
+    calc(var(--shift-x, 0px) + var(--pitch) / 2) calc(var(--shift-y, 0px) + var(--pitch) / 2) / var(--pitch) var(--pitch);
+}
+
+.lamp {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 170vmax;
+  height: 170vmax;
+  margin: -85vmax 0 0 -85vmax;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--lamp) var(--lamp-strength), transparent),
+    color-mix(in srgb, var(--lamp) calc(var(--lamp-strength) * 0.42), transparent) 30%,
+    transparent 64%
+  );
+  pointer-events: none;
+  will-change: transform;
+}
+
+.corners {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(farthest-corner at 56% 36%, transparent 46%, var(--corner));
+  pointer-events: none;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.title {
+  position: absolute;
+  top: calc(var(--shift-y, 0px) + var(--k, 1) * 108px);
+  left: max(var(--edge), (100% - var(--content)) / 2);
+  max-width: calc(var(--k, 1) * 560px);
+  color: var(--ink);
+  font-size: calc(var(--k, 1) * 54px);
+  font-weight: 640;
+  font-stretch: 80%;
+  letter-spacing: -0.045em;
+  line-height: 0.96;
+}
+
+.title span {
+  display: block;
+}
+
+.title[data-phone] {
+  top: auto;
+  bottom: calc(var(--s4) * 2 + var(--action));
+  max-width: none;
+  color: var(--lettering);
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.part {
+  position: absolute;
+  inset: 0 auto auto 0;
+  cursor: grab;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  will-change: transform;
+}
+
+.part[data-held] {
+  cursor: grabbing;
+}
+
+.inner {
+  width: 100%;
+  height: 100%;
+}
+
+.part:focus-visible {
+  border-radius: var(--r-panel);
+  outline: var(--focus-width) solid var(--machine);
+  outline-offset: var(--s3);
+}

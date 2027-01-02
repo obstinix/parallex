@@ -1,0 +1,67 @@
+.outline {
+  position: absolute;
+  margin: calc(var(--s2) * -1);
+  box-sizing: content-box;
+  padding: var(--s2);
+  border: 3px dotted var(--ink);
+  border-radius: var(--r-panel);
+  translate: -3px -3px;
+  pointer-events: none;
+}
+
+.tag {
+  --half: 8.5rem;
+  position: absolute;
+  top: calc(var(--y) - var(--s2));
+  left: clamp(var(--half) + var(--s3), var(--x), var(--room) - var(--half) - var(--s3));
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: var(--s1) var(--s1) var(--s1) var(--s4);
+  border-radius: var(--r-small);
+  background: var(--machine);
+  color: var(--lettering);
+  font-size: var(--small-size);
+  font-weight: var(--strong-weight);
+  white-space: nowrap;
+  translate: -50% -100%;
+}
+
+.tag::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: var(--s4);
+}
+
+.tag[data-below] {
+  top: calc(var(--y) + var(--s2));
+  translate: -50% 0;
+}
+
+.tag[data-below]::after {
+  inset: auto 0 100%;
+}
+
+.tag > span:first-child:last-child {
+  padding-right: var(--s3);
+  line-height: 2.2;
+}
+
+.tag a,
+.tag button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding-inline: var(--s3);
+  border-radius: var(--s1);
+  background: none;
+  color: inherit;
+  font-weight: var(--small-weight);
+}
+
+.tag a:hover,
+.tag button:hover {
+  background: color-mix(in srgb, var(--lettering), transparent 84%);
+}

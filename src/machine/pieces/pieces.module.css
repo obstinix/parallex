@@ -1,0 +1,202 @@
+.bell {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--ink);
+}
+
+.swing {
+  rotate: calc(var(--swing, 0) * 1rad);
+  transform-origin: 0 -58px;
+}
+
+.cord {
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+
+.clapper {
+  translate: calc(var(--clap, 0) * 1px) 0;
+}
+
+.brass {
+  fill: var(--signal);
+}
+
+.lip {
+  stroke: var(--ink);
+  stroke-opacity: 0.28;
+  stroke-width: 3;
+}
+
+.shine {
+  fill: none;
+  stroke: var(--lettering);
+  stroke-linecap: round;
+  stroke-opacity: 0.5;
+  stroke-width: 5;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  height: 100%;
+  padding: 0.35em 0 0 0.3em;
+  color: var(--ink);
+  font-size: calc(var(--k) * 24px);
+  font-weight: 620;
+  font-stretch: 84%;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.check svg {
+  width: 1.7em;
+  overflow: visible;
+  transition: scale 260ms cubic-bezier(0.2, 2.2, 0.4, 1);
+}
+
+.check rect {
+  fill: var(--sheet);
+  transition: fill 120ms;
+}
+
+.check path {
+  fill: none;
+  stroke: var(--lettering);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-opacity: 0;
+  stroke-width: 5;
+}
+
+.check[data-checked] svg {
+  scale: 1.06;
+}
+
+.check[data-checked] rect {
+  fill: var(--indigo);
+}
+
+.check[data-checked] path {
+  stroke-dashoffset: 0;
+  stroke-opacity: 1;
+  transition: stroke-dashoffset 220ms 60ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.rating {
+  position: absolute;
+  inset: 50% auto auto 50%;
+}
+
+.rating svg {
+  position: absolute;
+  overflow: visible;
+  transition:
+    rotate 520ms cubic-bezier(0.2, 1.7, 0.4, 1),
+    scale 520ms cubic-bezier(0.2, 1.7, 0.4, 1);
+}
+
+.rating path {
+  fill: var(--sheet);
+  stroke: var(--sheet);
+  stroke-linejoin: round;
+  stroke-width: 12;
+  transition:
+    fill 200ms,
+    stroke 200ms;
+}
+
+.rating [data-lit] {
+  rotate: 72deg;
+  scale: 1.12;
+}
+
+.rating [data-lit] path {
+  fill: var(--signal);
+  stroke: var(--signal);
+  transition-duration: 60ms;
+}
+
+.pocket {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hide {
+  fill: var(--hide);
+}
+
+.hem {
+  fill: color-mix(in srgb, var(--hide), black 16%);
+}
+
+.stitch {
+  fill: none;
+  stroke: var(--topstitch);
+  stroke-dasharray: 6 3.4;
+  stroke-linecap: round;
+  stroke-width: 1.9;
+}
+
+.rivet {
+  fill: var(--topstitch);
+  stroke: black;
+  stroke-opacity: 0.3;
+}
+
+.toaster {
+  position: absolute;
+  inset: 0;
+}
+
+.slot {
+  position: absolute;
+  inset: 0 7% 46%;
+  display: grid;
+  align-items: end;
+  clip-path: inset(-100vh -100vh 0);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.body {
+  position: absolute;
+  inset: 53% 0 0;
+  border-radius: calc(var(--k) * 26px) calc(var(--k) * 26px) calc(var(--k) * 10px) calc(var(--k) * 10px);
+  background: var(--ink);
+}
+
+.body::before {
+  content: '';
+  position: absolute;
+  inset: 0 9% auto;
+  height: calc(var(--k) * 6px);
+  border-radius: 0 0 6px 6px;
+  background: var(--slate);
+}
+
+.body::after {
+  content: '';
+  position: absolute;
+  inset: 36% calc(var(--k) * -9px) auto auto;
+  width: calc(var(--k) * 15px);
+  height: calc(var(--k) * 24px);
+  border-radius: calc(var(--k) * 5px);
+  background: var(--signal);
+  translate: 0 calc(var(--hit, 0) * 14px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .check svg,
+  .check path,
+  .rating svg,
+  .rating path {
+    transition: none !important;
+  }
+}
