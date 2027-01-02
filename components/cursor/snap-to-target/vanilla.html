@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snap to target</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font-family: 'Mona Sans', system-ui, sans-serif;
+}
+.intercom {
+  display: grid;
+  grid-template-columns: 148px 190px 92px;
+  gap: 22px;
+  align-items: center;
+  padding: 46px 54px;
+}
+.intercom-rooms,
+.intercom-side {
+  display: grid;
+  gap: 14px;
+}
+.intercom button {
+  border: 0;
+  background: var(--card, #eef0f2);
+  color: var(--foreground, #14171c);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 550;
+}
+.intercom button[aria-pressed='true'] {
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+}
+.intercom-rooms button {
+  height: 46px;
+  border-radius: 99px;
+}
+.intercom .intercom-talk {
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+}
+.intercom-side button {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 66px;
+  border-radius: 12px;
+}
+.intercom-gate {
+  grid-column: 1 / -1;
+  height: 58px;
+  border-radius: 8px;
+}
+.intercom svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 560px) {
+  .intercom {
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    padding: 24px;
+  }
+  .intercom .intercom-talk {
+    justify-self: center;
+    width: 148px;
+    height: 148px;
+  }
+  .intercom-side {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+  }
+  .intercom-side button {
+    width: 100%;
+  }
+}
+.snapping {
+  position: relative;
+}
+.snapping-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--foreground, #14171c);
+  pointer-events: none;
+  transform: scale(0);
+}
+.snapping :focus-visible {
+  outline: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .snapping,
+  .snapping * {
+    cursor: none;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="snapping">
+  <div class="intercom" role="group" aria-label="House intercom">
+    <div class="intercom-rooms">
+      <button type="button" aria-pressed="true">Kitchen</button>
+      <button type="button" aria-pressed="false">Workshop</button>
+      <button type="button" aria-pressed="false">Attic</button>
+    </div>
+    <button type="button" class="intercom-talk" aria-pressed="false">Talk</button>
+    <div class="intercom-side">
+      <button type="button" aria-label="Quiet" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 9.5v5h4l5 4v-13l-5 4ZM17 9.5l4 5m0-5-4 5"/></svg>
+      </button>
+      <button type="button" aria-label="Ring">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15ZM10 21h4"/></svg>
+      </button>
+    </div>
+    <button type="button" class="intercom-gate" aria-pressed="false">Open the gate</button>
+  </div>
+  <span class="snapping-cursor" aria-hidden="true"></span>
+</div>
+
+<script type="module">
+const size = 22;
+const catching = 10;
+const lean = 0.12;
+const stiffness = 420;
+const damping = 31;
+
+const sides = ['x', 'y', 'width', 'height', 'radius', 'shown'];
+
+function createCursor(root, read) {
+  const cursor = root.querySelector('.snapping-cursor');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const now = { x: 0, y: 0, width: 0, height: 0, radius: 0, shown: 0 };
+  const speed = { ...now };
+  const pointer = { x: 0, y: 0, over: false, down: false };
+  let target = null;
+  let leaning = null;
+  let frame = 0;
+  let last = 0;
+
+  const targets = () => [...root.querySelectorAll('button, a[href], [data-snap]')];
+
+  function nearest() {
+    const { catching } = read();
+    let best = null;
+    let least = catching;
+    for (const element of targets()) {
+      const box = placeOf(element);
+      const dx = Math.max(box.left - pointer.x, 0, pointer.x - box.left - box.width);
+      const dy = Math.max(box.top - pointer.y, 0, pointer.y - box.top - box.height);
+      const away = Math.hypot(dx, dy);
+      if (away <= least) {
+        least = away;
+        best = element;
+      }
+    }
+    return best;
+  }
+
+  function placeOf(element) {
+    const box = element.getBoundingClientRect();
+    const frameBox = root.getBoundingClientRect();
+    const [dx = 0, dy = 0] = (element.style.translate || '0 0').split(' ').map(Number.parseFloat);
+    return { left: box.left - frameBox.left - dx, top: box.top - frameBox.top - dy, width: box.width, height: box.height };
+  }
+
+  function goal() {
+    const { size, lean } = read();
+    if (!target) {
+      const dot = pointer.down ? size * 0.7 : size;
+      return { x: pointer.x, y: pointer.y, width: dot, height: dot, radius: dot / 2, shown: pointer.over ? 1 : 0 };
+    }
+    const box = placeOf(target);
+    const middle = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    const pull = pointer.over ? lean : 0;
+    const x = (pointer.x - middle.x) * pull;
+    const y = (pointer.y - middle.y) * pull;
+    if (!calm.matches) target.style.translate = `${(x * 0.6).toFixed(2)}px ${(y * 0.6).toFixed(2)}px`;
+    leaning = target;
+    const corner = getComputedStyle(target).borderTopLeftRadius;
+    const radius = ((Number.parseFloat(corner) || 0) * (corner.endsWith('%') ? box.width : 100)) / 100;
+    const grow = pointer.down ? 2 : 12;
+    return {
+      x: middle.x + x,
+      y: middle.y + y,
+      width: box.width + grow,
+      height: box.height + grow,
+      radius: Math.min(radius + grow / 2, (box.height + grow) / 2),
+      shown: 1,
+    };
+  }
+
+  function tick(time) {
+    const seconds = Math.min((time - last) / 1000, 0.032);
+    last = time;
+    const { stiffness, damping } = read();
+    const wanted = goal();
+    let busy = false;
+    for (const side of sides) {
+      if (calm.matches) {
+        now[side] = wanted[side];
+        continue;
+      }
+      const free = !target && (side === 'x' || side === 'y');
+      const pull = free ? stiffness * 3 : stiffness;
+      speed[side] += ((wanted[side] - now[side]) * pull - speed[side] * (free ? damping * 1.9 : damping)) * seconds;
+      now[side] += speed[side] * seconds;
+      busy ||= Math.abs(wanted[side] - now[side]) > 0.02 || Math.abs(speed[side]) > 0.4;
+    }
+    Object.assign(cursor.style, {
+      width: `${Math.max(0, now.width)}px`,
+      height: `${Math.max(0, now.height)}px`,
+      borderRadius: `${Math.max(0, now.radius)}px`,
+      transform: `translate(${now.x - now.width / 2}px, ${now.y - now.height / 2}px) scale(${Math.max(0, now.shown)})`,
+    });
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function hold(next) {
+    if (next !== target && leaning) leaning.style.translate = '';
+    target = next;
+    cursor.toggleAttribute('data-held', next !== null);
+    wake();
+  }
+
+  const on = (type, run) =>
+    root.addEventListener(type, run, { signal: quit.signal });
+  on('pointermove', (event) => {
+    if (event.pointerType === 'touch') return;
+    const box = root.getBoundingClientRect();
+    const entering = !pointer.over;
+    pointer.x = event.clientX - box.left;
+    pointer.y = event.clientY - box.top;
+    pointer.over = true;
+    if (entering && !now.shown) Object.assign(now, { x: pointer.x, y: pointer.y });
+    hold(nearest());
+  });
+  on('pointerleave', () => {
+    pointer.over = false;
+    hold(null);
+  });
+  on('pointerdown', () => {
+    pointer.down = true;
+    wake();
+  });
+  window.addEventListener('pointerup', () => ((pointer.down = false), wake()), { signal: quit.signal });
+  on('focusin', (event) => {
+    const element = event.target;
+    if (!pointer.over && element.matches(':focus-visible') && targets().includes(element)) hold(element);
+  });
+  on('focusout', () => {
+    if (!pointer.over) hold(null);
+  });
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      quit.abort();
+    },
+  };
+}
+
+for (const root of document.querySelectorAll('.snapping')) createCursor(root, () => ({ size, catching, lean, stiffness, damping }));
+
+document.querySelector('.intercom').addEventListener('click', (event) => {
+  const button = event.target.closest('button[aria-pressed]');
+  if (!button) return;
+  const room = button.closest('.intercom-rooms');
+  if (room) for (const other of room.children) other.ariaPressed = String(other === button);
+  else button.ariaPressed = String(button.ariaPressed !== 'true');
+  const on = button.ariaPressed === 'true';
+  if (button.matches('.intercom-talk')) button.textContent = on ? 'Talking' : 'Talk';
+  if (button.matches('.intercom-gate')) button.textContent = on ? 'Gate open' : 'Open the gate';
+});
+</script>
+</body>
+</html>

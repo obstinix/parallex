@@ -4,6 +4,7 @@ import { installCommand, site } from '../site.ts';
 const fence = (language: string, text: string) => `\`\`\`${language}\n${text.trimEnd()}\n\`\`\``;
 
 export const usage = (meta: Meta) => {
+  if (meta.usage) return meta.usage;
   const props = Object.entries(meta.demo)
     .map(([name, value]) => (typeof value === 'string' ? `${name}="${value}"` : `${name}={${JSON.stringify(value)}}`))
     .join(' ');

@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zoom into detail</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font-family: 'Mona Sans', system-ui, sans-serif;
+}
+.watch {
+  width: min(880px, 92vw, 128vh);
+}
+.watch .ink {
+  fill: var(--foreground, #14171c);
+}
+.watch .mid {
+  fill: var(--slate, #4c545e);
+}
+.watch .paper {
+  fill: var(--background, #dde1e5);
+}
+.watch .plate {
+  fill: var(--card, #eef0f2);
+}
+.watch .line {
+  fill: none;
+  stroke: var(--foreground, #14171c);
+}
+.watch .cut {
+  fill: none;
+  stroke: var(--background, #dde1e5);
+}
+.watch text {
+  fill: var(--foreground, #14171c);
+  font-weight: 500;
+  text-anchor: middle;
+}
+.zoom {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  width: 100%;
+  margin: 0;
+}
+.zoom-view {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  touch-action: pan-y;
+}
+.zoom-view[data-near] {
+  cursor: grab;
+  touch-action: none;
+}
+.zoom-view[data-near]:active {
+  cursor: grabbing;
+}
+.zoom-view:focus-visible,
+.zoom-spots button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 2px;
+}
+.zoom-view svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--shape);
+}
+.zoom-spots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.zoom-spots button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.zoom-spots button[aria-pressed='true'] {
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+}
+</style>
+</head>
+<body>
+
+<div class="watch">
+  <figure class="zoom" style="--shape: 900 / 560">
+    <div class="zoom-view" role="group" aria-label="The movement of a pocket watch" tabindex="0">
+      <svg viewBox="0 0 900 560" aria-hidden="true"></svg>
+    </div>
+    <figcaption class="zoom-spots">
+      <button type="button" aria-pressed="true">All of it</button>
+      <button type="button" aria-pressed="false" data-spot="372 214 250">Winding wheel</button>
+      <button type="button" aria-pressed="false" data-spot="420 400 130">Balance</button>
+      <button type="button" aria-pressed="false" data-spot="568 461.5 36">What the repairer scratched</button>
+    </figcaption>
+  </figure>
+</div>
+
+<script type="module">
+const nearest = 26;
+const speed = 1.15;
+const arc = 1.35;
+
+function createLens(root, width, height, read, freed) {
+  const picture = root.querySelector('svg');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const whole = { x: width / 2, y: height / 2, w: width };
+  const touches = new Map();
+  let now = { ...whole };
+  let goal = { ...whole };
+  let flight = null;
+  let frame = 0;
+  let last = 0;
+
+  function show() {
+    const h = (now.w * height) / width;
+    picture.setAttribute('viewBox', `${now.x - now.w / 2} ${now.y - h / 2} ${now.w} ${h}`);
+    root.toggleAttribute('data-near', now.w < width * 0.995);
+  }
+
+  function within(look) {
+    const w = Math.min(width, Math.max(width / read().nearest, look.w));
+    const h = (w * height) / width;
+    return {
+      x: Math.min(width - w / 2, Math.max(w / 2, look.x)),
+      y: Math.min(height - h / 2, Math.max(h / 2, look.y)),
+      w,
+    };
+  }
+
+  function arcBetween(from, to, arc) {
+    const far = Math.hypot(to.x - from.x, to.y - from.y);
+    if (far < 1e-3 * from.w) {
+      const length = Math.abs(Math.log(to.w / from.w)) / arc;
+      return { length, path: (share) => ({ x: to.x, y: to.y, w: from.w * (to.w / from.w) ** share }) };
+    }
+    const lift = arc ** 2;
+    const start = (to.w ** 2 - from.w ** 2 + lift ** 2 * far ** 2) / (2 * from.w * lift * far);
+    const end = (to.w ** 2 - from.w ** 2 - lift ** 2 * far ** 2) / (2 * to.w * lift * far);
+    const a = Math.log(Math.sqrt(start ** 2 + 1) - start);
+    const b = Math.log(Math.sqrt(end ** 2 + 1) - end);
+    const length = (b - a) / arc;
+    return {
+      length: Math.abs(length),
+      path(share) {
+        const s = share * length;
+        const along = (from.w / (lift * far)) * (Math.cosh(a) * Math.tanh(arc * s + a) - Math.sinh(a));
+        return {
+          x: from.x + (to.x - from.x) * along,
+          y: from.y + (to.y - from.y) * along,
+          w: (from.w * Math.cosh(a)) / Math.cosh(arc * s + a),
+        };
+      },
+    };
+  }
+
+  function fly(spot) {
+    goal = within(spot ? { x: spot.x, y: spot.y, w: spot.width } : whole);
+    if (calm.matches) {
+      now = { ...goal };
+      show();
+      return;
+    }
+    const { length, path } = arcBetween(now, goal, read().arc);
+    flight = { path, time: Math.max(0.35, length / read().speed), passed: 0 };
+    wake();
+  }
+
+  function tick(time) {
+    const seconds = Math.min((time - last) / 1000, 0.032);
+    last = time;
+    let busy = true;
+    if (flight) {
+      flight.passed += seconds;
+      const share = Math.min(1, flight.passed / flight.time);
+      now = flight.path(share * share * (3 - 2 * share));
+      if (share === 1) flight = null;
+    } else {
+      const ease = calm.matches ? 1 : 1 - Math.exp(-14 * seconds);
+      now = { x: now.x + (goal.x - now.x) * ease, y: now.y + (goal.y - now.y) * ease, w: now.w * (goal.w / now.w) ** ease };
+      busy = Math.hypot(goal.x - now.x, goal.y - now.y) > now.w * 0.0004 || Math.abs(goal.w / now.w - 1) > 0.0008;
+      if (!busy) now = { ...goal };
+    }
+    show();
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function steer(change) {
+    if (flight) goal = { ...now };
+    flight = null;
+    goal = within({ ...goal, ...change });
+    freed();
+    wake();
+  }
+
+  function zoom(by, clientX, clientY) {
+    const box = root.getBoundingClientRect();
+    const u = clientX === undefined ? 0 : (clientX - box.left) / box.width - 0.5;
+    const v = clientY === undefined ? 0 : (clientY - box.top) / box.height - 0.5;
+    const from = flight ? now : goal;
+    const w = within({ ...from, w: from.w / by }).w;
+    const h = height / width;
+    steer({ w, x: from.x + u * (from.w - w), y: from.y + v * (from.w - w) * h });
+  }
+
+  const on = (type, run) =>
+    root.addEventListener(type, run, { signal: quit.signal });
+  root.addEventListener(
+    'wheel',
+    (event) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      zoom(Math.exp(-event.deltaY * 0.0045), event.clientX, event.clientY);
+    },
+    { passive: false, signal: quit.signal },
+  );
+  on('dblclick', (event) => zoom(event.shiftKey ? 1 / 2.4 : 2.4, event.clientX, event.clientY));
+  on('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    root.setPointerCapture(event.pointerId);
+    touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  });
+  on('pointermove', (event) => {
+    const was = touches.get(event.pointerId);
+    if (!was) return;
+    const next = { x: event.clientX, y: event.clientY };
+    const other = [...touches].find(([id]) => id !== event.pointerId)?.[1];
+    touches.set(event.pointerId, next);
+    if (other) {
+      const before = Math.hypot(was.x - other.x, was.y - other.y);
+      zoom(Math.hypot(next.x - other.x, next.y - other.y) / before, (next.x + other.x) / 2, (next.y + other.y) / 2);
+    } else if (root.hasAttribute('data-near') && Math.hypot(next.x - was.x, next.y - was.y) > 0) {
+      const unit = now.w / root.clientWidth;
+      steer({ x: goal.x - (next.x - was.x) * unit, y: goal.y - (next.y - was.y) * unit });
+    }
+  });
+  for (const type of ['pointerup', 'pointercancel']) on(type, (event) => touches.delete(event.pointerId));
+  on('keydown', (event) => {
+    const step = goal.w * 0.2;
+    const keys = {
+      '+': () => zoom(1.6),
+      '=': () => zoom(1.6),
+      '-': () => zoom(1 / 1.6),
+      Escape: () => fly(null),
+      ArrowLeft: () => steer({ x: goal.x - step }),
+      ArrowRight: () => steer({ x: goal.x + step }),
+      ArrowUp: () => steer({ y: goal.y - step }),
+      ArrowDown: () => steer({ y: goal.y + step }),
+    };
+    if (!keys[event.key]) return;
+    event.preventDefault();
+    keys[event.key] ();
+    if (event.key === 'Escape') freed();
+  });
+  show();
+
+  return {
+    fly,
+    stop() {
+      cancelAnimationFrame(frame);
+      quit.abort();
+    },
+  };
+}
+
+const turnOf = 2 * Math.PI;
+const ring = (x, y, r, angle) => `${(x + Math.cos(angle) * r).toFixed(1)} ${(y + Math.sin(angle) * r).toFixed(1)}`;
+
+function gear(x, y, r, teeth, depth, spokes, kind = 'ink') {
+  const points = Array.from({ length: teeth * 4 }, (_, i) => {
+    const share = [0, 0.28, 0.55, 0.78][i % 4];
+    return ring(x, y, i % 4 === 1 || i % 4 === 2 ? r : r - depth, ((Math.floor(i / 4) + share) / teeth) * turnOf);
+  });
+  const outer = r - depth - 5;
+  const inner = r * 0.14 + 4;
+  const holes = Array.from({ length: spokes }, (_, i) => {
+    const from = ((i + 0.1) / spokes) * turnOf;
+    const to = ((i + 0.9) / spokes) * turnOf;
+    return `M${ring(x, y, outer, from)}A${outer} ${outer} 0 0 1 ${ring(x, y, outer, to)}L${ring(x, y, inner, to)}A${inner} ${inner} 0 0 0 ${ring(x, y, inner, from)}Z`;
+  });
+  return `<path d="M${points.join('L')}Z${holes.join('')}" class="${kind}" fill-rule="evenodd"/>`;
+}
+
+const screw = (x, y, r, angle) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" class="plate"/><path d="M${ring(x, y, r * 0.8, angle)}L${ring(x, y, -r * 0.8, angle)}" class="line" stroke-width="${r * 0.3}"/>`;
+
+const jewel = (x, y, r) =>
+  `<circle cx="${x}" cy="${y}" r="${r}" class="plate"/><circle cx="${x}" cy="${y}" r="${r * 0.42}" class="ink"/>`;
+
+const ticks = Array.from({ length: 60 }, (_, i) => `M${ring(450, 300, i % 5 ? 207 : 200, (i / 60) * turnOf)}L${ring(450, 300, 212, (i / 60) * turnOf)}`);
+const spring = Array.from({ length: 430 }, (_, i) => ring(420, 400, 5 + (i / 430) * 38, (i / 50) * turnOf));
+const weights = Array.from({ length: 12 }, (_, i) => `M${ring(420, 400, 73, ((i + 0.5) / 12) * turnOf)}L${ring(420, 400, 81, ((i + 0.5) / 12) * turnOf)}`);
+const bridge = 'M520 404c26-20 84-30 118-22 14 34-16 82-58 104-36 12-66-2-72-26-4-20-2-42 12-56Z';
+
+const movement = [
+  '<path d="M424 18h52v36h-52ZM440 54h20v16h-20Z" class="ink"/><path d="M432 22v28M440 22v28M448 22v28M456 22v28M464 22v28M471 22v28" class="cut" stroke-width="1.6"/>',
+  '<circle cx="450" cy="300" r="236" class="ink"/><circle cx="450" cy="300" r="222" class="paper"/>',
+  `<path d="${ticks.join('')}" class="line" stroke-width="1.4"/>`,
+  gear(372, 214, 86, 48, 7, 5) + screw(372, 214, 12, 0.6),
+  gear(512, 176, 46, 30, 6, 4) + screw(512, 176, 8, 2.1),
+  gear(450, 112, 20, 16, 4, 3) + screw(450, 112, 4, 1),
+  gear(560, 268, 58, 54, 4, 5, 'mid') + jewel(560, 268, 5),
+  gear(470, 286, 40, 42, 4, 4, 'mid') + jewel(470, 286, 4.5),
+  gear(566, 352, 28, 15, 7, 3) + jewel(566, 352, 3.5),
+  '<circle cx="420" cy="400" r="70" class="line" stroke-width="8"/><path d="M350 400h140" class="line" stroke-width="7"/>',
+  `<path d="${weights.join('')}" class="line" stroke-width="7"/><path d="M${spring.join('L')}" class="line" stroke-width="1.1"/>`,
+  `<circle cx="420" cy="400" r="8" class="ink"/>${jewel(420, 400, 3.5)}`,
+  `<path d="${bridge}" class="plate"/><path d="${bridge}" class="line" stroke-width="1.6"/>${screw(618, 398, 8, 0.9)}${screw(528, 468, 8, 2.4)}`,
+  '<path d="M290 300c-22 60 4 120 46 148" class="line" stroke-width="4" stroke-linecap="round"/>',
+  screw(290, 298, 7, 1.4) + screw(330, 330, 7, 0.3) + screw(498, 486, 6, 1.2),
+  '<text x="572" y="428" font-size="13">Marrow &amp; Pike</text><text x="571" y="443" font-size="8.5">No. 4182</text>',
+  '<g transform="rotate(-7 568 462)"><text x="568" y="461" font-size="2.2">cleaned E.V. 3 Nov 1934</text><text x="568" y="464" font-size="1.8">loses 4 min a day. so do I</text></g>',
+].join('');
+
+document.querySelector('.zoom-view svg').innerHTML = movement;
+const buttons = [...document.querySelectorAll('.zoom-spots button')];
+const press = (chosen) => buttons.forEach((button) => (button.ariaPressed = String(button === chosen)));
+const lens = createLens(document.querySelector('.zoom-view'), 900, 560, () => ({ nearest, speed, arc }), () => press(buttons[0]));
+
+for (const button of buttons) {
+  button.addEventListener('click', () => {
+    const [x, y, width] = (button.dataset.spot ?? '').split(' ').map(Number);
+    press(button);
+    lens.fly(width ? { x, y, width } : null);
+  });
+}
+</script>
+</body>
+</html>

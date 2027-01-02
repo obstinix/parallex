@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weight by distance</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  overflow: hidden;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font-family: 'Mona Sans', 'Segoe UI Variable', system-ui, sans-serif;
+}
+.weight-demo {
+  margin: 0;
+  font-size: clamp(52px, 15.5vw, 176px);
+}
+.weight {
+  position: relative;
+  display: inline-block;
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+}
+.weight-line {
+  display: block;
+  white-space: nowrap;
+}
+.weight-letter {
+  display: inline-block;
+}
+.weight-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+</style>
+</head>
+<body>
+
+<h1 class="weight-demo">
+  <span class="weight" data-text="Heavier|the nearer|you come"></span>
+</h1>
+
+<script type="module">
+const lightest = 220;
+const heaviest = 900;
+const reach = 300;
+const stiffness = 190;
+const damping = 20;
+
+function createScale(root, read) {
+  const letters = [...root.querySelectorAll('.weight-letter')].map((element) => ({ element, load: 0, speed: 0 }));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const pointer = { x: 0, y: 0, over: false };
+  let frame = 0;
+  let last = 0;
+
+  function tick(now) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    const { lightest, heaviest, reach, stiffness, damping } = read();
+    const centres = letters.map(({ element }) => {
+      const box = element.getBoundingClientRect();
+      return [box.left + box.width / 2, box.top + box.height / 2];
+    });
+    let busy = false;
+    letters.forEach((letter, index) => {
+      const [x, y] = centres[index];
+      const near = pointer.over ? Math.max(0, 1 - Math.hypot(x - pointer.x, (y - pointer.y) * 1.15) / reach) : 0;
+      const goal = near * near * (3 - 2 * near);
+      if (calm.matches) {
+        letter.load = goal;
+        letter.speed = 0;
+      } else {
+        letter.speed += ((goal - letter.load) * stiffness - letter.speed * damping) * seconds;
+        letter.load += letter.speed * seconds;
+        busy ||= Math.abs(goal - letter.load) > 0.002 || Math.abs(letter.speed) > 0.01;
+      }
+      const load = Math.min(1, Math.max(0, letter.load));
+      letter.element.style.fontWeight = String(Math.round(lightest + (heaviest - lightest) * load));
+      letter.element.style.fontStretch = `${(82 + 30 * load).toFixed(1)}%`;
+    });
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  const follow = (event) => {
+    const { reach } = read();
+    const box = root.getBoundingClientRect();
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+    const was = pointer.over;
+    pointer.over =
+      event.clientX > box.left - reach &&
+      event.clientX < box.right + reach &&
+      event.clientY > box.top - reach &&
+      event.clientY < box.bottom + reach;
+    if (was || pointer.over) wake();
+  };
+  const leave = () => {
+    pointer.over = false;
+    wake();
+  };
+  window.addEventListener('pointermove', follow, { signal: quit.signal });
+  document.documentElement.addEventListener('pointerleave', leave, { signal: quit.signal });
+  wake();
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      quit.abort();
+    },
+  };
+}
+
+function split(root) {
+  const lines = root.dataset.text.split('|');
+  const said = document.createElement('span');
+  said.className = 'weight-said';
+  said.textContent = lines.join(' ');
+  root.append(said);
+  for (const line of lines) {
+    const row = document.createElement('span');
+    row.className = 'weight-line';
+    row.ariaHidden = 'true';
+    for (const letter of line) {
+      const span = document.createElement('span');
+      span.className = 'weight-letter';
+      span.textContent = letter === ' ' ? '\u00a0' : letter;
+      row.append(span);
+    }
+    root.append(row);
+  }
+}
+
+for (const root of document.querySelectorAll('.weight')) {
+  split(root);
+  createScale(root, () => ({ lightest, heaviest, reach, stiffness, damping }));
+}
+</script>
+</body>
+</html>

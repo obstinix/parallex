@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text that parts round the pointer</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  overflow-x: clip;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font-family: 'Mona Sans', system-ui, sans-serif;
+}
+.log {
+  width: min(680px, 86vw);
+  margin: 0;
+  font-size: clamp(19px, 2.9vw, 28px);
+  font-weight: 480;
+  letter-spacing: -0.015em;
+  line-height: 1.42;
+}
+.parting {
+  position: relative;
+  display: block;
+  cursor: none;
+  touch-action: pan-y;
+}
+.parting-word {
+  display: inline-block;
+}
+.parting-stone {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  background: currentColor;
+  pointer-events: none;
+  transform: scale(0);
+}
+@media (hover: none) {
+  .parting {
+    cursor: auto;
+  }
+}
+</style>
+</head>
+<body>
+
+<p class="log">
+  <span class="parting">When fog comes in off the Skerrow bank I light the lamp an hour early and keep the kettle on. Ships do not see the tower then. They see a softness where the tower should be, and steer by that. In nineteen years I have not met one person whose life I saved. They must be out there in some number, complaining about the weather.</span>
+</p>
+
+<script type="module">
+const radius = 92;
+const squeeze = 0.8;
+const stiffness = 480;
+const damping = 36;
+
+function createLines(root, read) {
+  const stone = root.querySelector('.parting-stone');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const hole = { x: 0, y: 0, open: 0, speed: 0, wanted: 0 };
+  const mass = { x: 0, y: 0, vx: 0, vy: 0 };
+  let lines = [];
+  let space = 6;
+  let frame = 0;
+  let last = 0;
+
+  function measure() {
+    lines = [];
+    for (const element of root.querySelectorAll('.parting-word')) {
+      const middle = element.offsetTop + element.offsetHeight / 2;
+      let line = lines.at(-1);
+      if (!line || Math.abs(line.middle - middle) > 4) lines.push((line = { middle, words: [] }));
+      const before = line.words.at(-1);
+      if (before) space = element.offsetLeft - before.right;
+      line.words.push({ element, left: element.offsetLeft, right: element.offsetLeft + element.offsetWidth, goal: 0, shift: 0, speed: 0 });
+    }
+    wake();
+  }
+
+  function part() {
+    const { radius, squeeze } = read();
+    const gap = space * squeeze;
+    for (const { middle, words } of lines) {
+      for (const word of words) word.goal = 0;
+      const size = radius * hole.open;
+      const reach = size * size - (middle - hole.y) ** 2;
+      if (reach <= 0) continue;
+      const half = Math.sqrt(reach);
+      const split = words.findIndex((word) => (word.left + word.right) / 2 > hole.x);
+      const first = split < 0 ? words.length : split;
+      let edge = hole.x - half;
+      for (let i = first - 1; i >= 0 && words[i].right > edge; i--) {
+        words[i].goal = edge - words[i].right;
+        edge = words[i].left + words[i].goal - gap;
+      }
+      edge = hole.x + half;
+      for (let i = first; i < words.length && words[i].left < edge; i++) {
+        words[i].goal = edge - words[i].left;
+        edge = words[i].right + words[i].goal + gap;
+      }
+    }
+  }
+
+  function tick(now) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    const { stiffness, damping } = read();
+    hole.speed += ((hole.wanted - hole.open) * 200 - hole.speed * 24) * seconds;
+    hole.open = calm.matches ? hole.wanted : Math.max(0, hole.open + hole.speed * seconds);
+    mass.vx += ((hole.x - mass.x) * stiffness - mass.vx * damping) * seconds;
+    mass.vy += ((hole.y - mass.y) * stiffness - mass.vy * damping) * seconds;
+    mass.x += mass.vx * seconds;
+    mass.y += mass.vy * seconds;
+    if (calm.matches) Object.assign(mass, { x: hole.x, y: hole.y, vx: 0, vy: 0 });
+    part();
+    const size = Math.max(0, read().radius - 15) * 2;
+    Object.assign(stone.style, { width: `${size}px`, height: `${size}px` });
+    stone.style.transform = `translate(${mass.x - size / 2}px, ${mass.y - size / 2}px) scale(${hole.open})`;
+    let busy = !calm.matches && (Math.abs(hole.wanted - hole.open) > 0.002 || Math.hypot(hole.x - mass.x, hole.y - mass.y) > 0.1);
+    for (const word of lines.flatMap((line) => line.words)) {
+      if (calm.matches) {
+        word.shift = word.goal;
+      } else {
+        word.speed += ((word.goal - word.shift) * stiffness - word.speed * damping) * seconds;
+        word.shift += word.speed * seconds;
+        busy ||= Math.abs(word.goal - word.shift) > 0.05 || Math.abs(word.speed) > 1;
+      }
+      word.element.style.transform = Math.abs(word.shift) > 0.02 ? `translateX(${word.shift.toFixed(2)}px)` : '';
+    }
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  const on = (type, run) =>
+    root.addEventListener(type, run, { signal: quit.signal });
+  on('pointermove', (event) => {
+    const box = root.getBoundingClientRect();
+    hole.x = event.clientX - box.left;
+    hole.y = event.clientY - box.top;
+    if (!hole.open) Object.assign(mass, { x: hole.x, y: hole.y, vx: 0, vy: 0 });
+    hole.wanted = 1;
+    wake();
+  });
+  for (const type of ['pointerleave', 'pointercancel']) {
+    on(type, () => {
+      hole.wanted = 0;
+      wake();
+    });
+  }
+  const resized = new ResizeObserver(measure);
+  resized.observe(root);
+  document.fonts.ready.then(() => !quit.signal.aborted && measure());
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+for (const root of document.querySelectorAll('.parting')) {
+  const words = root.textContent.split(' ').map((word) => {
+    const span = document.createElement('span');
+    span.className = 'parting-word';
+    span.textContent = word;
+    return [span, ' '];
+  });
+  const stone = document.createElement('span');
+  stone.className = 'parting-stone';
+  stone.ariaHidden = 'true';
+  root.replaceChildren(...words.flat(), stone);
+  createLines(root, () => ({ radius, squeeze, stiffness, damping }));
+}
+</script>
+</body>
+</html>

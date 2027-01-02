@@ -23,3 +23,10 @@ body {
   font: var(--body-weight) var(--body-size) / var(--body-line) var(--sans);
   -webkit-font-smoothing: antialiased;
 }
+
+#piece,
+[data-markup] {
+  display: grid;
+  place-items: center;
+  width: 100%;
+}

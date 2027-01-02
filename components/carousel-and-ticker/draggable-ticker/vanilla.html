@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draggable ticker</title>
+<style>
+body {
+  display: grid;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font-family: 'Mona Sans', system-ui, sans-serif;
+}
+.ticker .ticker-hold {
+  margin-left: 24px;
+}
+.tide {
+  display: flex;
+  align-items: center;
+  gap: 0.22em;
+  padding: 0.1em 0.3em 0.14em 0;
+  font-size: clamp(64px, 13vw, 168px);
+  font-weight: 640;
+  font-stretch: 82%;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.tide time {
+  font-weight: 300;
+  font-stretch: 78%;
+  font-variant-numeric: tabular-nums;
+}
+.tide svg {
+  flex: none;
+  width: 1.1em;
+  height: 0.72em;
+}
+.ticker {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+  width: 100%;
+}
+.ticker-window {
+  width: 100%;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.ticker-window:active {
+  cursor: grabbing;
+}
+.ticker-window:focus-visible,
+.ticker-hold:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 2px;
+}
+.ticker-belt {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+.ticker-run {
+  display: flex;
+  flex: none;
+}
+.ticker-hold {
+  min-width: 72px;
+  height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--card, #eef0f2);
+  color: var(--foreground, #14171c);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="ticker">
+  <div class="ticker-window" role="group" aria-label="High water this morning" tabindex="0">
+    <div class="ticker-belt">
+      <div class="ticker-run"></div>
+    </div>
+  </div>
+  <button type="button" class="ticker-hold" aria-pressed="false">Hold</button>
+</div>
+
+<script type="module">
+const pace = 90;
+const hovering = 0.25;
+const friction = 2.2;
+const lean = 7;
+
+function createBelt(root, read, need) {
+  const belt = root.querySelector('.ticker-belt');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let length = 1;
+  let place = 0;
+  let speed = 0;
+  let over = false;
+  let stopped = false;
+  let seen = true;
+  let grip = null;
+  let frame = 0;
+  let last = 0;
+
+  const wanted = () => {
+    const { pace, hovering } = read();
+    if (stopped || calm.matches) return 0;
+    return -pace * (over ? hovering : 1);
+  };
+
+  function show() {
+    place = ((place % length) - length) % length;
+    const bend = Math.max(-1, Math.min(1, speed / 2200)) * read().lean;
+    belt.style.transform = `translate3d(${place.toFixed(2)}px, 0, 0) skewX(${bend.toFixed(2)}deg)`;
+  }
+
+  function tick(now) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    if (!grip) {
+      speed += (wanted() - speed) * (1 - Math.exp(-read().friction * seconds));
+      place += speed * seconds;
+    }
+    show();
+    const resting = !grip && wanted() === 0 && Math.abs(speed) < 1;
+    if (resting) speed = 0;
+    frame = resting || !seen ? 0 : requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame || !seen) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function measure() {
+    const run = belt.firstElementChild;
+    length = Math.max(1, run.offsetWidth);
+    need(Math.ceil(root.clientWidth / length) + 2);
+    show();
+    wake();
+  }
+
+  const on = (type, run) =>
+    root.addEventListener(type, run, { signal: quit.signal });
+  on('pointerenter', (event) => {
+    over = event.pointerType === 'mouse';
+    wake();
+  });
+  on('pointerleave', () => {
+    over = false;
+    wake();
+  });
+  on('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    root.setPointerCapture(event.pointerId);
+    grip = { x: event.clientX, at: performance.now() };
+    speed = 0;
+    wake();
+  });
+  on('pointermove', (event) => {
+    if (!grip) return;
+    const now = performance.now();
+    const dx = event.clientX - grip.x;
+    place += dx;
+    speed += (dx / (Math.max(now - grip.at, 8) / 1000) - speed) * 0.35;
+    grip = { x: event.clientX, at: now };
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    on(type, () => {
+      if (grip && (calm.matches || performance.now() - grip.at > 90)) speed = 0;
+      grip = null;
+      wake();
+    });
+  }
+  on('keydown', (event) => {
+    const push = { ArrowLeft: 900, ArrowRight: -900 }[event.key];
+    if (!push) return;
+    event.preventDefault();
+    if (calm.matches) place += push * 0.2;
+    else speed += push;
+    show();
+    wake();
+  });
+  const resized = new ResizeObserver(measure);
+  resized.observe(root);
+  resized.observe(belt.firstElementChild);
+  const visible = new IntersectionObserver(([entry]) => {
+    seen = entry.isIntersecting;
+    wake();
+  });
+  visible.observe(root);
+
+  return {
+    wake,
+    hold(next) {
+      stopped = next;
+      wake();
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      visible.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const tides = [['Harlow Point', '04:12', 3.1], ['Skerrow', '04:40', 2.6], ['Saint Orrin', '05:07', 4.4], ['Low Ferry', '05:31', 1.2], ['Tern Rock', '06:02', 3.8]];
+const wave = (height) => `M0 72V${64 - height * 11}q12 -${6 + height * 2} 24 0t24 0t24 0t24 0t24 0V72Z`;
+const root = document.querySelector('.ticker');
+const first = root.querySelector('.ticker-run');
+const button = root.querySelector('.ticker-hold');
+
+first.innerHTML = tides
+  .map(([place, time, height]) => `<span class="tide">${place} <time>${time}</time>
+    <svg viewBox="0 0 110 72" role="img" aria-label="${height} metres"><path d="${wave(height)}" fill="currentColor"/></svg></span>`)
+  .join('');
+
+const belt = createBelt(root.querySelector('.ticker-window'), () => ({ pace, hovering, friction, lean }), (copies) => {
+  const runs = first.parentElement;
+  while (runs.children.length > copies) runs.lastElementChild.remove();
+  while (runs.children.length < copies) {
+    const copy = first.cloneNode(true);
+    copy.ariaHidden = 'true';
+    runs.append(copy);
+  }
+});
+
+let held = false;
+button.addEventListener('click', () => {
+  held = !held;
+  belt.hold(held);
+  button.ariaPressed = String(held);
+  button.textContent = held ? 'Run' : 'Hold';
+});
+</script>
+</body>
+</html>

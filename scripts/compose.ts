@@ -20,7 +20,7 @@ async function write(path: string, text: string) {
 
 async function find() {
   const groups = (await readdir(inRoot('components'), { withFileTypes: true })).filter((entry) => entry.isDirectory());
-  const found: { folder: string; meta: Meta; react: string; html: string }[] = [];
+  const found: { folder: string; meta: Meta; react: string; html: string; demo?: string }[] = [];
   for (const group of groups) {
     for (const id of await readdir(inRoot('components', group.name))) {
       const folder = `components/${group.name}/${id}`;
@@ -32,6 +32,7 @@ async function find() {
         meta,
         react: await readFile(inRoot(folder, 'react.tsx'), 'utf8'),
         html: await readFile(inRoot(folder, 'vanilla.html'), 'utf8'),
+        ...(files.includes('demo.tsx') && { demo: await readFile(inRoot(folder, 'demo.tsx'), 'utf8') }),
       });
     }
   }
@@ -53,10 +54,11 @@ for (const folder of ['.generated', 'public/stage', 'public/r', 'public/componen
 
 const entries: string[] = [];
 const library: string[] = [];
-for (const { folder, meta, react, html } of pieces) {
+for (const { folder, meta, react, html, demo } of pieces) {
   const reading = { react: await readSource(react, 'tsx'), html: await readSource(html, 'html') };
-  const pages = stagePages(meta, { react, html }, { react: reading.react.values, html: reading.html.values });
+  const pages = stagePages(meta, { react, html }, { react: reading.react.values, html: reading.html.values }, demo !== undefined);
   await write(inRoot('.generated/stage', `${meta.id}.piece.tsx`), pages.piece);
+  if (demo) await write(inRoot('.generated/stage', `${meta.id}.demo.tsx`), demo.replace("'./react.tsx'", `'./${meta.id}.piece.tsx'`));
   await write(inRoot('.generated/stage', `${meta.id}.tsx`), pages.entry);
   await write(inRoot('public/stage', meta.id, 'react.html'), pages.react);
   await write(inRoot('public/stage', meta.id, 'html.html'), pages.html);

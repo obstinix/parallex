@@ -139,7 +139,7 @@ function split(piece: Piece, inStyle: boolean): Part[] {
 function splitNumbers(piece: Piece, inStyle: boolean): Part[] {
   const parts: Part[] = [];
   let start = piece.start;
-  for (const text of piece.text.split(/((?<![\w#.])\d*\.?\d+)/)) {
+  for (const text of piece.text.split(/((?<![\w#.])(?<!\de[+-]?)\d*\.?\d+(?![\d.]*e[+-]?\d))/)) {
     const number = /^\d*\.?\d+$/.test(text);
     const fixed = inStyle ? Number(text) === 0 : SCRIPT_CONSTANTS.has(text);
     const part: Part = { start, text, tone: number ? 'number' : piece.tone };

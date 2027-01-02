@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Endless grid</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  font-family: 'Mona Sans', system-ui, sans-serif;
+}
+.sort {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--card, #eef0f2);
+  color: var(--foreground, #14171c);
+  font-size: 158px;
+  line-height: 1;
+}
+.sort[data-inked] {
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+}
+.sort span {
+  translate: 0 -2%;
+}
+.endless {
+  position: relative;
+  width: 100%;
+  height: var(--height);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.endless:active {
+  cursor: grabbing;
+}
+.endless:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -4px;
+}
+.endless-cell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--tile);
+  height: var(--tile);
+}
+</style>
+</head>
+<body>
+
+<div class="endless" role="group" aria-roledescription="endless grid" aria-label="A tray of wooden type" tabindex="0" style="--height: 100vh"></div>
+
+<script type="module">
+const tile = 190;
+const gap = 14;
+const friction = 2.6;
+const bulge = 0.3;
+
+function createSheet(root, read, show) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const at = { x: 0, y: 0 };
+  const speed = { x: 0, y: 0 };
+  let goal = null;
+  let grip = null;
+  let view = { column: 0, row: 0, columns: 0, rows: 0 };
+  let frame = 0;
+  let last = 0;
+
+  function place() {
+    const { tile, gap, bulge } = read();
+    const stride = tile + gap;
+    const width = root.clientWidth;
+    const height = root.clientHeight;
+    const reach = Math.hypot(width, height) / 2;
+    for (const cell of root.querySelectorAll('.endless-cell')) {
+      const x = Number(cell.dataset.column) * stride - at.x;
+      const y = Number(cell.dataset.row) * stride - at.y;
+      const far = Math.min(1, Math.hypot(x, y) / reach);
+      const scale = 1 - bulge * far * far;
+      const pull = 1 - bulge * 0.42 * far * far;
+      cell.style.transform = `translate(${(width / 2 + x * pull - tile / 2).toFixed(2)}px, ${(height / 2 + y * pull - tile / 2).toFixed(2)}px) scale(${scale.toFixed(4)})`;
+    }
+  }
+
+  function look() {
+    const { tile, gap, bulge } = read();
+    const stride = tile + gap;
+    const room = 1 - bulge * 0.42;
+    const columns = Math.ceil(root.clientWidth / stride / room) + 2;
+    const rows = Math.ceil(root.clientHeight / stride / room) + 2;
+    const next = {
+      column: Math.round(at.x / stride) - Math.floor(columns / 2),
+      row: Math.round(at.y / stride) - Math.floor(rows / 2),
+      columns,
+      rows,
+    };
+    if ((Object.keys(next)).some((side) => next[side] !== view[side])) show((view = next));
+    place();
+  }
+
+  function tick(now) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    for (const axis of ['x', 'y']) {
+      if (grip) continue;
+      if (goal) speed[axis] += ((goal[axis] - at[axis]) * 190 - speed[axis] * 25) * seconds;
+      else speed[axis] *= Math.exp(-read().friction * seconds);
+      at[axis] += speed[axis] * seconds;
+      if (goal && calm.matches) at[axis] = goal[axis];
+    }
+    look();
+    const close = !goal || Math.hypot(goal.x - at.x, goal.y - at.y) < 0.2;
+    if (!grip && close && Math.hypot(speed.x, speed.y) < 3) {
+      speed.x = speed.y = 0;
+      goal = null;
+      frame = 0;
+      return;
+    }
+    frame = requestAnimationFrame(tick);
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  const on = (type, run) =>
+    root.addEventListener(type, run, { signal: quit.signal });
+  on('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    root.setPointerCapture(event.pointerId);
+    grip = { x: event.clientX, y: event.clientY, at: performance.now() };
+    goal = null;
+    speed.x = speed.y = 0;
+  });
+  on('pointermove', (event) => {
+    if (!grip) return;
+    const now = performance.now();
+    const passed = Math.max(now - grip.at, 8) / 1000;
+    const dx = grip.x - event.clientX;
+    const dy = grip.y - event.clientY;
+    at.x += dx;
+    at.y += dy;
+    speed.x += (dx / passed - speed.x) * 0.35;
+    speed.y += (dy / passed - speed.y) * 0.35;
+    grip = { x: event.clientX, y: event.clientY, at: now };
+    wake();
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    on(type, () => {
+      if (grip && (calm.matches || performance.now() - grip.at > 90)) speed.x = speed.y = 0;
+      grip = null;
+      wake();
+    });
+  }
+  on('keydown', (event) => {
+    const way = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[event.key];
+    if (!way) return;
+    event.preventDefault();
+    const stride = read().tile + read().gap;
+    const from = goal ?? at;
+    goal = { x: (Math.round(from.x / stride) + way[0]) * stride, y: (Math.round(from.y / stride) + way[1]) * stride };
+    wake();
+  });
+  const resized = new ResizeObserver(wake);
+  resized.observe(root);
+
+  return {
+    wake,
+    place,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const sorts = 'RagQ&mK8tBe5GsW3kyA?fN2dJhZ%';
+const weights = [860, 300, 620, 760, 440];
+const widths = [78, 122, 96, 112, 84];
+const inks = [1, 0, 0, 1, 0, 0, 0];
+const pick = (list, column, row, a, b) => list.at((column * a + row * b) % list.length);
+
+function fill(column, row) {
+  const sort = document.createElement('div');
+  sort.className = 'sort';
+  sort.toggleAttribute('data-inked', pick(inks, column, row, 3, 5) === 1);
+  sort.style.fontWeight = pick(weights, column, row, 2, 3);
+  sort.style.fontStretch = `${pick(widths, column, row, 3, 1)}%`;
+  sort.append(Object.assign(document.createElement('span'), { textContent: pick(sorts, column, row, 5, 11) }));
+  return sort;
+}
+
+for (const root of document.querySelectorAll('.endless')) {
+  const cells = new Map();
+  createSheet(root, () => ({ tile, gap, friction, bulge }), (view) => {
+    root.style.setProperty('--tile', `${tile}px`);
+    const wanted = new Set();
+    for (let row = view.row; row < view.row + view.rows; row++) {
+      for (let column = view.column; column < view.column + view.columns; column++) {
+        const key = `${column},${row}`;
+        wanted.add(key);
+        if (cells.has(key)) continue;
+        const cell = document.createElement('div');
+        cell.className = 'endless-cell';
+        Object.assign(cell.dataset, { column, row });
+        cell.append(fill(column, row));
+        root.append(cell);
+        cells.set(key, cell);
+      }
+    }
+    for (const [key, cell] of cells) {
+      if (wanted.has(key)) continue;
+      cell.remove();
+      cells.delete(key);
+    }
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coupled carousel</title>
+<style>
+body {
+  margin: 0;
+  background: var(--background, #dde1e5);
+  font-family: 'Mona Sans', system-ui, sans-serif;
+}
+.radio-letter,
+.radio-word {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+.radio-letter {
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font-size: min(44vw, 78vh);
+  font-weight: 720;
+  font-stretch: 88%;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+}
+.radio-word {
+  align-content: center;
+  gap: min(5vh, 34px);
+  background: var(--card, #eef0f2);
+  color: var(--foreground, #14171c);
+  font-size: clamp(30px, 6.4vw, 76px);
+  font-weight: 600;
+  font-stretch: 90%;
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+.radio-code {
+  display: flex;
+  gap: 10px;
+}
+.radio-code i {
+  width: 14px;
+  height: 14px;
+  border-radius: 9px;
+  background: currentColor;
+}
+.radio-code i[data-dash] {
+  width: 46px;
+}
+.coupled {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  height: var(--height);
+  cursor: ns-resize;
+  touch-action: pan-x;
+  user-select: none;
+}
+.coupled:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: -4px;
+}
+.coupled-window {
+  position: relative;
+  overflow: hidden;
+}
+.coupled-reel {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.coupled-cell {
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc(var(--at) * 100%));
+}
+.coupled-reel[data-side='right'] .coupled-cell {
+  transform: translateY(calc(var(--at) * -100%));
+}
+.coupled-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+</style>
+</head>
+<body>
+
+<div class="coupled" role="group" aria-roledescription="carousel" aria-label="Radio alphabet" tabindex="0" style="--height: 100vh">
+  <div class="coupled-window" data-side="left"><div class="coupled-reel" data-side="left"></div></div>
+  <div class="coupled-window" data-side="right"><div class="coupled-reel" data-side="right"></div></div>
+  <span class="coupled-said" role="status"></span>
+</div>
+
+<script type="module">
+const rubber = 0.32;
+const throwing = 0.2;
+const stiffness = 150;
+const damping = 21;
+
+function createReels(root, read, arrived) {
+  const [left, right] = root.querySelectorAll('.coupled-reel');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const final = left.children.length - 1;
+  let place = 0;
+  let speed = 0;
+  let goal = 0;
+  let grip = null;
+  let frame = 0;
+  let last = 0;
+
+  function show() {
+    left.style.transform = `translateY(${-place * 100}%)`;
+    right.style.transform = `translateY(${place * 100}%)`;
+  }
+
+  function tick(now) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    const { stiffness, damping } = read();
+    speed += ((goal - place) * stiffness - speed * damping) * seconds;
+    place += speed * seconds;
+    const resting = calm.matches || (Math.abs(goal - place) < 0.0005 && Math.abs(speed) < 0.005);
+    if (resting) {
+      place = goal;
+      speed = 0;
+    }
+    show();
+    frame = resting ? 0 : requestAnimationFrame(tick);
+  }
+
+  function goTo(next) {
+    goal = Math.min(final, Math.max(0, next));
+    arrived(goal);
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  const on = (type, run) =>
+    root.addEventListener(type, run, { signal: quit.signal });
+  on('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    root.setPointerCapture(event.pointerId);
+    cancelAnimationFrame(frame);
+    frame = 0;
+    speed = 0;
+    const side = (event.target).closest ('.coupled-window')?.dataset.side;
+    grip = { from: event.clientY, start: place, way: side === 'right' ? 1 : -1, at: performance.now() };
+  });
+  on('pointermove', (event) => {
+    if (!grip) return;
+    const { rubber } = read();
+    const raw = grip.start + (grip.way * (event.clientY - grip.from)) / root.clientHeight;
+    const next = raw < 0 ? raw * rubber : raw > final ? final + (raw - final) * rubber : raw;
+    const now = performance.now();
+    speed += ((next - place) / (Math.max(now - grip.at, 8) / 1000) - speed) * 0.4;
+    place = next;
+    grip.at = now;
+    show();
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    on(type, () => {
+      if (!grip) return;
+      if (performance.now() - grip.at > 90) speed = 0;
+      const from = Math.round(grip.start);
+      grip = null;
+      const landed = Math.round(place + speed * read().throwing);
+      goTo(Math.min(from + 2, Math.max(from - 2, landed)));
+    });
+  }
+  on('keydown', (event) => {
+    const keys = { ArrowDown: goal + 1, ArrowRight: goal + 1, ArrowUp: goal - 1, ArrowLeft: goal - 1, Home: 0, End: final };
+    const next = keys[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    goTo(next);
+  });
+  show();
+
+  return {
+    goTo,
+    stop() {
+      cancelAnimationFrame(frame);
+      quit.abort();
+    },
+  };
+}
+
+const alphabet = [
+  ['A', 'Alfa', '.-'],
+  ['F', 'Foxtrot', '..-.'],
+  ['K', 'Kilo', '-.-'],
+  ['M', 'Mike', '--'],
+  ['Q', 'Quebec', '--.-'],
+  ['S', 'Sierra', '...'],
+  ['X', 'X-ray', '-..-'],
+];
+const root = document.querySelector('.coupled');
+const [left, right] = root.querySelectorAll('.coupled-reel');
+const said = root.querySelector('.coupled-said');
+
+alphabet.forEach(([letter, word, code], index) => {
+  const marks = [...code].map((mark) => (mark === '-' ? '<i data-dash></i>' : '<i></i>')).join('');
+  const cell = (inside) => `<div class="coupled-cell" style="--at: ${index}" aria-hidden="${index > 0}">${inside}</div>`;
+  left.insertAdjacentHTML('beforeend', cell(`<div class="radio-letter">${letter}</div>`));
+  right.insertAdjacentHTML('beforeend', cell(`<div class="radio-word">${word}<span class="radio-code">${marks}</span></div>`));
+});
+
+const say = (at) => {
+  said.textContent = `${alphabet[at][0]}, ${alphabet[at][1]}, ${at + 1} of ${alphabet.length}`;
+  for (const reel of [left, right]) [...reel.children].forEach((cell, index) => (cell.ariaHidden = String(index !== at)));
+};
+say(0);
+createReels(root, () => ({ rubber, throwing, stiffness, damping }), say);
+</script>
+</body>
+</html>

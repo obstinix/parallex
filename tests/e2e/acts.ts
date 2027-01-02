@@ -1,0 +1,207 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+
+export type Act = {
+  use: (page: Page) => Promise<void>;
+  keys: (page: Page) => Promise<void>;
+};
+
+export const pause = (page: Page, time: number) => page.evaluate((wait) => new Promise((resolve) => window.stage.clock.real.setTimeout(resolve, wait)), time);
+
+export async function middle(target: Locator) {
+  const box = (await target.boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2, box };
+}
+
+export async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }, steps = 14, release = true) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (let i = 1; i <= steps; i++) {
+    await page.mouse.move(from.x + ((to.x - from.x) * i) / steps, from.y + ((to.y - from.y) * i) / steps);
+    await pause(page, 12);
+  }
+  if (release) await page.mouse.up();
+}
+
+const glide = async (page: Page, points: [number, number][], steps = 16) => {
+  for (const [x, y] of points) await page.mouse.move(x, y, { steps });
+};
+
+export const acts: Record<string, Act> = {
+  'coupled-carousel': {
+    async use(page) {
+      const { x, y, box } = await middle(page.getByRole('group'));
+      await drag(page, { x: x - box.width / 4, y: y + 130 }, { x: x - box.width / 4, y: y - 160 }, 9);
+      await pause(page, 700);
+      await drag(page, { x: x + box.width / 4, y: y - 120 }, { x: x + box.width / 4, y: y + 120 }, 9);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      await expect(page.getByRole('status')).toHaveText('K, Kilo, 3 of 7');
+      await page.keyboard.press('End');
+      await expect(page.getByRole('status')).toHaveText('X, X-ray, 7 of 7');
+    },
+  },
+  'draggable-ticker': {
+    async use(page) {
+      const { x, y } = await middle(page.getByRole('group'));
+      await drag(page, { x: x - 200, y }, { x: x + 260, y }, 8);
+      await pause(page, 900);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('group', { name: 'High water this morning' })).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Space');
+      await expect(page.getByRole('button', { name: 'Run' })).toHaveAttribute('aria-pressed', 'true');
+    },
+  },
+  'endless-grid': {
+    async use(page) {
+      const tray = await middle(page.getByRole('group'));
+      await drag(page, { x: tray.x + 220, y: tray.y + 90 }, { x: tray.x - 260, y: tray.y - 60 }, 10);
+      await pause(page, 500);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('group', { name: 'A tray of wooden type' })).toBeFocused();
+      const middleCell = () => page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)!.closest<HTMLElement>('.endless-cell')!.dataset.column);
+      expect(await middleCell()).toBe('0');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(middleCell).toBe('2');
+    },
+  },
+  'zoom-into-detail': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Balance' }).click();
+      await pause(page, 1500);
+      await page.getByRole('button', { name: 'What the repairer scratched' }).click();
+      await pause(page, 1900);
+    },
+    async keys(page) {
+      const wide = () => page.locator('.zoom-view svg').evaluate((svg) => Number(svg.getAttribute('viewBox')!.split(' ')[2]));
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('+');
+      await expect.poll(wide).toBeLessThan(600);
+      await page.keyboard.press('Escape');
+      await expect.poll(wide).toBeGreaterThan(899);
+    },
+  },
+  sphere: {
+    async use(page) {
+      const ball = await middle(page.getByRole('group'));
+      await drag(page, { x: ball.x - 90, y: ball.y + 40 }, { x: ball.x + 120, y: ball.y - 50 }, 9);
+      await pause(page, 700);
+      const front = await page.evaluate(() => {
+        const tiles = [...document.querySelectorAll<HTMLElement>('.sphere-tile')].sort((a, b) => Number(b.style.zIndex) - Number(a.style.zIndex));
+        const box = tiles[2]!.getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      });
+      await page.mouse.click(front.x, front.y);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('.sphere-tile[data-chosen]')).toBeFocused();
+      await expect(page.getByRole('status')).toHaveText(/, \d+p$/);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.sphere-tile[data-chosen]')).toHaveCount(0);
+    },
+  },
+  'weight-by-distance': {
+    async use(page) {
+      const { box } = await middle(page.locator('.weight'));
+      await page.mouse.move(box.x - 60, box.y + box.height * 0.2);
+      for (let i = 0; i <= 40; i++) {
+        await page.mouse.move(box.x + (box.width * i) / 40, box.y + box.height * (0.2 + 0.6 * (i / 40)));
+        await pause(page, 16);
+      }
+    },
+    async keys(page) {
+      await expect(page.getByRole('heading', { name: 'Heavier the nearer you come' })).toBeVisible();
+    },
+  },
+  'parting-text': {
+    async use(page) {
+      const { box } = await middle(page.locator('.parting'));
+      for (let i = 0; i <= 44; i++) {
+        await page.mouse.move(box.x + box.width * (0.1 + (0.75 * i) / 44), box.y + box.height * (0.25 + 0.45 * Math.sin(i / 14)));
+        await pause(page, 16);
+      }
+    },
+    async keys(page) {
+      await expect(page.getByRole('paragraph')).toContainText('I light the lamp an hour early and keep the kettle on.');
+    },
+  },
+  'snap-to-target': {
+    async use(page) {
+      const spots: [number, number][] = [];
+      for (const name of ['Workshop', 'Talk', 'Ring', 'Open the gate']) {
+        const spot = await middle(page.getByRole('button', { name, exact: true }));
+        spots.push([spot.x + 8, spot.y + 6]);
+      }
+      const { box } = await middle(page.getByRole('group'));
+      await page.mouse.move(box.x + 6, box.y + 6);
+      for (const spot of spots) {
+        await glide(page, [spot], 14);
+        await pause(page, 240);
+      }
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Space');
+      await expect(page.getByRole('button', { name: 'Workshop' })).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.snapping-cursor')).toHaveAttribute('data-held', '');
+    },
+  },
+  'dissolve-and-reform': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Throw it away' }).click();
+      await pause(page, 1500);
+      await page.getByRole('button', { name: 'Bring it back' }).click();
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Bring it back' })).toBeFocused();
+      await expect(page.getByRole('article')).toHaveCount(0);
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('article')).toBeVisible();
+    },
+  },
+  'words-in-filings': {
+    use: (page) => page.getByRole('button').click({ position: { x: 20, y: 20 } }),
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Let go' })).toBeFocused();
+    },
+  },
+  filings: {
+    async use(page) {
+      const pole = await middle(page.getByRole('button').first());
+      await drag(page, pole, { x: pole.x + 260, y: pole.y + 130 }, 26);
+      await pause(page, 300);
+      await page.getByRole('button').nth(1).click();
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'North pole, 28% across, 40% down' })).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Space');
+      await expect(page.getByRole('button', { name: /^South pole, 3\d% across, 40% down/ })).toBeFocused();
+    },
+  },
+  'polarity-switch': {
+    use: (page) => page.getByRole('switch').click(),
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Space');
+      await expect(page.getByRole('switch')).toBeChecked();
+    },
+  },
+};

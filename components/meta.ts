@@ -46,6 +46,7 @@ export type Meta = {
   dependencies: string[];
   props: Prop[];
   demo: Record<string, string | number | boolean>;
+  usage?: string;
   parts: Part[];
   options: Option[];
   spring?: { stiffness: string; damping: string };

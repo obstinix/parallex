@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sphere</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font-family: 'Mona Sans', system-ui, sans-serif;
+}
+.stamps {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+.stamps p {
+  min-height: 24px;
+  margin: 0;
+}
+.stamp {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.stamp text {
+  font: 700 8px 'Mona Sans', system-ui, sans-serif;
+}
+.sphere {
+  position: relative;
+  width: var(--size);
+  aspect-ratio: 1;
+  perspective: 900px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.sphere[data-held] {
+  cursor: grabbing;
+}
+.sphere-tile {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--tile);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground, #14171c);
+  cursor: inherit;
+}
+.sphere-tile:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 4px;
+}
+</style>
+</head>
+<body>
+
+<div class="stamps">
+  <div class="sphere" role="group" aria-label="Stamps of the outer islands" style="--size: min(470px, 88vw)"></div>
+  <p role="status">Sixty-four stamps. Spin, or press one.</p>
+</div>
+
+<script type="module">
+const tile = 62;
+const friction = 1.6;
+const stiffness = 60;
+const grow = 1.9;
+
+function createGlobe(root, read, chosen) {
+  const tiles = [...root.querySelectorAll('.sphere-tile')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  const seats = tiles.map((_, index) => {
+    const y = 1 - ((index + 0.5) / tiles.length) * 2;
+    const ring = Math.sqrt(1 - y * y);
+    const angle = index * 2.399963;
+    return [Math.cos(angle) * ring, y, Math.sin(angle) * ring];
+  });
+  const sizes = tiles.map(() => 1);
+  let turn = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  let spin = { x: 0, y: 0 };
+  let aimed = -1;
+  let grip = null;
+  let frame = 0;
+  let last = 0;
+
+  const seen = ([x, y, z]) => [
+    turn[0] * x + turn[1] * y + turn[2] * z,
+    turn[3] * x + turn[4] * y + turn[5] * z,
+    turn[6] * x + turn[7] * y + turn[8] * z,
+  ];
+
+  function rotate(x, y) {
+    const angle = Math.hypot(x, y);
+    if (angle < 1e-6) return;
+    const [u, v] = [-y / angle, x / angle];
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const t = 1 - c;
+    const by = [c + u * u * t, u * v * t, v * s, u * v * t, c + v * v * t, -u * s, -v * s, u * s, c];
+    const was = turn;
+    turn = was.map((_, i) => {
+      const row = Math.floor(i / 3) * 3;
+      const column = i % 3;
+      return by[row] * was[column] + by[row + 1] * was[column + 3] + by[row + 2] * was[column + 6];
+    });
+  }
+
+  function place() {
+    const { tile, grow } = read();
+    const radius = (root.clientWidth - tile) / 2;
+    tiles.forEach((element, index) => {
+      const [x, y, z] = seen(seats[index]);
+      const depth = (z + 1) / 2;
+      const scale = (0.42 + 0.58 * depth) * sizes[index];
+      const lean = `rotateY(${(Math.asin(Math.max(-1, Math.min(1, x))) * 46).toFixed(2)}deg) rotateX(${(-Math.asin(Math.max(-1, Math.min(1, y))) * 46).toFixed(2)}deg)`;
+      element.style.transform = `translate(-50%, -50%) translate(${(x * radius).toFixed(2)}px, ${(y * radius).toFixed(2)}px) ${index === aimed ? '' : lean} scale(${scale.toFixed(4)})`;
+      element.style.zIndex = String(Math.round(depth * 100) + (sizes[index] > 1.02 ? 100 : 0));
+      element.style.opacity = (0.12 + 0.88 * depth ** 1.6).toFixed(3);
+      element.style.pointerEvents = depth > 0.45 ? '' : 'none';
+    });
+    return grow;
+  }
+
+  function tick(now) {
+    const seconds = Math.min((now - last) / 1000, 0.032);
+    last = now;
+    const { friction, stiffness, grow } = read();
+    if (aimed >= 0 && !grip) {
+      const [x, y, z] = seen(seats[aimed]);
+      const far = Math.atan2(Math.hypot(x, y), z);
+      const way = Math.hypot(x, y) || 1;
+      const brake = Math.sqrt(stiffness) * 1.7;
+      spin.x += ((-x / way) * far * stiffness - spin.x * brake) * seconds;
+      spin.y += ((-y / way) * far * stiffness - spin.y * brake) * seconds;
+      if (calm.matches) spin = { x: 0, y: 0 };
+      if (calm.matches) rotate((-x / way) * far, (-y / way) * far);
+    } else if (!grip) {
+      const slow = Math.exp(-friction * seconds);
+      spin.x *= slow;
+      spin.y *= slow;
+    }
+    if (!grip) rotate(spin.x * seconds, spin.y * seconds);
+    let busy = grip !== null || Math.hypot(spin.x, spin.y) > 0.004;
+    sizes.forEach((size, index) => {
+      const goal = index === aimed ? grow : 1;
+      sizes[index] = calm.matches ? goal : size + (goal - size) * (1 - Math.exp(-11 * seconds));
+      busy ||= Math.abs(goal - sizes[index]) > 0.003;
+    });
+    place();
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function aim(index, focus = false) {
+    aimed = index;
+    tiles.forEach((element, at) => {
+      element.toggleAttribute('data-chosen', at === index);
+      if (index >= 0) element.tabIndex = at === index ? 0 : -1;
+    });
+    if (focus) tiles[index]?.focus({ preventScroll: true });
+    if (index >= 0) chosen(index);
+    wake();
+  }
+
+  function neighbour(from, dx, dy) {
+    const [x, y] = seen(seats[from]);
+    let best = from;
+    let least = Infinity;
+    seats.forEach((seat, index) => {
+      if (index === from) return;
+      const [nx, ny, nz] = seen(seat);
+      const ahead = (nx - x) * dx + (ny - y) * dy;
+      const aside = Math.abs((nx - x) * dy - (ny - y) * dx);
+      const cost = ahead + aside * 2.2 + (1 - nz) * 0.4;
+      if (ahead > 0.06 && cost < least) {
+        least = cost;
+        best = index;
+      }
+    });
+    return best;
+  }
+
+  const on = (type, run) =>
+    root.addEventListener(type, run, { signal: quit.signal });
+  on('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    grip = { x: event.clientX, y: event.clientY, at: performance.now(), moved: 0 };
+    spin = { x: 0, y: 0 };
+  });
+  on('pointermove', (event) => {
+    if (!grip) return;
+    const now = performance.now();
+    const dx = event.clientX - grip.x;
+    const dy = event.clientY - grip.y;
+    grip.moved += Math.hypot(dx, dy);
+    if (grip.moved < 5) return;
+    if (!root.hasAttribute('data-held')) {
+      root.setPointerCapture(event.pointerId);
+      root.setAttribute('data-held', '');
+      aim(-1);
+    }
+    const radius = root.clientWidth / 2;
+    const passed = Math.max(now - grip.at, 8) / 1000;
+    rotate(dx / radius, dy / radius);
+    spin.x += (dx / radius / passed - spin.x) * 0.35;
+    spin.y += (dy / radius / passed - spin.y) * 0.35;
+    Object.assign(grip, { x: event.clientX, y: event.clientY, at: now });
+    wake();
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    on(type, () => {
+      if (grip && performance.now() - grip.at > 90) spin = { x: 0, y: 0 };
+      if (calm.matches) spin = { x: 0, y: 0 };
+      grip = null;
+      wake();
+    });
+  }
+  on('click', (event) => {
+    const held = root.hasAttribute('data-held');
+    root.removeAttribute('data-held');
+    const index = tiles.indexOf((event.target).closest('button'));
+    if (!held || event.detail === 0) aim(index === aimed ? -1 : index);
+  });
+  on('keydown', (event) => {
+    const index = tiles.indexOf(document.activeElement);
+    const way = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+    const step = way[event.key];
+    if (event.key === 'Escape') aim(-1);
+    if (!step || index < 0) return;
+    event.preventDefault();
+    aim(neighbour(index, ...step), true);
+  });
+  const resized = new ResizeObserver(wake);
+  resized.observe(root);
+  rotate(0.5, 0.35);
+  place();
+
+  return {
+    wake,
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const islands = ['Skerrow', 'Ormsay', 'Little Hale', 'Vatra', 'Tern Rock', 'Uist Sound', 'Corran', 'Fleet'];
+const lines = (count, draw) => Array.from({ length: count }, (_, i) => draw(i)).join('');
+const motifs = [
+  (n) => lines(6 + n, (i) => `M6 ${46 - i * 4.4}q10.5 -${6 + n} 21 0t21 0`),
+  (n) => lines(14 + n * 2, (i) => {
+    const a = (i / (14 + n * 2)) * 6.2832;
+    return `M${27 + Math.cos(a) * 8} ${31 + Math.sin(a) * 8}L${27 + Math.cos(a) * 20} ${31 + Math.sin(a) * 20}`;
+  }),
+  (n) => lines(7, (i) => `M6 ${18 + i * 5}l10.5 -${4 + n}l10.5 ${4 + n}l10.5 -${4 + n}l10.5 ${4 + n}`),
+  (n) => lines(5 + n, (i) => `M${24 - 3 * i} 50a${3 * i + 3} ${3.4 * i + 4} 0 0 1 ${6 * i + 6} 0`),
+  (n) => lines(6, (i) => lines(4, (j) => `M${9 + j * 10.5 + (i % 2) * 5} ${14 + i * 7}a4 ${3 + n * 0.5} 0 0 1 8 0`)),
+  (n) => `M27 52V${18 - n}` + lines(5, (i) => `M27 ${48 - i * 7}q-${14 - i * 2} -2 -${14 - i * 2} -9M27 ${48 - i * 7}q${14 - i * 2} -2 ${14 - i * 2} -9`),
+];
+
+const root = document.querySelector('.sphere');
+const said = document.querySelector('[role=status]');
+const names = [];
+root.style.setProperty('--tile', `${tile}px`);
+for (let i = 0; i < 64; i++) {
+  const pence = [1, 2, 5, 9, 12, 20][(i * 7) % 6];
+  const [paper, ink] = i % 5 === 2 ? ['var(--foreground, #14171c)', 'var(--card, #eef0f2)'] : ['var(--card, #eef0f2)', 'currentColor'];
+  names.push(`${islands[(i * 5) % 8]}, ${pence}p`);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'sphere-tile';
+  button.tabIndex = i ? -1 : 0;
+  button.innerHTML = `<svg class="stamp" viewBox="0 0 54 68" role="img" aria-label="${names[i]}">
+    <rect x="1.5" y="1.5" width="51" height="65" fill="${paper}" stroke="var(--background, #dde1e5)" stroke-width="3.4" stroke-dasharray="0 4.27" stroke-linecap="round"/>
+    <path d="${motifs[i % 6](Math.floor(i / 6) % 5)}" fill="none" stroke="${ink}" stroke-width="1.7"/>
+    <text x="48" y="62" text-anchor="end" fill="${ink}">${pence}</text>
+  </svg>`;
+  root.append(button);
+}
+createGlobe(root, () => ({ tile, friction, stiffness, grow }), (index) => {
+  said.textContent = names[index];
+});
+</script>
+</body>
+</html>

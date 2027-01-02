@@ -39,7 +39,7 @@ const VANILLA_MOUNT = `<script>{
   stage.run({ start, refresh() {}, stop() { markup.innerHTML = ''; } });
 }</script>`;
 
-export function stagePages(meta: Meta, sources: Pair<string>, values: Pair<Value[]>) {
+export function stagePages(meta: Meta, sources: Pair<string>, values: Pair<Value[]>, hasDemo = false) {
   const react = `<!doctype html>
 <html lang="en" data-ground="day">
 <head>
@@ -61,7 +61,7 @@ ${given(meta, values.react, styleText(sources.react, values.react, 'tsx'), `styl
   const entry = `import { createElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot, type Root } from 'react-dom/client';
-import { ${meta.exported} as Piece } from './${meta.id}.piece.tsx';
+import { ${hasDemo ? 'Demo' : meta.exported} as Piece } from './${meta.id}.${hasDemo ? 'demo' : 'piece'}.tsx';
 
 const props = ${JSON.stringify(meta.demo)};
 let root: Root | null = null;
