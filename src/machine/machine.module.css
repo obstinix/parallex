@@ -6,6 +6,10 @@
   touch-action: pan-y;
 }
 
+.machine:not([data-hung]) {
+  visibility: hidden;
+}
+
 .holes {
   --pitch: calc(var(--k, 1) * 36px);
   position: absolute;
@@ -72,6 +76,7 @@
 }
 
 .machine[data-phone] {
+  --bearing: 23px;
   --count: 41px;
   --send: 18px;
 }

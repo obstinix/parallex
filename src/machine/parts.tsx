@@ -18,7 +18,7 @@ import pieces from './pieces/pieces.module.css';
 import { Pocket } from './pieces/pocket.tsx';
 import { Rating } from './pieces/rating.tsx';
 
-type Props = { live: Live; k: number; phone: boolean };
+type Props = { live: Live; k: number; phone: boolean; wide: number; tall: number };
 type Entry = { name: string; id?: string; show: ComponentType<Props>; says: (live: Live) => string };
 
 const winds = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'];
@@ -29,11 +29,11 @@ const Switch = ({ live, k, phone }: Props) => {
   return <PolaritySwitch checked={on} label="Release marbles" size={(phone ? 56 : 84) * k} reach={0} />;
 };
 
-const Loudness = ({ live, k, phone }: Props) => {
+const Loudness = ({ live, wide, tall }: Props) => {
   const value = useLive(live, 'volume');
   return (
     <div className={styles.volume} data-covered={value > 84 || undefined}>
-      <Volume lying label="Volume" value={value} width={(phone ? 244 : 480) * k} height={(phone ? 30 : 46) * k} />
+      <Volume lying label="Volume" value={value} width={wide} height={tall} />
     </div>
   );
 };

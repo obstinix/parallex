@@ -5,7 +5,7 @@ import { type Shade, capsules, cast, shadeOf } from './shadow.ts';
 import type { Sound } from './sound.ts';
 import { createWorld, type Marble, type Piece } from './world.ts';
 
-type Moving = Piece & { goalX: number; goalY: number; speedX: number; speedY: number; near: Shade; far: Shade; wrapper: HTMLElement; path: number };
+type Moving = Piece & { goalX: number; goalY: number; speedX: number; speedY: number; near: Shade; far: Shade; wrapper: HTMLElement; path: number; place: string; felt: string; above: boolean };
 type Colours = { ink: string; print: string; wall: string; hole: string; slate: string; marbles: string[]; topstitch: string };
 export type Spot = { id: PartId; x: number; y: number; wide: number; tall: number };
 type Hooks = {
@@ -43,7 +43,7 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
   let soft: Shade;
   let grip: { part: Moving; dx: number; dy: number; fromX: number; fromY: number; moved: boolean; pointer: number } | null = null;
   let hovered: PartId | null = null;
-  let told = false;
+  let swung = '';
   let asleep = false;
 
   for (const part of parts) {
@@ -70,8 +70,13 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
         pen.beginPath();
         pen.roundRect(-w / 2 + 8, -8, 40, 40, 10);
         pen.fill();
-      } else if (id === 'progress') capsules(solid)(pen);
-      else if (id === 'tabs') {
+      } else if (id === 'progress') {
+        capsules(solid)(pen);
+        pen.rotate((part.tilt * Math.PI) / 180);
+        pen.beginPath();
+        pen.roundRect(-w / 2, -t / 2, w, t, 15);
+        pen.fill();
+      } else if (id === 'tabs') {
         pen.rotate((part.tilt * Math.PI) / 180);
         pen.beginPath();
         pen.roundRect(-w / 2, -t / 2 + 36, w, t - 36, 14);
@@ -79,17 +84,29 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
       } else capsules(solid)(pen);
     };
     const blur = R * 0.62;
+    const slope = Math.abs(Math.sin((part.tilt * Math.PI) / 180)) * w;
     Object.assign(part, {
       goalX: part.x,
       goalY: part.y,
       speedX: 0,
       speedY: 0,
       path: 0,
-      near: shadeOf(w * 1.2, t * 1.2, blur, shape as never),
-      far: shadeOf(w * 1.2, t * 1.2, blur * 2.3, shape as never),
+      near: shadeOf(w * 1.2, t * 1.2 + slope, blur, shape as never),
+      far: shadeOf(w * 1.2, t * 1.2 + slope, blur * 2.3, shape as never),
       wrapper: root.querySelector<HTMLElement>(`[data-part-id="${id}"]`)!,
     });
   }
+
+  const ground = {
+    lift: shadeOf(R * 2 + 20, layout.height, R * 0.7, capsules([[0, -layout.height * 0.5 + layout.top, 0, layout.height, R + 6]]) as never),
+    rails: new Map(
+      layout.rails.slice(1).map((rail) => {
+        const [x1, y1, x2, y2, r] = rail;
+        const [x, y] = [(x1 + x2) / 2, (y1 + y2) / 2];
+        return [rail, shadeOf(Math.abs(x2 - x1) + 20, Math.abs(y2 - y1) + 20, R * 0.5, capsules([[x1 - x, y1 - y, x2 - x, y2 - y, r + 1]]) as never)] as const;
+      }),
+    ),
+  };
 
   for (const [id, [x, y]] of found(window.location.search)) {
     const part = parts.find((each) => each.id === id);
@@ -329,12 +346,12 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
     }
   }
 
-  function step() {
+  function step(quiet = false) {
     if (asleep) return;
     carry();
     if (!calm.matches) world.step();
     hear();
-    share_();
+    if (!quiet) share_();
     lamp.x += (lamp.toX - lamp.x) * 0.035;
     lamp.y += (lamp.toY - lamp.y) * 0.035;
   }
@@ -370,12 +387,8 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
       pen.lineTo(layout.liftX, foot + 30);
       pen.stroke();
     };
-    const [dx, dy] = lean(layout.liftX, layout.height * 0.4, 0.8);
-    pen.globalAlpha = 0.24;
-    pen.translate(dx, dy);
-    tube(R + 7, '#000');
-    pen.translate(-dx, -dy);
-    pen.globalAlpha = 1;
+    const [dx] = lean(layout.liftX, layout.height * 0.4, 0.8);
+    cast(pen, ground.lift, layout.liftX + dx, layout.height * 0.5, 0.36);
     tube(R + 6, colours.ink);
     tube(R + 1.6, `color-mix(in srgb, ${colours.ink}, white 14%)`);
     pen.fillStyle = `color-mix(in srgb, ${colours.ink}, white 34%)`;
@@ -400,16 +413,13 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
       const [x1, y1, x2, y2, r] = rail;
       const [sx, sy] = lean((x1 + x2) / 2, (y1 + y2) / 2, 0.8);
       pen.lineCap = 'round';
-      for (const [colour, alpha, ox, oy, grow] of [['#000', 0.2, sx, sy, 2], [colours.ink, 1, 0, 0, 0]] as const) {
-        pen.globalAlpha = alpha;
-        pen.strokeStyle = colour;
-        pen.lineWidth = (r + grow) * 2;
-        pen.beginPath();
-        pen.moveTo(x1 + ox, y1 + oy);
-        pen.lineTo(x2 + ox, y2 + oy);
-        pen.stroke();
-      }
-      pen.globalAlpha = 1;
+      cast(pen, ground.rails.get(rail)!, (x1 + x2) / 2 + sx, (y1 + y2) / 2 + sy, 0.4);
+      pen.strokeStyle = colours.ink;
+      pen.lineWidth = r * 2;
+      pen.beginPath();
+      pen.moveTo(x1, y1);
+      pen.lineTo(x2, y2);
+      pen.stroke();
     }
   }
 
@@ -448,9 +458,12 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
         low.stroke();
         low.setLineDash([]);
       }
-      part.wrapper.style.transform = `translate3d(${(shiftX + (part.x - part.wide / 2) * scale).toFixed(2)}px, ${(shiftY + (part.y - part.tall / 2 + part.hit * 2.4) * scale).toFixed(2)}px, 0) rotate(${part.tilt}deg) scale(${(1 + part.lifted * 0.045).toFixed(4)})`;
-      part.wrapper.style.zIndex = part.lifted > 0.1 ? '2' : '';
-      part.wrapper.style.setProperty('--hit', part.hit.toFixed(3));
+      const place = `translate3d(${(shiftX + (part.x - part.wide / 2) * scale).toFixed(2)}px, ${(shiftY + (part.y - part.tall / 2 + part.hit * 2.4) * scale).toFixed(2)}px, 0) rotate(${part.tilt}deg) scale(${(1 + part.lifted * 0.045).toFixed(4)})`;
+      const hit = part.hit < 0.02 ? '0' : part.hit.toFixed(2);
+      if (place !== part.place) part.wrapper.style.transform = part.place = place;
+      if (hit !== part.felt) part.wrapper.style.setProperty('--hit', (part.felt = hit));
+      const above = part.lifted > 0.1;
+      if (above !== part.above) part.wrapper.style.zIndex = (part.above = above) ? '2' : '';
     }
     if (grip?.moved) dotted(low, grip.part, ...world.rest(grip.part, grip.part.x, grip.part.y));
     for (const marble of world.marbles) {
@@ -468,8 +481,12 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
     }
     const bell = parts.find(({ id }) => id === 'bell');
     if (bell) {
-      bell.wrapper.style.setProperty('--swing', (-world.state.bell).toFixed(4));
-      bell.wrapper.style.setProperty('--clap', (world.state.bellSpeed * -90).toFixed(2));
+      const swing = `${(-world.state.bell).toFixed(3)},${(world.state.bellSpeed * -90).toFixed(1)}`;
+      if (swing !== swung) {
+        swung = swing;
+        bell.wrapper.style.setProperty('--swing', swing.split(',')[0]!);
+        bell.wrapper.style.setProperty('--clap', swing.split(',')[1]!);
+      }
       if (bell.hit > 0.08) {
         high.strokeStyle = colours.ink;
         high.globalAlpha = Math.min(1, bell.hit * 1.3);
@@ -497,6 +514,7 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
       high.globalAlpha = 1;
     }
     const [lx, ly] = toPage(lamp.x, lamp.y);
+    root.toggleAttribute('data-hung', true);
     glow.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0)`;
     void time;
   }
@@ -623,7 +641,6 @@ export function createRun(root: HTMLElement, layout: Layout, hooks: Hooks) {
       world.settle(layout.gap);
       share_();
       draw(0);
-      told = !told;
     },
     warmUp(steps: number) {
       world.settle(steps);

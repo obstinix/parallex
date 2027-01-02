@@ -5,7 +5,7 @@ import { type CSSProperties, type KeyboardEvent, type RefObject, useEffect, useM
 import { codeOf } from '@/library/code.ts';
 import { copyText } from '@/ui/copy-button.tsx';
 import { useGround } from '@/ui/ground.ts';
-import { phone as phoneLayout, type PartId, wide as wideLayout } from './layout.ts';
+import { layoutFor, type PartId } from './layout.ts';
 import { createLive } from './live.ts';
 import styles from './machine.module.css';
 import { shown } from './parts.tsx';
@@ -27,7 +27,8 @@ const WARM = 1500;
 
 export function Machine({ run, sound, phone, size, open, onMoved, onReady }: Props) {
   const root = useRef<HTMLDivElement>(null);
-  const layout = phone ? phoneLayout : wideLayout;
+  const share = phone ? Math.round((size.width / size.height) * 40) / 40 : 2;
+  const layout = useMemo(() => layoutFor(share, 1), [share]);
   const live = useMemo(createLive, [layout]);
   const [spot, setSpot] = useState<Spot | null>(null);
   const [said, setSaid] = useState('');
@@ -91,7 +92,7 @@ export function Machine({ run, sound, phone, size, open, onMoved, onReady }: Pro
             style={{ width: part.wide * k, height: part.tall * k } as CSSProperties}
           >
             <div className={styles.inner} inert aria-hidden="true">
-              <Show live={live} k={k} phone={phone} />
+              <Show live={live} k={k} phone={phone} wide={part.wide * k} tall={part.tall * k} />
             </div>
             <button
               type="button"

@@ -13,6 +13,7 @@ const TRAITS: Traits = { strength: 1, weight: 1, wind: 1, slack: 0.012 };
 const WIDE: Point[] = [[0.845, 0.29], [0.7, 0.5], [0.36, 1.03]];
 const TALL: Point[] = [[0.78, 0.2], [0.56, 0.52], [0.24, 1.02]];
 const ENOUGH = 0.42;
+const BUDGET = 4;
 const SEAMS = 'parallex-seams';
 
 const along = (points: Point[], share: number): Point => {
@@ -56,6 +57,9 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
   let ticks = 0;
   let nick = 0;
   let clothDone = false;
+  let thick = 1;
+  let cost = 0;
+  let weighed = 0;
 
   const isTall = () => width < height;
   const route = () => (isTall() ? TALL : WIDE);
@@ -110,7 +114,7 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
   }
 
   function spin(memory: Memory | null) {
-    const cell = Math.max(11, Math.min(17, Math.sqrt((width * height) / 5900)));
+    const cell = Math.max(11, Math.min(17, Math.sqrt((width * height) / 5900))) * thick;
     weave = createWeave(width, height, cell, () => TRAITS);
     if (memory) weave.recall(memory);
   }
@@ -282,12 +286,31 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
     scrollHand.y += dy * pace;
   }
 
+  function weigh(spent: number) {
+    weighed++;
+    if (weighed < 6) return;
+    cost = cost ? cost + (spent - cost) * 0.08 : spent;
+    if (weighed === 30 && cost > BUDGET && thick === 1 && phase === 'whole' && !hand) {
+      thick = Math.min(1.75, Math.sqrt(cost / (BUDGET * 0.72)));
+      const memory = weave.remember();
+      spin({ ...memory, rips: [] });
+      firstNick();
+      relief = 0;
+      return;
+    }
+    if (weighed % 30 === 0) weave.strive(Math.max(5, Math.min(9, Math.round((9 * BUDGET) / Math.max(BUDGET, cost)))));
+  }
+
   function step() {
     time += FRAME;
     ticks++;
     relief = Math.min(1, relief + 1 / 70);
     steerHands();
-    if (!clothDone) weave.step(time, phase === 'open' ? [] : (machine.current?.bumps() ?? []));
+    if (!clothDone) {
+      const began = performance.now();
+      weave.step(time, phase === 'open' ? [] : (machine.current?.bumps() ?? []));
+      weigh(performance.now() - began);
+    }
     if (phase === 'sewing' && !weave.sewing) {
       keepSeams();
       nick = 0;
@@ -305,17 +328,17 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
 
   function tick(now: number) {
     frame = requestAnimationFrame(tick);
-    owed = Math.min(owed + (last ? now - last : FRAME), FRAME * 3);
+    owed = Math.min(owed + (last ? now - last : FRAME), FRAME * 2);
     last = now;
     let any = false;
     while (owed >= FRAME * 0.98) {
       owed -= FRAME;
-      machine.current?.step();
+      machine.current?.step(phase === 'whole' && ticks % 8 !== 0);
       step();
       any = true;
     }
     if (!any) return;
-    machine.current?.draw(now);
+    if (phase !== 'whole' || ticks % 3 === 0) machine.current?.draw(now);
     if (!clothDone) made.draw(weave, time, relief, lean());
     if (weave.drop === 'gone' && !weave.loose.length && !clothDone) {
       clothDone = true;

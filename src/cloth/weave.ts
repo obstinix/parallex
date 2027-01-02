@@ -13,7 +13,6 @@ type Drop = 'none' | 'popping' | 'falling' | 'gone';
 
 const BLEED = 5;
 const EYE = 1600;
-const ITERATIONS = 9;
 const TETHER = 5;
 const TACK_GAP = 8;
 const REACH = 44;
@@ -96,6 +95,7 @@ export function createWeave(width: number, height: number, cell: number, read: (
   let dropClock = 0;
   let toPop: number[] = [];
   let shed = 0;
+  let effort = 9;
 
   let seed = 20261;
   const chance = () => {
@@ -356,7 +356,7 @@ export function createWeave(width: number, height: number, cell: number, read: (
   }
 
   function relax() {
-    for (let round = 0; round < ITERATIONS; round++) {
+    for (let round = 0; round < effort; round++) {
       if (round % 3 === 0) pullPairs(liveSpans, TETHER, spanX, spanY, 0.9, 0);
       if (round % 3 === 1) pullPairs(liveBends, 2, bendX, bendY, 0, 0.34);
       if (round % 2 === 0) {
@@ -1058,6 +1058,9 @@ export function createWeave(width: number, height: number, cell: number, read: (
   });
 
   return {
+    strive(rounds: number) {
+      effort = rounds;
+    },
     nx,
     ny,
     width,

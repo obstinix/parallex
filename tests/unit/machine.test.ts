@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { phone, wide } from '../../src/machine/layout.ts';
+import { phone, tablet, wide } from '../../src/machine/layout.ts';
 import { createWorld } from '../../src/machine/world.ts';
 
-for (const [name, layout] of Object.entries({ wide, phone })) {
+for (const [name, layout] of Object.entries({ wide, phone, tablet })) {
   test(`${name}: 97 of 100 thrown marbles are counted, and every part is used`, () => {
     const world = createWorld(layout);
     const used = new Set<string>();

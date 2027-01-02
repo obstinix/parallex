@@ -97,35 +97,47 @@ export const wide: Layout = {
   ],
 };
 
-export const phone: Layout = {
-  width: 390,
-  height: 844,
-  marble: 9.5,
-  marbles: 9,
-  peg: 26,
-  gravity: 0.24,
-  flight: 78,
-  rise: 3,
-  gap: 84,
-  top: 92,
-  liftX: 368,
-  liftIn: 342,
-  rails: [
-    [-40, 724, 346, 736, 4],
-    [388, 104, 322, 112, 4],
-    [338, 560, 126, 584, 4],
-  ],
-  parts: [
-    spec('switch', 262, 158, 118, 56, -7, [pill(118, 56)]),
-    spec('volume', 214, 238, 244, 30, -6, [pill(244, 30)]),
-    spec('dial', 50, 352, 84, 84, 0, [ball(0, 0, 42)], 0.2),
-    spec('progress', 104, 470, 168, 84, 4, [[-80, -38, 80, -38, 5]]),
-    spec('send', 228, 522, 104, 46, 0, [pill(104, 46)]),
-    spec('pocket', 294, 332, 108, 88, 0, [
-      [-47, -32, -18, 38, 5],
-      [47, -32, 18, 38, 5],
-    ]),
-    spec('count', 294, 416, 108, 56, 0, []),
-    spec('rating', 156, 652, 176, 76, 0, starsAt(5, 33, 8).map(([x, y]) => ball(x, y, 15.5)), 0.36),
-  ],
-};
+const NARROW = 390;
+const ROOMIEST = 240;
+
+export function tall(room = 0): Layout {
+  const e = Math.round(Math.min(ROOMIEST, Math.max(0, room)));
+  const far = Math.round(e * 0.78);
+  return {
+    width: NARROW + e,
+    height: 844,
+    marble: 9.5,
+    marbles: 9 + Math.round(e / 60),
+    peg: 26,
+    gravity: 0.24,
+    flight: 78,
+    rise: 3,
+    gap: 84,
+    top: 92,
+    liftX: 368 + e,
+    liftIn: 342 + e,
+    rails: [
+      [-40, 724, 346 + e, 736, 4],
+      [388 + e, 104, 322 + e, 112, 4],
+      [338 + e, 560, 126, 584 + e * 0.06, 4],
+    ],
+    parts: [
+      spec('switch', 262 + e, 158, 118, 56, -7, [pill(118, 56)]),
+      spec('volume', 214 + e / 2, 238, 244 + e, 30, -6 + e * 0.008, [pill(244 + e, 30)]),
+      spec('dial', 50, 352, 84, 84, 0, [ball(0, 0, 42)], 0.2),
+      spec('progress', 104 + far / 2, 470, 168 + far, 84, 4 - e * 0.006, [[-80 - far / 2, -38, 80 + far / 2, -38, 5]]),
+      spec('send', 228 + far, 522, 104, 46, 0, [pill(104, 46)]),
+      spec('pocket', 294 + e, 332, 108, 88, 0, [
+        [-47, -32, -18, 38, 5],
+        [47, -32, 18, 38, 5],
+      ]),
+      spec('count', 294 + e, 416, 108, 56, 0, []),
+      spec('rating', 156, 652, 176, 76, 0, starsAt(5, 33, 8).map(([x, y]) => ball(x, y, 15.5)), 0.36),
+    ],
+  };
+}
+
+export const phone = tall();
+export const tablet = tall(196);
+
+export const layoutFor = (width: number, height: number) => (width / height < 0.9 ? tall((width / height) * 844 - NARROW) : wide);

@@ -29,11 +29,15 @@
 }
 
 .bearing b {
-  font-size: calc(var(--k) * 34px);
+  font-size: calc(var(--k) * var(--bearing, 34px));
   font-weight: 620;
   font-stretch: 82%;
   letter-spacing: -0.03em;
   line-height: 1;
+}
+
+.journey {
+  height: 100%;
 }
 
 .journey::before,
@@ -57,7 +61,9 @@
 
 .journey {
   position: relative;
-  padding-top: 27px;
+  padding: 30px 20px 0;
+  border-radius: 20px;
+  background: var(--sheet);
   color: var(--ink);
   font-size: 26px;
   font-weight: 640;
@@ -66,7 +72,8 @@
 }
 
 .journey :global(.guess-line) {
-  margin-top: 12px;
+  height: 72px;
+  margin-top: 6px;
 }
 
 .journey :global(.guess-band) {
