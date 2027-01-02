@@ -48,26 +48,3 @@ jobs:
           name: results-${{ matrix.shard }}
           path: test-results
           retention-days: 7
-
-  forward:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-      contents: read
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: node scripts/forward.ts
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: forward
-      - id: pages
-        uses: actions/deploy-pages@v5
