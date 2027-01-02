@@ -10,7 +10,7 @@ export function TearingCloth({
   onOpen,
   onState,
   begun = true,
-  strength = 36,
+  strength = 105,
   weave = 2.1,
   weight = 14,
   wind = 3,
@@ -86,11 +86,10 @@ function createCloth(root: HTMLElement, read: () => Settings, calls: Calls) {
   let [width, height] = [0, 0];
   let fabric: Weave | null = null;
   let hand: Hand | null = null;
-  let pull: { hand: Hand | null; share: number } | null = null;
+  let pull: ReturnType<typeof createHauls> | null = null;
   let pointer = -1;
   let pressed = false;
   let state: ClothState = 'whole';
-  let first = 0;
   let frame = 0;
   let last = 0;
   let owed = 0;
@@ -98,16 +97,15 @@ function createCloth(root: HTMLElement, read: () => Settings, calls: Calls) {
   let awake = 0;
   let relief = 0;
   let share = 0;
-  let wide = 0;
+  let begun = 0;
   let worn = '';
+  let soon: ReturnType<typeof setTimeout> | undefined;
 
   const breeze = () => Math.min(1, Math.max(0, (awake - time) / 1600));
   const traits = (): Traits => {
     const { strength, weave, weight, wind, fray } = read();
-    return { strength: strength / 36, weave, weight: weight / 14, wind: calm.matches ? 0 : (wind / 3) * breeze(), fray: fray / 40, slack: 0.012 };
+    return { strength: strength / 105, weave, weight: weight / 14, wind: calm.matches ? 0 : (wind / 3) * breeze(), fray: fray / 40, slack: 0.012 };
   };
-  const route = (s: number) => [(1 - s) ** 2 * 0.845 + 2 * s * (1 - s) * 0.7 + s * s * 0.34, (1 - s) ** 2 * 0.32 + 2 * s * (1 - s) * 0.52 + s * s * 1.03] as const;
-
   function turn(next: ClothState) {
     if (next === state) return;
     state = next;
@@ -152,7 +150,7 @@ function createCloth(root: HTMLElement, read: () => Settings, calls: Calls) {
       const long = Math.min(150, width * 0.13);
       fabric.slit(width * 0.78, height * 0.25, long, long * 0.5);
     }
-    first = fabric.torn;
+    begun = fabric.torn;
   }
 
   function fit() {
@@ -172,14 +170,17 @@ function createCloth(root: HTMLElement, read: () => Settings, calls: Calls) {
   }
 
   function drop() {
-    for (const each of [hand, pull?.hand]) if (each) fabric?.letGo(each);
+    if (hand) fabric?.letGo(hand);
+    pull?.stop();
     hand = null;
     pull = null;
   }
 
   function paint() {
     const { weave, fray } = traits();
-    if (fabric) loom?.draw(fabric, time, calm.matches ? 1 : relief, [0.14, 0.42], weave, fray);
+    if (!fabric || !loom || loom.draw(fabric, time, calm.matches ? 1 : relief, [0.14, 0.42], weave, fray)) return;
+    clearTimeout(soon);
+    soon = setTimeout(paint, 16);
   }
 
   function settle(steps: number) {
@@ -192,20 +193,6 @@ function createCloth(root: HTMLElement, read: () => Settings, calls: Calls) {
     turn('open');
   }
 
-  function near(x: number, y: number) {
-    for (const [dx, dy] of [[0, 0], [-0.03, 0.05], [0.03, 0.06], [-0.06, 0.1], [0, 0.14], [-0.1, 0.02]] as const) {
-      const found = fabric!.grab((x + dx) * width, (y + dy) * height, 44);
-      if (found?.grip.length) return found;
-    }
-    return null;
-  }
-
-  function lead(s: number) {
-    if (!pull?.hand) return;
-    const [x, y] = route(s * s * (3 - 2 * s));
-    [pull.hand.x, pull.hand.y] = [x * width, y * height];
-  }
-
   function tear() {
     if (state === 'open' || state === 'sewing') return;
     if (!fabric) {
@@ -214,11 +201,10 @@ function createCloth(root: HTMLElement, read: () => Settings, calls: Calls) {
       return tell();
     }
     drop();
-    if (fabric.torn > first + 90) fall();
-    else pull = { hand: near(...route(0)), share: 0 };
+    pull = createHauls(fabric);
     if (!calm.matches) return wake();
-    for (let s = 0; pull && s < 0.8; s += 0.008) {
-      lead(s);
+    for (let n = 0; n < pull.long * 0.62; n++) {
+      pull.step();
       settle(1);
     }
     drop();
@@ -241,7 +227,7 @@ function createCloth(root: HTMLElement, read: () => Settings, calls: Calls) {
     if (!calm.matches) return wake();
     for (let n = 0; n < 600 && fabric.sewing; n++) settle(1);
     settle(30);
-    first = 0;
+    begun = 0;
     turn('whole');
     paint();
     tell();
@@ -250,22 +236,15 @@ function createCloth(root: HTMLElement, read: () => Settings, calls: Calls) {
   function step() {
     time += tick;
     relief = Math.min(1, relief + 0.016);
-    if (pull) {
-      pull.share += 0.0086;
-      lead(Math.min(1, pull.share));
-      if (pull.share > 1.02) fall();
-    }
+    if (pull?.step()) fall();
     fabric!.step(time);
+    if (fabric!.drop !== 'none') turn('open');
     if (state === 'sewing' && !fabric!.sewing) {
-      first = 0;
+      begun = 0;
       turn('whole');
     }
-    if (state === 'whole' && fabric!.torn > first + 4) turn('torn');
-    if (Math.round(time / tick) % 10) return;
-    tell();
-    if (state !== 'torn' || hand || pull) return;
-    wide = share > 0.42 ? wide + 1 : 0;
-    if (wide > 2) fall();
+    if (state === 'whole' && fabric!.torn > begun + 4) turn('torn');
+    if (Math.round(time / tick) % 10 === 0) tell();
   }
 
   function run(now: number) {
@@ -310,7 +289,12 @@ function createCloth(root: HTMLElement, read: () => Settings, calls: Calls) {
 
   root.addEventListener('pointerdown', (event) => {
     pressed = false;
-    if (event.button !== 0 || !covers(event)) return;
+    if (event.button !== 0 || !fabric || state === 'open' || state === 'sewing') return;
+    const on = covers(event);
+    if (!on && (event.target as Element).closest('a, button, input, select, textarea, [tabindex]')) return;
+    const edge = fabric.grab(...spot(event));
+    if (edge) fabric.letGo(edge);
+    if (!on && !edge) return;
     event.stopPropagation();
     if (event.pointerType === 'mouse') event.preventDefault();
     pressed = true;
@@ -328,7 +312,7 @@ function createCloth(root: HTMLElement, read: () => Settings, calls: Calls) {
       event.stopPropagation();
       if (calm.matches) {
         settle(2);
-        if (state === 'whole' && fabric!.torn > first + 4) turn('torn');
+        if (state === 'whole' && fabric!.torn > begun + 4) turn('torn');
         paint();
       }
       return;
@@ -371,6 +355,7 @@ function createCloth(root: HTMLElement, read: () => Settings, calls: Calls) {
     sew,
     wake,
     stop() {
+      clearTimeout(soon);
       cancelAnimationFrame(frame);
       resized.disconnect();
       quit.abort();
@@ -408,7 +393,7 @@ function hem(brush: CanvasRenderingContext2D, width: number, height: number, thr
 type Head = { at: number; dx: number; dy: number };
 type Rip = { path: number[]; heads: [Head | null, Head | null] };
 type Grip = { point: number; x: number; y: number; weight: number };
-type Hand = { x: number; y: number; grip: Grip[]; rage: number; atX: number; atY: number };
+type Hand = { x: number; y: number; grip: Grip[]; rage: number; atX: number; atY: number; fromX: number; fromY: number; far: number; spent: number; force: number };
 type Bump = { x: number; y: number; radius: number; height: number };
 type Traits = { strength: number; weave: number; weight: number; wind: number; fray: number; slack: number };
 type Stitch = { x: number; y: number; nx: number; ny: number; at: number };
@@ -416,7 +401,7 @@ type Seam = { line: [x: number, y: number][]; stitches: Stitch[] };
 type Memory = { seams: Seam[]; rips: [x: number, y: number][][]; gone: boolean };
 type Loose = { x: number; y: number; z: number; vx: number; vy: number; turn: number; spin: number; size: number; kind: 'tack' | 'thread' };
 type Weave = ReturnType<typeof createWeave>;
-type Drop = 'none' | 'popping' | 'falling' | 'gone';
+type Drop = 'none' | 'popping' | 'falling' | 'aside' | 'gone';
 
 function createWeave(width: number, height: number, cell: number, read: () => Traits) {
   const BLEED = 5;
@@ -431,6 +416,25 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
   const FLATTEN = 62;
   const HOIST = 46;
   const STITCH = 11;
+  const ASIDE = 74;
+  const LINGER = 38;
+  const HOLD = 0.4;
+  const LOAD = 0.8;
+  const HEM = 2;
+  const WHOLE = 1.05;
+  const TIP = 0.34;
+  const WEAR = 0.3;
+  const RIM = 0.6;
+  const TACK = 0.62;
+  const GIVE = 2.1;
+  const PACE = 2;
+  const unit = Math.min(1.7, Math.sqrt(width * height) / 887);
+  const LONGEST = (width < height ? 0.58 : 0.75) * Math.min(width, height);
+  const SPRING = Math.max(108 * unit, 90);
+  const REAL = Math.min(300, 0.42 * Math.min(width, height));
+  const EARNED = 4;
+  const OPEN = 0.45;
+  const near = REACH * 3.4 * unit;
   const nx = Math.round((width + BLEED * 2) / cell) + 1;
   const ny = Math.round((height + BLEED * 2) / cell) + 1;
   const stepX = (width + BLEED * 2) / (nx - 1);
@@ -446,6 +450,7 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
   const T = new Float32Array(most * 2);
   const fray = new Float32Array(most * 2);
   const lean = new Float32Array(most * 2);
+  const tired = new Float32Array(most * 2);
   const inverse = new Float32Array(most).fill(1);
   const pinned = new Uint8Array(most);
   const held = new Uint8Array(most);
@@ -453,6 +458,8 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
   const home = new Float32Array(places * 2);
   const touched = new Uint8Array(places);
   const limp = new Uint8Array(places);
+  const loaded = new Uint8Array(places);
+  const railed = new Uint8Array(places);
   const tacks: number[] = [];
   let count = places;
   let spare: number[] = [];
@@ -497,12 +504,15 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
   let clock = 0;
   let lastStart = -99;
   let lastPop = -99;
-  let lastHeld = -99;
   let drop: Drop = 'none';
   let dropClock = 0;
   let toPop: number[] = [];
   let shed = 0;
   let effort = 9;
+  let hauls = 0;
+  let ready = false;
+  let puff = 0;
+  let weary = 0;
 
   let seed = 20261;
   const chance = () => {
@@ -554,6 +564,10 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
       T[v * 2] = home[v * 2]! / width;
       T[v * 2 + 1] = home[v * 2 + 1]! / height;
       const inside = i > 0 && j > 0 && i < nx - 1 && j < ny - 1;
+      if (j === 1 && i > 0 && i < nx - 1) {
+        railed[v] = pinned[v] = 1;
+        inverse[v] = 0;
+      }
       const rowed = (j === 1 || j === ny - 2) && along.has(i);
       const stood = (i === 1 || i === nx - 2) && aside.has(j);
       if (inside && (rowed || stood)) {
@@ -613,6 +627,8 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
     }
     T[copy * 2] = T[from * 2]!;
     T[copy * 2 + 1] = T[from * 2 + 1]!;
+    tired[copy * 2] = tired[from * 2]!;
+    tired[copy * 2 + 1] = tired[from * 2 + 1]!;
     org[copy] = org[from]!;
     inverse[copy] = 1;
     pinned[copy] = held[copy] = 0;
@@ -706,6 +722,14 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
       if (whole) long.push(v, v + TETHER * stride);
     }
     liveSpans = Int32Array.from(long);
+    loaded.fill(0);
+    for (let i = 0; i < nx; i++) {
+      let under = false;
+      for (let j = 1; j < ny; j++) {
+        if ((i && cut[edgeH(i - 1, j)]) || (i < nx - 1 && cut[edgeH(i, j)])) under = true;
+        if (under) loaded[j * nx + i] = 1;
+      }
+    }
   }
 
   const spanX = stepX * TETHER * slack;
@@ -808,12 +832,24 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
     }
   }
 
+  const swellOf = (x: number, y: number) => Math.sin(Math.PI * Math.min(1, Math.max(0, x / width))) * Math.sin(Math.PI * Math.min(1, Math.max(0, y / height)) * 1.5 + 0.5) * 2.6;
+
+  function ringAt(x: number): [number, number] {
+    const s = Math.min(1, dropClock / ASIDE);
+    const lead = width * (1.02 - 1.3 * s * s * (3 - 2 * s));
+    const packed = lead - (width - x) * 0.13;
+    if (packed >= x) return [x, 0];
+    return [packed, Math.sin(x * 0.085) * 30 * Math.min(1, (x - packed) / 120)];
+  }
+
   function integrate(time: number) {
     const { weight, wind } = read();
     const falling = drop === 'falling';
     const gust = (0.55 + 0.45 * Math.sin(time * 0.00063)) * wind * 0.075;
     const floor = falling ? height * 0.9 + Math.max(0, dropClock - 46) ** 2 * 0.24 : 1e9;
     breathe(time);
+    puff *= 0.93;
+    const swell = puff > 0.004 ? puff : 0;
     for (let v = 0; v < count; v++) {
       const o = org[v]!;
       if (o < 0) continue;
@@ -823,6 +859,13 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
       const z = P[at + 2]!;
       const hx = home[o * 2]!;
       const hy = home[o * 2 + 1]!;
+      if (pinned[v] && drop === 'aside') {
+        const [rx, rz] = ringAt(hx);
+        P[at] = Q[at] = x + (rx - x) * 0.55;
+        P[at + 1] = Q[at + 1] = y + (hy - y) * 0.3;
+        P[at + 2] = Q[at + 2] = z + (rz - z) * 0.55;
+        continue;
+      }
       if (pinned[v]) {
         P[at] = Q[at] = x + (hx - x) * 0.3;
         P[at + 1] = Q[at + 1] = y + (hy - y) * 0.3;
@@ -837,13 +880,13 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
       Q[at + 1] = y;
       Q[at + 2] = z;
       const away = Math.abs(x - hx) + Math.abs(y - hy);
-      const pull = falling ? 0.62 : limp[o] ? 0.46 : 0.035 + 0.2 * Math.min(1, Math.max(0, (away - 9) / 42));
+      const pull = falling ? 0.62 : drop !== 'none' ? 0.44 * unit : limp[o] ? 0.46 * unit : loaded[o] ? LOAD * unit : 0.035 + 0.2 * Math.min(1, Math.max(0, (away - 9) / 42));
       const i = (o % nx) * 3;
       const j = ((o / nx) | 0) * 3;
       const breath = waveX[i]! * waveY[j]! + waveX[i + 1]! * waveY[j + 1]! - waveX[i + 2]! * waveY[j + 2]!;
       P[at] = x + vx;
       P[at + 1] = y + vy + pull * weight;
-      P[at + 2] = z + vz + breath * gust - z * 0.0012;
+      P[at + 2] = z + vz + breath * gust - z * 0.0012 + (swell && swell * swellOf(hx, hy));
       const ground = floor - (1 - hy / height) * 58;
       if (P[at + 1]! > ground) {
         P[at + 1] = Q[at + 1] = ground;
@@ -943,20 +986,6 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
     return largest;
   }
 
-  function strainAcross(v: number, flat: boolean) {
-    const [i, j] = [v % nx, Math.floor(v / nx)];
-    let sum = 0;
-    let found = 0;
-    for (const way of [-1, 1]) {
-      const [x, y] = flat ? [i, j + way] : [i + way, j];
-      if (x < 0 || y < 0 || x >= nx || y >= ny) continue;
-      const edge = flat ? edgeTo(i, j, 0, way) : edgeTo(i, j, way, 0);
-      sum += stretchOf(edge);
-      found++;
-    }
-    return found ? sum / found : 1;
-  }
-
   function shake(v: number, number: number, rage: number) {
     for (let n = 0; n < number; n++) {
       if (loose.length > 90) return;
@@ -975,19 +1004,51 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
     }
   }
 
+  const allowed = (hand: Hand) => {
+    const { strength } = read();
+    const due = (Math.max(0, hand.far - SPRING * strength) * GIVE * (0.86 + 0.24 * hand.rage) * hand.force) / strength;
+    return (LONGEST * (1 + WEAR * Math.max(0, hauls - 2)) * (1 - Math.exp(-due / LONGEST))) / ((stepX + stepY) / 2);
+  };
+
+  function pulling(v: number) {
+    let best: Hand | null = null;
+    let least = 1e9;
+    for (const hand of hands) {
+      const away = Math.hypot(P[v * 3]! - hand.atX, P[v * 3 + 1]! - hand.atY);
+      if (away < least) [least, best] = [away, hand];
+    }
+    return best;
+  }
+
+  const threadsAt = (v: number, flat: boolean) => {
+    const [i, j] = [v % nx, Math.floor(v / nx)];
+    let most = 1;
+    for (const way of [-1, 1]) {
+      const [x, y] = flat ? [i, j + way] : [i + way, j];
+      if (x < 0 || y < 0 || x >= nx || y >= ny) continue;
+      most = Math.max(most, stretchOf(flat ? edgeTo(i, j, 0, way) : edgeTo(i, j, way, 0)));
+    }
+    return most;
+  };
+
+  const hemmed = (v: number) => {
+    const [i, j] = [v % nx, Math.floor(v / nx)];
+    return i < HEM || j < HEM || i >= nx - HEM || j >= ny - HEM;
+  };
+
   function grow() {
     const { strength } = read();
-    if (hands.length) lastHeld = clock;
-    if (clock - lastHeld > 10) return 0;
-    const rage = hands.reduce((most, hand) => Math.max(most, hand.rage), 0);
-    const limit = (0.1 + 0.05 * rage) * strength;
-    let left = 4;
+    if (!hands.length) return;
+    const limit = 1 + TIP * strength;
+    const found: { rip: Rip; end: 0 | 1; edge: number; to: number; dx: number; dy: number; strain: number; hand: Hand }[] = [];
     for (const rip of rips) {
       for (const end of [0, 1] as const) {
         const head = rip.heads[end];
-        if (!head || !left) continue;
+        if (!head) continue;
+        const hand = pulling(head.at);
+        if (!hand) return;
         const [i, j] = [head.at % nx, Math.floor(head.at / nx)];
-        let best = 0;
+        let best = limit;
         let chosen: { edge: number; to: number; dx: number; dy: number } | null = null;
         for (const [dx, dy, straight] of [
           [head.dx, head.dy, true],
@@ -999,54 +1060,79 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
           const edge = edgeTo(i, j, dx, dy);
           const to = y * nx + x;
           if (cut[edge]) continue;
-          const strain = strainAcross(head.at, dx !== 0) * 0.55 + strainAcross(to, dx !== 0) * 0.45 - 1;
-          const bias = (straight ? 1.12 - rage * 0.1 : 0.84 + rage * 0.1) * (1 + (chance() - 0.5) * (0.04 + rage * 0.5)) * (seamed[edge] ? 0.5 : 1) * (held[to] ? 0.3 : 1);
-          if (strain * bias > best) {
-            best = strain * bias;
+          const strain = threadsAt(head.at, dx !== 0) * 0.6 + threadsAt(to, dx !== 0) * 0.4;
+          const bias = (straight ? 1.1 - hand.rage * 0.08 : 0.86 + hand.rage * 0.08) * (1 + (chance() - 0.5) * (0.04 + hand.rage * 0.2)) * (seamed[edge] || hemmed(head.at) ? 0.5 : 1) * (held[to] ? 0.3 : 1);
+          const felt = 1 + (strain - 1) * bias;
+          if (felt > best) {
+            best = felt;
             chosen = { edge, to, dx, dy };
           }
         }
-        if (!chosen || best < limit) continue;
-        const { edge, to, dx, dy } = chosen;
-        const meets = touched[to] === 1;
-        sever(edge);
-        left--;
-        if (end) rip.path.push(to);
-        else rip.path.unshift(to);
-        const [x, y] = [to % nx, Math.floor(to / nx)];
-        const atBorder = x === 0 || y === 0 || x === nx - 1 || y === ny - 1;
-        rip.heads[end] = meets || atBorder ? null : { at: to, dx, dy };
-        if (chance() < 0.16 + rage * 0.3) shake(head.at, 1, rage);
+        if (chosen) found.push({ rip, end, ...chosen, strain: best, hand });
       }
     }
-    return left;
+    found.sort((a, b) => b.strain - a.strain);
+    for (const { rip, end, edge, to, dx, dy, hand } of found.slice(0, PACE)) {
+      if (cut[edge] || hand.spent >= allowed(hand)) continue;
+      const meets = touched[to] === 1;
+      const from = rip.heads[end]!.at;
+      sever(edge);
+      hand.spent++;
+      if (end) rip.path.push(to);
+      else rip.path.unshift(to);
+      const [x, y] = [to % nx, Math.floor(to / nx)];
+      const atBorder = x === 0 || y === 0 || x === nx - 1 || y === ny - 1;
+      rip.heads[end] = meets || atBorder ? null : { at: to, dx, dy };
+      if (chance() < 0.16 + hand.rage * 0.3) shake(from, 1, hand.rage);
+    }
   }
 
   function begin() {
     const { strength } = read();
     if (!hands.length || clock - lastStart < 16) return;
-    const limit = 1 + 0.36 * strength;
-    let best = limit;
+    let best = strength;
     let chosen = -1;
     for (let edge = 0; edge < grain; edge++) {
-      const at = side[edge * 4]! * 3;
-      let near = 1e9;
-      for (const hand of hands) near = Math.min(near, Math.abs(P[at]! - hand.atX) + Math.abs(P[at + 1]! - hand.atY));
-      const now = longOf(edge, 0) / rest[edge]! - Math.min(0.5, Math.max(0, near - 90) / 700);
-      if (now <= best || cut[edge] || now <= best * (seamed[edge] ? 1.4 : 1)) continue;
+      if (cut[edge]) continue;
       const v = ends[edge * 2]!;
+      const torn = touched[v] || touched[ends[edge * 2 + 1]!];
+      const now = ((torn ? stretchOf(edge) : longOf(edge, 0) / rest[edge]!) - 1) / (torn ? RIM : WHOLE) / (seamed[edge] ? 2 : 1);
+      if (now <= best) continue;
       const [i, j] = [v % nx, Math.floor(v / nx)];
+      if (i < HEM || j < HEM || i >= nx - HEM || j >= ny - HEM) continue;
       const close = rips.some(({ heads }) => heads.some((head) => head && Math.abs((head.at % nx) - i) + Math.abs(Math.floor(head.at / nx) - j) < START_GAP));
-      if (close || i < 2 || j < 2 || i > nx - 3 || j > ny - 3) continue;
+      if (close) continue;
       best = now;
       chosen = edge;
     }
     if (chosen < 0) return;
     const [a, b] = [ends[chosen * 2]!, ends[chosen * 2 + 1]!];
-    const v = held[a] && !held[b] ? b : a;
-    if (touched[v]) return;
+    const v = touched[a] !== touched[b] ? (touched[a] ? a : b) : held[a] && !held[b] ? b : a;
+    const hand = pulling(v);
+    if (!hand || allowed(hand) - hand.spent < 2) return;
     const [dx, dy] = chosen < across ? [0, 1] : [1, 0];
-    open(v, dx, dy);
+    if (touched[v]) split(v, dx, dy);
+    else open(v, dx, dy);
+    hand.spent += 2;
+  }
+
+  function split(v: number, dx: number, dy: number) {
+    const [i, j] = [v % nx, Math.floor(v / nx)];
+    let best = 0;
+    let way = 0;
+    for (const sign of [-1, 1]) {
+      const [x, y] = [i + dx * sign, j + dy * sign];
+      if (x < HEM || y < HEM || x >= nx - HEM || y >= ny - HEM) continue;
+      const to = y * nx + x;
+      if (touched[to] || cut[edgeTo(i, j, dx * sign, dy * sign)]) continue;
+      const strain = threadsAt(to, dx !== 0);
+      if (strain > best) [best, way] = [strain, sign];
+    }
+    if (!way) return;
+    const to = v + (dx + dy * nx) * way;
+    sever(edgeTo(i, j, dx * way, dy * way));
+    rips.push({ path: [v, to], heads: [null, { at: to, dx: dx * way, dy: dy * way }] });
+    lastStart = clock;
   }
 
   function open(v: number, dx: number, dy: number) {
@@ -1061,11 +1147,34 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
     lastStart = clock;
   }
 
-  function popTack(v: number) {
-    const fan = fans[v]!;
-    for (const t of fan) {
-      const k = origin[t * 3] === v ? 0 : origin[t * 3 + 1] === v ? 1 : 2;
-      const copy = corner[t * 3 + k]!;
+  const copyIn = (t: number, v: number) => corner[t * 3 + (origin[t * 3] === v ? 0 : origin[t * 3 + 1] === v ? 1 : 2)]!;
+
+  function slacken(v: number) {
+    if (!railed[v]) return;
+    for (const way of [-1, 1]) {
+      for (let w = v + way; railed[w] && !tacks.includes(w); w += way) {
+        for (const t of fans[w]!) {
+          const copy = copyIn(t, w);
+          pinned[copy] = 0;
+          inverse[copy] = 1;
+        }
+      }
+    }
+  }
+
+  function fasten(on: boolean) {
+    for (let v = 0; v < places; v++) {
+      if ((!railed[v] && !tacks.includes(v)) || isPinned(v)) continue;
+      const copy = copyIn(fans[v]![0]!, v);
+      pinned[copy] = on ? 1 : 0;
+      inverse[copy] = on ? 0 : 1;
+    }
+  }
+
+  function popTack(v: number, hard = false) {
+    slacken(v);
+    for (const t of fans[v]!) {
+      const copy = copyIn(t, v);
       if (!pinned[copy]) continue;
       pinned[copy] = 0;
       inverse[copy] = 1;
@@ -1080,23 +1189,50 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
         size: 5,
         kind: 'tack',
       });
+      if (hard) jolt(P[copy * 3]!, P[copy * 3 + 1]!);
       return;
     }
   }
 
-  const isPinned = (v: number) => fans[v]!.some((t) => pinned[corner[t * 3 + (origin[t * 3] === v ? 0 : origin[t * 3 + 1] === v ? 1 : 2)]!]);
+  function jolt(x: number, y: number) {
+    for (let v = 0; v < count; v++) {
+      if (org[v]! < 0 || pinned[v]) continue;
+      const away = Math.hypot(P[v * 3]! - x, P[v * 3 + 1]! - y) / (150 * unit);
+      if (away >= 1) continue;
+      Q[v * 3 + 1] = Q[v * 3 + 1]! - (1 - away) * 5;
+      Q[v * 3 + 2] = Q[v * 3 + 2]! - (1 - away) * 9;
+    }
+  }
+
+  const isPinned = (v: number) => fans[v]!.some((t) => pinned[copyIn(t, v)]);
 
   function strainTacks() {
     const { strength } = read();
-    if (clock - lastPop < 11) return;
+    if (!hands.length || clock - lastPop < 30) return;
+    let best = TACK * strength;
+    let chosen = -1;
     for (const v of tacks) {
       if (!isPinned(v)) continue;
-      const strain = Math.max(strainAcross(v, true), strainAcross(v, false)) - 1;
-      if (strain < 0.3 * strength) continue;
-      popTack(v);
-      lastPop = clock;
-      return;
+      if (!hands.some((hand) => hand.far > SPRING * 1.6 * strength && Math.hypot(home[v * 2]! - hand.atX, home[v * 2 + 1]! - hand.atY) < near)) continue;
+      const strain = Math.max(threadsAt(v, true), threadsAt(v, false)) - 1;
+      if (strain <= best) continue;
+      best = strain;
+      chosen = v;
     }
+    if (chosen < 0) return;
+    popTack(chosen, true);
+    lastPop = clock;
+  }
+
+  function judge() {
+    for (const hand of hands) {
+      const far = Math.hypot(hand.x - hand.fromX, hand.y - hand.fromY);
+      if (hand.far < REAL && far >= REAL) hauls++;
+      hand.far = Math.max(hand.far, far);
+    }
+    if (ready || clock % 6) return;
+    const hung = tacks.some((v) => Math.floor(v / nx) === 1 && isPinned(v));
+    ready = !hung || (hauls >= EARNED && share() > OPEN);
   }
 
   function steer() {
@@ -1110,8 +1246,8 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
         if (org[point]! < 0) continue;
         const at = point * 3;
         if (weight > 0.1) held[org[point]!] = 1;
-        P[at] = P[at]! + (hand.atX + x * 0.9 - P[at]!) * 0.62 * weight;
-        P[at + 1] = P[at + 1]! + (hand.atY + y * 0.9 - P[at + 1]!) * 0.62 * weight;
+        P[at] = P[at]! + (hand.atX + x * 0.8 - P[at]!) * 0.55 * weight;
+        P[at + 1] = P[at + 1]! + (hand.atY + y * 0.8 - P[at + 1]!) * 0.55 * weight;
         P[at + 2] = P[at + 2]! + (LIFT * weight - P[at + 2]!) * 0.16;
       }
     }
@@ -1119,7 +1255,7 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
 
   function weigh(on: boolean) {
     for (const { grip } of hands) {
-      for (const { point, weight } of grip) if (!pinned[point]) inverse[point] = on ? 1 - weight * 0.9 : 1;
+      for (const { point, weight } of grip) if (!pinned[point]) inverse[point] = on ? 1 - weight * HOLD : 1;
     }
   }
 
@@ -1223,26 +1359,12 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
         P[v * 3 + 2] = Q[v * 3 + 2] = Math.sin(home[o * 2 + 1]! * 0.09) * 22 + 20;
       }
     }
-    for (const v of tacks) {
-      if (isPinned(v)) continue;
-      const t = fans[v]![0]!;
-      const copy = corner[t * 3 + (origin[t * 3] === v ? 0 : origin[t * 3 + 1] === v ? 1 : 2)]!;
-      pinned[copy] = raised ? 0 : 1;
-      inverse[copy] = raised ? 1 : 0;
-    }
+    fasten(!raised);
     drop = 'none';
+    hauls = 0;
+    ready = false;
     sewing = { clock: 0, from: FLATTEN + (raised ? HOIST : 0), frames: Math.min(300, 96 + whole * 0.85), edges: list, done: 0, raised };
     return true;
-  }
-
-  function retack() {
-    for (const v of tacks) {
-      if (isPinned(v)) continue;
-      const t = fans[v]![0]!;
-      const copy = corner[t * 3 + (origin[t * 3] === v ? 0 : origin[t * 3 + 1] === v ? 1 : 2)]!;
-      pinned[copy] = 1;
-      inverse[copy] = 0;
-    }
   }
 
   function release() {
@@ -1254,25 +1376,70 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
     toPop = tacks.filter(isPinned).sort((a, b) => late(a) - late(b));
   }
 
+  function drawAside() {
+    if (drop !== 'none' || sewing) return;
+    hands = [];
+    drop = 'aside';
+    dropClock = 0;
+    for (const v of tacks) if (!railed[v] && isPinned(v)) popTack(v);
+    loose = loose.filter((each) => each.kind === 'thread');
+  }
+
   function fall() {
     if (drop === 'none' || drop === 'gone') return;
     dropClock++;
+    if (drop === 'aside') {
+      if (dropClock > ASIDE + 16) drop = 'gone';
+      return;
+    }
     if (drop === 'popping') {
-      const pace = Math.max(1, Math.ceil(toPop.length / Math.max(1, 52 - dropClock)));
-      for (let n = 0; n < pace; n++) {
-        const v = toPop.shift();
-        if (v !== undefined) popTack(v);
+      if (toPop.length > 1) {
+        const pace = Math.max(1, Math.ceil(toPop.length / Math.max(1, 46 - dropClock)));
+        for (let n = 0; n < pace && toPop.length > 1; n++) popTack(toPop.shift()!);
+        if (toPop.length === 1) dropClock = 100;
+        return;
       }
-      if (!toPop.length) {
-        drop = 'falling';
-        dropClock = 0;
-      }
+      if (toPop.length && dropClock < 100 + LINGER) return;
+      for (const v of toPop) popTack(v, true);
+      toPop = [];
+      drop = 'falling';
+      dropClock = 0;
       return;
     }
     if (dropClock < 30) return;
     let low = true;
     for (let v = 0; v < count && low; v += 5) if (org[v]! >= 0 && P[v * 3 + 1]! < height + 30) low = false;
     if (low || dropClock > 260) drop = 'gone';
+  }
+
+  function wear() {
+    if (hands.length) weary = clock + 240;
+    if (clock > weary) return;
+    const last = count * 2;
+    const fade = hands.length ? 0.984 : 0.972;
+    for (let at = 0; at < last; at++) tired[at] = tired[at]! * fade;
+    for (let edge = 0; edge < grain; edge++) {
+      if (cut[edge]) continue;
+      const a = side[edge * 4]! * 2;
+      const b = side[edge * 4 + 1]! * 2;
+      for (let k = 0; k < 2; k++) {
+        const share = (tired[b + k]! - tired[a + k]!) * 0.05;
+        tired[a + k] = tired[a + k]! + share;
+        tired[b + k] = tired[b + k]! - share;
+      }
+    }
+    if (!hands.length) return;
+    for (let edge = 0; edge < grain; edge++) {
+      if (cut[edge]) continue;
+      const tight = (longOf(edge, 0) / rest[edge]! - 1.1) / 0.95;
+      if (tight <= 0) continue;
+      const k = edge < across ? 1 : 0;
+      const most = Math.min(1, tight);
+      for (const slot of twin[edge] ? [0, 1, 2, 3] : [0, 1]) {
+        const at = side[edge * 4 + slot]! * 2 + k;
+        if (tired[at]! < most) tired[at] = tired[at]! + (most - tired[at]!) * 0.35;
+      }
+    }
   }
 
   function drift() {
@@ -1303,13 +1470,16 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
     relax();
     weigh(false);
     mendStep();
-    if (sewing?.raised && sewing.clock === HOIST + 30) retack();
+    if (sewing?.raised && sewing.clock === HOIST + 30) fasten(true);
     fall();
     if (!sewing && drop === 'none') {
-      const left = grow();
-      if (left) begin();
+      judge();
+      grow();
+      begin();
       strainTacks();
+      if (ready && !hands.length) release();
     }
+    wear();
     if (rips.length && (hands.length || clock % 2 === 0)) part();
   }
 
@@ -1391,20 +1561,35 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
     return false;
   }
 
-  const coarse = new Uint8Array(32 * 20);
+  const WIDE = 40;
+  const TALL = 26;
+  const coarse = new Uint8Array(WIDE * TALL);
   function share() {
     if (drop === 'gone') return 1;
     coarse.fill(0);
     for (let t = 0; t < triangles * 3; t += 3) {
-      const at = corner[t]! * 3;
-      const i = Math.floor((P[at]! / width) * 32);
-      const j = Math.floor((P[at + 1]! / height) * 20);
-      if (i >= 0 && j >= 0 && i < 32 && j < 20) coarse[j * 32 + i] = 1;
+      const [a, b, c] = [corner[t]! * 3, corner[t + 1]! * 3, corner[t + 2]! * 3];
+      const ax = (P[a]! / width) * WIDE - 0.5;
+      const ay = (P[a + 1]! / height) * TALL - 0.5;
+      const bx = (P[b]! / width) * WIDE - 0.5;
+      const by = (P[b + 1]! / height) * TALL - 0.5;
+      const cx = (P[c]! / width) * WIDE - 0.5;
+      const cy = (P[c + 1]! / height) * TALL - 0.5;
+      const right = Math.min(WIDE - 1, Math.floor(Math.max(ax, bx, cx)));
+      const low = Math.min(TALL - 1, Math.floor(Math.max(ay, by, cy)));
+      for (let j = Math.max(0, Math.ceil(Math.min(ay, by, cy))); j <= low; j++) {
+        for (let i = Math.max(0, Math.ceil(Math.min(ax, bx, cx))); i <= right; i++) {
+          const s = (ax - i) * (by - j) - (ay - j) * (bx - i);
+          const u = (bx - i) * (cy - j) - (by - j) * (cx - i);
+          const w = (cx - i) * (ay - j) - (cy - j) * (ax - i);
+          if ((s >= 0 && u >= 0 && w >= 0) || (s <= 0 && u <= 0 && w <= 0)) coarse[j * WIDE + i] = 1;
+        }
+      }
     }
     return 1 - coarse.reduce((sum, each) => sum + each, 0) / coarse.length;
   }
 
-  function grab(x: number, y: number, reach = 60) {
+  function grab(x: number, y: number, reach = 60, force = 1) {
     if (drop !== 'none' || sewing) return null;
     const [mx, my] = [width / 2, height / 2];
     let near = -1;
@@ -1428,7 +1613,7 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
       if (away > REACH || flat > REACH * 1.2) continue;
       grip.push({ point: v, x: P[v * 3]! - px, y: P[v * 3 + 1]! - py, weight: Math.min(1, (1 - away / REACH) * 1.7) });
     }
-    const hand: Hand = { x, y, grip, rage: 0, atX: px, atY: py };
+    const hand: Hand = { x, y, grip, rage: 0, atX: px, atY: py, fromX: x, fromY: y, far: 0, spent: 0, force };
     hands.push(hand);
     return hand;
   }
@@ -1510,6 +1695,7 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
     N,
     T,
     fray,
+    tired,
     corner,
     triangles,
     cut,
@@ -1526,7 +1712,11 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
     letGo,
     slit,
     release,
+    drawAside,
     sew,
+    billow(push: number) {
+      puff = Math.min(1, puff + push);
+    },
     get count() {
       return count;
     },
@@ -1600,6 +1790,44 @@ function createWeave(width: number, height: number, cell: number, read: () => Tr
   };
 }
 
+function createHauls(weave: Weave) {
+  const { width, height } = weave;
+  const tall = width < height;
+  const hauls = tall
+    ? [[0.72, 0.24, 0.46, 0.62, 64], [0.4, 0.3, 0.2, 0.74, 60], [0.5, 0.2, 0.6, 0.9, 58]]
+    : [[0.79, 0.3, 0.6, 0.78, 64], [0.5, 0.3, 0.3, 0.86, 60], [0.28, 0.26, 0.66, 0.94, 58]];
+  const REST = 13;
+  const long = hauls.reduce((sum, [, , , , frames]) => sum + frames! + REST, 0);
+  let [at, clock] = [0, 0];
+  let hand: Hand | null = null;
+  const ease = (s: number) => (s < 0.42 ? (s / 0.42) ** 0.7 * 0.34 : 0.34 + 0.66 * ((s - 0.42) / 0.58) ** 1.7);
+
+  function stop() {
+    if (hand) weave.letGo(hand);
+    hand = null;
+  }
+
+  return {
+    long,
+    stop,
+    step() {
+      const haul = hauls[at];
+      if (!haul) return true;
+      const [x, y, toX, toY, frames] = haul as [number, number, number, number, number];
+      if (!clock) hand = weave.grab(x * width, y * height, Math.max(width, height) * 0.5, 1.7);
+      clock++;
+      if (hand && clock <= frames) {
+        const s = ease(clock / frames);
+        hand.x = (x + (toX - x) * s) * width;
+        hand.y = (y + (toY - y) * s) * height;
+      }
+      if (clock === frames) stop();
+      if (clock >= frames + (at === hauls.length - 1 ? 0 : REST)) [at, clock] = [at + 1, 0];
+      return at >= hauls.length;
+    },
+  };
+}
+
 const place = `
 uniform vec2 size;
 uniform float eye;
@@ -1638,12 +1866,15 @@ layout(location = 0) in vec3 point;
 layout(location = 1) in vec3 normal;
 layout(location = 2) in vec2 spot;
 layout(location = 3) in vec2 fray;
+layout(location = 4) in vec2 tired;
 out vec3 facing;
 out vec2 at;
 out vec2 torn;
+out vec2 tight;
 ${place}
 void main() {
   gl_Position = placed(point, 0.0);
+  tight = tired;
   facing = normal;
   at = spot;
   torn = fray;
@@ -1660,6 +1891,7 @@ uniform float dusk;
 in vec3 facing;
 in vec2 at;
 in vec2 torn;
+in vec2 tight;
 out vec4 ink;
 ${noise}
 ${frayed}
@@ -1667,6 +1899,12 @@ void main() {
   vec2 x = at * size;
   float keep = keepOf(x, torn);
   float edge = clamp(keep / max(fwidth(keep), 0.0001) + 0.5, 0.0, 1.0);
+  vec2 thin = smoothstep(0.62, 1.0, tight);
+  vec2 lane = abs(fract(x / (thread * 1.9)) - 0.5);
+  vec2 body = 0.5 - thin * (0.16 + 0.2 * vec2(hash(vec2(floor(x.x / (thread * 1.9)), 2.0)), hash(vec2(5.0, floor(x.y / (thread * 1.9))))));
+  vec2 strand = clamp((body - lane) / max(fwidth(x / (thread * 1.9)), 0.0001) + 0.5, 0.0, 1.0);
+  strand = mix(vec2(1.0), strand, smoothstep(0.0, 0.16, thin));
+  edge *= min(strand.x, strand.y);
   if (edge < 0.06) discard;
 
   float ridge = fract((x.x + x.y) / (thread * 2.1));
@@ -1689,6 +1927,8 @@ void main() {
   if (back) colour = mix(weft * (0.84 + slub * 0.1), indigo * 1.1, 0.24 + 0.3 * line);
 
   float worn = max(torn.x, torn.y);
+  float pale = max(tight.x, tight.y);
+  colour = mix(colour, weft * 1.05, smoothstep(0.02, 0.85, pale) * (0.3 + 0.5 * pale + 0.2 * (1.0 - line)));
   colour = mix(colour, weft * 1.04, smoothstep(0.34, 0.92, worn) * 0.84);
 
   vec3 n = normalize(facing);
@@ -1881,7 +2121,6 @@ function createLoom(canvas: HTMLCanvasElement) {
       gl.attachShader(program, shader);
     }
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(program) ?? 'The cloth did not link');
     const places = new Map<string, WebGLUniformLocation | null>();
     const at = (name: string) => {
       if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name));
@@ -1897,12 +2136,25 @@ function createLoom(canvas: HTMLCanvasElement) {
   const thread = build(threadVertex, threadFragment);
   const tack = build(tackVertex, tackFragment);
   const yarn = build(fringeVertex, threadFragment);
+  const programs = [cloth, shadow, blur, cast, thread, tack, yarn].map(({ program }) => program);
+  const later = gl.getExtension('KHR_parallel_shader_compile');
+  let linked = false;
+
+  function ready() {
+    if (linked) return true;
+    if (later && !programs.every((program) => gl.getProgramParameter(program, later.COMPLETION_STATUS_KHR) || gl.isContextLost())) return false;
+    for (const program of programs) {
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(program) ?? 'The cloth did not link');
+    }
+    linked = true;
+    return true;
+  }
 
   const buffer = () => gl.createBuffer();
-  const [points, normals, spots, frays, order, strands, heads, edgings] = [buffer(), buffer(), buffer(), buffer(), buffer(), buffer(), buffer(), buffer()];
+  const [points, normals, spots, frays, strains, order, strands, heads, edgings] = [buffer(), buffer(), buffer(), buffer(), buffer(), buffer(), buffer(), buffer(), buffer()];
   const sheet = gl.createVertexArray();
   gl.bindVertexArray(sheet);
-  for (const [which, place, width] of [[points, 0, 3], [normals, 1, 3], [spots, 2, 2], [frays, 3, 2]] as const) {
+  for (const [which, place, width] of [[points, 0, 3], [normals, 1, 3], [spots, 2, 2], [frays, 3, 2], [strains, 4, 2]] as const) {
     gl.bindBuffer(gl.ARRAY_BUFFER, which);
     gl.enableVertexAttribArray(place);
     gl.vertexAttribPointer(place, width, gl.FLOAT, false, 0, 0);
@@ -2115,7 +2367,8 @@ function createLoom(canvas: HTMLCanvasElement) {
   }
 
   function draw(weave: Weave, time: number, relief: number, lean: readonly [number, number], twill = 2.1, fray = 1) {
-    if (gl.isContextLost()) return;
+    if (gl.isContextLost()) return true;
+    if (!ready()) return false;
     weave.shade();
     const { count } = weave;
     const open = weave.torn > 0 || weave.drop !== 'none';
@@ -2125,7 +2378,7 @@ function createLoom(canvas: HTMLCanvasElement) {
       gl.uniform1f(shape.at('eye'), weave.eye);
     };
     gl.bindVertexArray(sheet);
-    for (const [which, data, wide] of [[points, weave.P, 3], [normals, weave.N, 3], [spots, weave.T, 2], [frays, weave.fray, 2]] as const) {
+    for (const [which, data, wide] of [[points, weave.P, 3], [normals, weave.N, 3], [spots, weave.T, 2], [frays, weave.fray, 2], [strains, weave.tired, 2]] as const) {
       gl.bindBuffer(gl.ARRAY_BUFFER, which);
       gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, count * wide), gl.DYNAMIC_DRAW);
     }
@@ -2224,6 +2477,7 @@ function createLoom(canvas: HTMLCanvasElement) {
       gl.bufferData(gl.ARRAY_BUFFER, strip.subarray(0, used * STRIDE), gl.DYNAMIC_DRAW);
       gl.drawArrays(gl.TRIANGLES, 0, used);
     }
+    return true;
   }
 
   return {
@@ -2238,7 +2492,7 @@ function createLoom(canvas: HTMLCanvasElement) {
   };
 }
 
-export { createLoom, createWeave, hem };
+export { createHauls, createLoom, createWeave, hem };
 export type { Hand, Memory, Traits, Weave };
 
 const css = `

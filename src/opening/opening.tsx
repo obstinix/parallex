@@ -12,8 +12,6 @@ import { ClothStill } from './still.tsx';
 const loadMachine = () => import('@/machine/machine.tsx').then((module) => ({ default: module.Machine }));
 const Machine = lazy(loadMachine);
 
-const SETTLED = 260;
-
 type Mode = 'waiting' | 'cloth' | 'still';
 
 export function Opening() {
@@ -49,7 +47,10 @@ export function Opening() {
         phase: setPhase,
         covered: setCovered,
         under: (left, right) => setUnder((now) => (now.left === left && now.right === right ? now : { left, right })),
-        ready: () => setMode('cloth'),
+        ready: () => {
+          setMode('cloth');
+          setHanded(true);
+        },
         lost: () => setMode('still'),
       });
       if (!show.current) setMode('still');
@@ -66,17 +67,15 @@ export function Opening() {
   }, []);
 
   useEffect(() => {
-    if (mode === 'waiting') return;
-    const timer = setTimeout(() => setHanded(true), SETTLED);
-    return () => clearTimeout(timer);
-  }, [mode]);
-
-  useEffect(() => {
     const { dataset } = document.documentElement;
     const tell = () => {
       const past = scene.current!.getBoundingClientRect().bottom < 60;
+      const dark = past && [...document.querySelectorAll('[data-dark]')].some((each) => {
+        const { top, bottom } = each.getBoundingClientRect();
+        return top < 38 && bottom > 38;
+      });
       for (const side of ['left', 'right'] as const) {
-        dataset[side] = past ? 'past' : under[side] ? 'cloth' : 'wall';
+        dataset[side] = dark ? 'cloth' : past ? 'past' : under[side] ? 'cloth' : 'wall';
       }
     };
     tell();
@@ -116,7 +115,7 @@ export function Opening() {
         </Suspense>
         <div className={styles.ground} />
         <canvas ref={canvas} className={styles.cloth} aria-hidden="true" />
-        {mode === 'still' && phase !== 'open' ? <ClothStill torn={phase === 'torn'} /> : null}
+        {mode === 'still' && phase !== 'open' ? <ClothStill torn={phase === 'torn'} onShown={() => setHanded(true)} /> : null}
         <div className={styles.letters}>
           <h1 className={styles.headline} data-printed>
             <span>Interface </span>

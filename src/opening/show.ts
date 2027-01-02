@@ -1,26 +1,17 @@
-import { createLoom, createWeave, type Hand, type Memory, type Traits, type Weave } from '@library/cloth/tearing-cloth/react.tsx';
+import { createHauls, createLoom, createWeave, type Hand, type Memory, type Traits, type Weave } from '@library/cloth/tearing-cloth/react.tsx';
 import type { Run } from '@/machine/run.ts';
+import { tore } from '@/home/loose.ts';
+import { densityOf } from '@/ui/density.ts';
 import { drawArt, type Lettering } from './print.ts';
 
 export type Phase = 'whole' | 'torn' | 'open' | 'sewing';
 export type Show = NonNullable<ReturnType<typeof createShow>>;
 type Hooks = { phase: (phase: Phase) => void; covered: (on: boolean) => void; under: (left: boolean, right: boolean) => void; ready: () => void; lost: () => void };
-type Point = readonly [number, number];
-
 const FRAME = 1000 / 60;
 const TRAITS: Traits = { strength: 1, weave: 2.1, weight: 1, wind: 1, fray: 1, slack: 0.012 };
-const WIDE: Point[] = [[0.845, 0.29], [0.7, 0.5], [0.36, 1.03]];
-const TALL: Point[] = [[0.78, 0.2], [0.56, 0.52], [0.24, 1.02]];
-const ENOUGH = 0.42;
+const ASIDE = 0.55;
 const BUDGET = 4;
 const SEAMS = 'tuggernaut-seams';
-
-const along = (points: Point[], share: number): Point => {
-  const s = Math.min(1, Math.max(0, share));
-  const [a, b, c] = points as [Point, Point, Point];
-  const mix = (k: 0 | 1) => (1 - s) ** 2 * a[k] + 2 * s * (1 - s) * b[k] + s * s * c[k];
-  return [mix(0), mix(1)];
-};
 
 export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machine: { current: Run | null }, hooks: Hooks) {
   let loom: ReturnType<typeof createLoom>;
@@ -39,9 +30,8 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
   let [width, height, ratio] = [0, 0, 1];
   let weave!: Weave;
   let hand: Hand | null = null;
-  let pull: { hand: Hand | null; share: number; speed: number } | null = null;
-  let carried = 0;
-  let scrollHand: Hand | null = null;
+  let pull: ReturnType<typeof createHauls> | null = null;
+  let scrolled = 0;
   let pointer = -1;
   let tookDown = false;
   let phase: Phase = 'whole';
@@ -52,16 +42,16 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
   let time = 0;
   let relief = 0;
   let visible = true;
-  let releaseAt = 0;
+  let folded = false;
   let ticks = 0;
   let nick = 0;
   let clothDone = false;
   let thick = 1;
   let cost = 0;
   let weighed = 0;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
 
   const isTall = () => width < height;
-  const route = () => (isTall() ? TALL : WIDE);
 
   function letters(): Lettering[] {
     const box = scene.getBoundingClientRect();
@@ -130,7 +120,7 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
     if (Math.abs(box.width - width) < 1 && Math.abs(box.height - height) < 1) return false;
     const memory = width ? weave.remember() : stored();
     const first = !width;
-    [width, height, ratio] = [box.width, box.height, Math.min(2, devicePixelRatio || 1)];
+    [width, height, ratio] = [box.width, box.height, densityOf(box.width, box.height)];
     made.fit(width, height, ratio);
     letGo();
     spin(memory);
@@ -170,8 +160,9 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
   }
 
   function letGo() {
-    for (const each of [hand, scrollHand, pull?.hand]) if (each) weave.letGo(each);
-    hand = scrollHand = null;
+    if (hand) weave.letGo(hand);
+    pull?.stop();
+    hand = null;
     pull = null;
   }
 
@@ -181,14 +172,6 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
     turn('open');
   }
 
-  function grabNear([x, y]: Point) {
-    for (const [dx, dy] of [[0, 0], [-0.03, 0.05], [0.03, 0.06], [-0.06, 0.1], [0, 0.14], [-0.1, 0.02], [0.05, -0.08]] as const) {
-      const found = weave.grab((x + dx) * width, (y + dy) * height, 44);
-      if (found?.grip.length) return found;
-    }
-    return null;
-  }
-
   function tear() {
     if (phase === 'open' || weave.drop !== 'none' || weave.sewing) return;
     if (calm.matches) {
@@ -196,9 +179,7 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
       return;
     }
     letGo();
-    if (weave.torn > nick + 90) return drop();
-    const grip = grabNear(along(route(), 0));
-    pull = { hand: grip, share: 0, speed: 1 / (isTall() ? 104 : 118) };
+    pull = createHauls(weave);
   }
 
   function sew() {
@@ -212,16 +193,14 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
     if (weave.sew()) turn('sewing');
   }
 
-  function rip(steps: number) {
-    const grip = grabNear(along(route(), 0));
+  function rip() {
+    const haul = createHauls(weave);
+    const steps = Math.round(haul.long * 0.64);
     for (let n = 0; n < steps; n++) {
-      if (grip) {
-        const [x, y] = along(route(), (n / steps) * 0.82);
-        [grip.x, grip.y] = [x * width, y * height];
-      }
+      haul.step();
       weave.step(n * FRAME);
     }
-    if (grip) weave.letGo(grip);
+    haul.stop();
     for (let n = 0; n < 40; n++) weave.step((steps + n) * FRAME);
   }
 
@@ -230,7 +209,7 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
     spin({ seams: memory.seams, rips: [], gone: false });
     if (open) {
       firstNick();
-      rip(isTall() ? 92 : 106);
+      rip();
     } else {
       weave.recall({ seams: [], rips: memory.rips, gone: false });
       weave.sew();
@@ -255,34 +234,17 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
   };
 
   function byScroll() {
-    if (phase === 'open' || weave.sewing || weave.drop !== 'none') return;
     const now = shareOfScroll();
-    if (now <= carried + 0.002 || hand || pull) return;
-    if (now > 0.97) {
-      carried = now;
-      return drop();
-    }
-    if (now < 0.04) return;
-    scrollHand ??= grabNear(along(route(), carried ? Math.max(0, carried - 0.05) : 0));
-    carried = now;
-  }
-
-  function steerHands() {
-    if (pull) {
-      pull.share += pull.speed;
-      const s = Math.min(1, pull.share);
-      const [x, y] = along(route(), s * s * (3 - 2 * s));
-      if (pull.hand) [pull.hand.x, pull.hand.y] = [x * width, y * height];
-      if (pull.share >= 1.02) drop();
+    const gone = now - scrolled;
+    scrolled = now;
+    if (calm.matches || phase === 'open' || weave.sewing || weave.drop !== 'none') return;
+    if (now > ASIDE && gone > 0) {
+      letGo();
+      weave.drawAside();
+      turn('open');
       return;
     }
-    if (!scrollHand) return;
-    const [x, y] = along(route(), carried * 1.04);
-    const [dx, dy] = [x * width - scrollHand.x, y * height - scrollHand.y];
-    const far = Math.hypot(dx, dy);
-    const pace = Math.min(1, 34 / (far || 1));
-    scrollHand.x += dx * pace;
-    scrollHand.y += dy * pace;
+    weave.billow(Math.min(0.5, Math.abs(gone) * 6));
   }
 
   function weigh(spent: number) {
@@ -304,25 +266,21 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
     time += FRAME;
     ticks++;
     relief = Math.min(1, relief + 1 / 70);
-    steerHands();
+    if (pull?.step()) drop();
     if (!clothDone) {
       const began = performance.now();
       weave.step(time, phase === 'open' ? [] : (machine.current?.bumps() ?? []));
       weigh(performance.now() - began);
+      if (weave.drop !== 'none') turn('open');
     }
     if (phase === 'sewing' && !weave.sewing) {
       keepSeams();
       nick = 0;
-      carried = shareOfScroll();
       turn('whole');
     }
     if (phase === 'whole' && weave.torn > nick + 7) turn('torn');
+    if (ticks % 12 === 0 && weave.torn > nick) tore(weave.torn - nick);
     if (ticks % 10 === 0) hooks.under(weave.over(74, 38), weave.over(width - Math.min(200, width * 0.2), 38));
-    if (ticks % 12 === 0 && phase === 'torn' && !hand && !pull) {
-      const open = weave.share();
-      releaseAt = open > ENOUGH ? releaseAt || ticks : 0;
-      if (releaseAt && ticks - releaseAt > 20) drop();
-    }
   }
 
   function tick(now: number) {
@@ -332,7 +290,7 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
     let any = false;
     while (owed >= FRAME * 0.98) {
       owed -= FRAME;
-      machine.current?.step(phase === 'whole' && ticks % 8 !== 0);
+      machine.current?.step(phase === 'whole');
       step();
       any = true;
     }
@@ -370,12 +328,17 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
     tookDown = false;
     if (event.button !== 0 || !ofCloth(event) || phase === 'open' || weave.sewing) return;
     const [x, y] = local(event);
-    if (!weave.over(x, y)) return;
+    const on = weave.over(x, y);
+    if (!on && (calm.matches || (event.target as Element).closest('[data-part-id]'))) return;
+    const caught = calm.matches ? null : weave.grab(x, y);
+    if (caught) weave.letGo(caught);
+    if (!on && !caught) return;
     event.stopPropagation();
     if (event.pointerType === 'mouse') event.preventDefault();
     tookDown = true;
     if (calm.matches) return;
     letGo();
+    if (!caught) return;
     hand = weave.grab(x, y);
     if (!hand) return;
     pointer = event.pointerId;
@@ -430,6 +393,20 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
     run();
   });
   seen.observe(scene);
+  const close = new IntersectionObserver(([entry]) => {
+    const away = !entry!.isIntersecting;
+    if (away === folded) return;
+    folded = away;
+    if (away) {
+      machine.current?.fold();
+      canvas.width = canvas.height = 1;
+      return;
+    }
+    machine.current?.unfold();
+    made.fit(width, height, ratio);
+    if (!clothDone) made.draw(weave, time, relief, lean());
+  }, { rootMargin: '25% 0px' });
+  close.observe(scene);
   const ground = new MutationObserver(() => {
     dye();
     if (calm.matches) made.draw(weave, time, relief, lean());
@@ -446,12 +423,18 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
   if (calm.matches) still(true);
   else {
     for (let n = 0; n < 3; n++) weave.step(n * FRAME);
-    made.draw(weave, 0, 0, lean());
   }
-  hooks.ready();
-  run();
-  if (shareOfScroll() > 0.9 && !calm.matches) {
-    carried = 1;
+  const hang = () => {
+    if (quit.signal.aborted) return;
+    if (!made.draw(weave, 0, calm.matches ? 1 : 0, lean())) {
+      waiting = setTimeout(hang, 8);
+      return;
+    }
+    hooks.ready();
+    run();
+  };
+  hang();
+  if (shareOfScroll() > ASIDE && !calm.matches) {
     weave.recall({ seams: [], rips: [], gone: true });
     turn('open');
     cover(false);
@@ -466,8 +449,10 @@ export function createShow(scene: HTMLElement, canvas: HTMLCanvasElement, machin
     },
     stop() {
       quit.abort();
+      clearTimeout(waiting);
       cancelAnimationFrame(frame);
       seen.disconnect();
+      close.disconnect();
       ground.disconnect();
       made.dispose();
     },
