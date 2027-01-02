@@ -57,6 +57,13 @@ for (const folder of ['.generated', 'public/stage', 'public/r', 'public/componen
   await rm(inRoot(folder), { recursive: true, force: true });
 }
 
+const engine = await readText('src/forge/needles.ts');
+const engineInHtml = (await transform(engine, { loader: 'ts', target: 'es2022' })).code.replaceAll(/^export \{[\s\S]*?\};\n/gm, '');
+await write(
+  inRoot('.generated/needles.ts'),
+  `export const inReact = ${JSON.stringify(engine)};\nexport const inHtml = ${JSON.stringify(engineInHtml)};\n`,
+);
+
 const entries: string[] = [];
 const library: string[] = [];
 for (const { folder, meta, react, html, demo } of pieces) {
