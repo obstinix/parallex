@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Highlight by reading</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.reading-page {
+  position: relative;
+}
+.reading p {
+  position: relative;
+  margin: 0;
+}
+.reading p span {
+  cursor: pointer;
+}
+.reading p span[data-read] {
+  color: #14171c;
+}
+.reading p span[data-part] {
+  background: linear-gradient(90deg, #14171c var(--part), var(--foreground, #14171c) 0) text;
+  color: transparent;
+}
+.reading-marks i {
+  position: absolute;
+  width: 0;
+  background: var(--straw, #c9973a);
+  transform-origin: 0 50%;
+}
+.reading button {
+  min-height: 48px;
+  margin-top: 28px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--foreground, #14171c);
+  color: var(--card, #eef0f2);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1;
+  cursor: pointer;
+}
+.reading button:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 3px;
+}
+.winding {
+  width: min(600px, 86vw);
+  font-size: clamp(21px, 3.3vw, 31px);
+  font-weight: 480;
+  letter-spacing: -0.018em;
+  line-height: 1.5;
+}
+</style>
+</head>
+<body>
+
+<div class="winding">
+  <div class="reading">
+    <div class="reading-page">
+      <div class="reading-marks" aria-hidden="true"></div>
+      <p>Wind the clock on Sunday, before breakfast, fourteen turns and no more. Do not set it by the wireless. If it stops, wait a minute before you touch it. Clocks sometimes only want to be left alone.</p>
+    </div>
+    <button type="button">Read with me</button>
+  </div>
+</div>
+
+<script type="module">
+const pace = 205;
+const breath = 420;
+const hand = 0.7;
+
+function createReader(root, read, told) {
+  const page = root.querySelector('.reading-page');
+  const marks = root.querySelector('.reading-marks');
+  const button = root.querySelector('button');
+  const words = [...root.querySelectorAll('p span')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const quit = new AbortController();
+  let lines = [];
+  let at = 0;
+  let shown = 0;
+  let reading = false;
+  let frame = 0;
+  let last = 0;
+
+  function lay() {
+    lines = [];
+    marks.replaceChildren();
+    const box = page.getBoundingClientRect();
+    words.forEach((element, index) => {
+      const own = element.getClientRects()[0];
+      const top = own.top - box.top;
+      const before = lines.at(-1);
+      const place = { element, left: own.left - box.left, right: own.right - box.left, index };
+      if (before && Number(before.mark.dataset.top) > top - own.height / 2) return before.words.push(place);
+      const mark = document.createElement('i');
+      const wild = (seed) => ((Math.sin((lines.length + 1) * seed) + 1) / 2) * read().hand;
+      mark.dataset.top = String(top);
+      Object.assign(mark.style, { top: `${top + own.height * 0.06}px`, left: `${place.left - 6}px`, height: `${own.height * 0.9}px`, rotate: `${(wild(12.9) - read().hand / 2) * 0.9}deg` });
+      mark.style.borderRadius = `${3 + wild(4.1) * 9}px ${3 + wild(7.7) * 14}px ${3 + wild(2.3) * 12}px ${3 + wild(9.1) * 8}px`;
+      marks.append(mark);
+      lines.push({ mark, words: [place] });
+    });
+    draw();
+  }
+
+  const beats = (word) => Math.max(1, word.toLowerCase().replace(/e\b/, '').match(/[aeiouy]+/g)?.length ?? 1);
+
+  function timeOf(index) {
+    const { pace, breath } = read();
+    const word = words[index].textContent.trim();
+    const pause = /[.!?]$/.test(word) ? breath : /[,;:]$/.test(word) ? breath * 0.45 : 0;
+    return ((60 / pace) * (0.38 + beats(word) * 0.41) * 1000 + pause) / 1000;
+  }
+
+  function draw() {
+    for (const { mark, words: own } of lines) {
+      const [first, end] = [own[0], own.at(-1)];
+      const on = own.find((word) => shown < word.index + 1);
+      const reach = shown <= first.index ? 0 : on ? on.left + (on.right - on.left) * Math.max(0, shown - on.index) : end.right;
+      mark.style.width = `${Math.max(0, reach - first.left + (reach ? 6 : 0))}px`;
+      mark.style.opacity = reach ? '1' : '0';
+    }
+    words.forEach((word, index) => {
+      word.toggleAttribute('data-read', shown >= index + 0.98);
+      const part = shown > index && shown < index + 0.98;
+      word.toggleAttribute('data-part', part);
+      if (part) word.style.setProperty('--part', `${((shown - index) * 100).toFixed(1)}%`);
+    });
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.05));
+    last = now;
+    if (reading) {
+      at += seconds / timeOf(Math.min(words.length - 1, Math.floor(at)));
+      if (at >= words.length) {
+        at = words.length;
+        halt();
+      }
+    }
+    const goal = reading ? Math.floor(at) + Math.min(1, (at % 1) * 1.25) : at;
+    const far = goal - shown;
+    shown = calm.matches ? Math.ceil(goal) : shown + far * (1 - Math.exp(-(Math.abs(far) > 1.5 ? 9 : 22) * seconds));
+    if (!reading && Math.abs(goal - shown) < 0.004) shown = goal;
+    draw();
+    frame = reading || shown !== goal ? requestAnimationFrame(tick) : 0;
+  }
+
+  function wake() {
+    if (frame) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function halt() {
+    reading = false;
+    told(false);
+  }
+
+  function go(index) {
+    at = Math.min(words.length, Math.max(0, index));
+    wake();
+  }
+
+  function press(event) {
+    const now = Math.floor(at + 0.001);
+    const starts = [0, ...words.flatMap((word, index) => (/[.!?]\s*$/.test(word.textContent) ? [index + 1] : []))];
+    const moves = {
+      ArrowRight: now + 1,
+      ArrowLeft: now - 1,
+      ArrowDown: starts.find((each) => each > now) ?? words.length,
+      ArrowUp: starts.findLast((each) => each < now) ?? 0,
+      Home: 0,
+      End: words.length,
+    };
+    const next = moves[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    go(next);
+  }
+
+  page.addEventListener(
+    'click',
+    (event) => {
+      const index = words.indexOf(event.target);
+      if (index >= 0) go(index + 1);
+    },
+    { signal: quit.signal },
+  );
+  button.addEventListener('keydown', press, { signal: quit.signal });
+  const resized = new ResizeObserver(lay);
+  resized.observe(page);
+  document.fonts.ready.then(() => !quit.signal.aborted && lay());
+
+  return {
+    draw: lay,
+    toggle() {
+      if (reading) return halt();
+      if (at >= words.length) at = shown = 0;
+      reading = true;
+      told(true);
+      wake();
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      quit.abort();
+    },
+  };
+}
+
+const root = document.querySelector('.reading');
+const text = root.querySelector('p');
+const button = root.querySelector('button');
+text.innerHTML = text.textContent.split(' ').map((word) => `<span>${word} </span>`).join('');
+
+const reader = createReader(root, () => ({ pace, breath, hand }), (reading) => {
+  button.textContent = reading ? 'Wait' : 'Read with me';
+});
+button.addEventListener('click', () => reader.toggle());
+</script>
+</body>
+</html>

@@ -356,7 +356,7 @@ const css = `
   height: var(--height);
   overflow: hidden;
   color: var(--foreground, #14171c);
-  transition: color 10ms;
+  transition: color 1ms;
 }
 .filings-sheet {
   position: absolute;

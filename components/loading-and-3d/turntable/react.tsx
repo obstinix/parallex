@@ -430,7 +430,7 @@ const css = `
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
-  transition: color 10ms;
+  transition: color 1ms;
 }
 .turntable:active {
   cursor: grabbing;

@@ -40,6 +40,7 @@ function createStage() {
   let down = false;
   let film: Recorded[] | null = null;
   let act: { over: boolean } | null = null;
+  let hovered: Element | null = null;
   let hand: { x: number; y: number; down: boolean } | null = null;
   const ears = {
     part: (_: string | null) => {},
@@ -233,6 +234,7 @@ function createStage() {
     }
     act = null;
     hand = null;
+    hovered = null;
     replaying = false;
     paint();
   }
@@ -244,7 +246,9 @@ function createStage() {
     const now = clock.now();
     if (film) {
       const last = film.at(-1);
-      if (event.type !== 'pointermove' || last?.type !== 'pointermove' || now - last.at > 24) film.push(describe(event, now));
+      const quick = event.type === 'pointermove' && last?.type === 'pointermove' && now - last.at <= 24;
+      if (quick) film[film.length - 1] = describe(event, last.at);
+      else film.push(describe(event, now));
     }
     if (event.type === 'pointermove' && !down) return;
     if (event.type === 'pointerdown') down = true;
@@ -257,11 +261,30 @@ function createStage() {
     ears.state();
   }
 
+  function hover(next: Element | null, init: PointerEventInit) {
+    const from = hovered?.isConnected ? hovered : null;
+    hovered = next;
+    if (from === next) return;
+    const up = (element: Element | null) => {
+      const line: Element[] = [];
+      for (let at = element; at; at = at.parentElement) line.push(at);
+      return line;
+    };
+    const tell = (type: string, element: Element, relatedTarget: Element | null, bubbles: boolean) =>
+      element.dispatchEvent(new PointerEvent(type, { ...init, bubbles, cancelable: bubbles, relatedTarget }));
+    if (from) tell('pointerout', from, next, true);
+    for (const element of up(from)) if (!element.contains(next)) tell('pointerleave', element, next, false);
+    if (next) tell('pointerover', next, from, true);
+    for (const element of up(next).reverse()) if (!element.contains(from)) tell('pointerenter', element, from, false);
+  }
+
   function send(event: Recorded) {
     const middle = origin();
     const init = { ...event.init, clientX: event.x + middle.x, clientY: event.y + middle.y };
-    const Kind = event.type.startsWith('key') ? KeyboardEvent : PointerEvent;
-    elementAt(event.path).dispatchEvent(new Kind(event.type, init));
+    const keyed = event.type.startsWith('key');
+    const target = elementAt(event.path);
+    if (!keyed) hover(target, init);
+    target.dispatchEvent(new (keyed ? KeyboardEvent : PointerEvent)(event.type, init));
   }
 
   for (const type of [...POINTER, ...KEYS]) given$.call(document, type, record as EventListener, true);
@@ -381,6 +404,7 @@ function createStage() {
         clock.setRate(0);
       }
       if (mine.over) return;
+      if (until === Infinity) hover(null, { pointerType: 'mouse', pointerId: 1 });
       act = null;
       hand = null;
       replaying = false;

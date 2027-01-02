@@ -329,7 +329,7 @@ const css = `
   color: var(--foreground, #14171c);
   touch-action: pan-y;
   cursor: crosshair;
-  transition: color 10ms;
+  transition: color 1ms;
 }
 .picture-plate:focus-visible {
   outline: 2px solid var(--ring, #1d4e9e);

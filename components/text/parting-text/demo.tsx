@@ -1,7 +1,7 @@
 import { PartingText } from './react.tsx';
 
 const css = `
-.log { width: min(660px, 74vw); margin: 0; font-size: clamp(19px, 2.9vw, 28px); font-weight: 480; letter-spacing: -0.015em; line-height: 1.42; }
+.log { width: min(660px, 66vw); margin: 0; font-size: clamp(19px, 2.9vw, 28px); font-weight: 480; letter-spacing: -0.015em; line-height: 1.42; }
 `;
 
 const entry =

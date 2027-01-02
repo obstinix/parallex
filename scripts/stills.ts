@@ -65,13 +65,14 @@ async function pose(page: Page, id: string, take: Recorded[]) {
 async function make(id: string, view: 'wide' | 'phone') {
   const take = arrangementOf(id).scrolls ? [] : await film(id, view);
   if (take.length) {
-    const slim = take.filter((event, index) => event.type !== 'pointermove' || take[index + 1]?.type !== 'pointermove' || index % 2 === 0);
+    const rests = (index: number) => take[index + 1]?.type !== 'pointermove' || take[index + 1]!.at - take[index]!.at > 60;
+    const slim = take.filter((event, index) => event.type !== 'pointermove' || rests(index) || index % 2 === 0);
     await writeFile(join(root, `public/stills/${id}.${view}.json`), JSON.stringify(slim));
   }
   for (const ground of ['day', 'night'] as const) {
     const page = await open(id, view);
     await page.evaluate((to) => window.stage.ground(to), ground);
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(900);
     await pose(page, id, take);
     const picture = await page.screenshot({ omitBackground: true });
     await sharp(picture).webp({ quality: 76, alphaQuality: 90 }).toFile(join(root, `public/stills/${id}.${view}.${ground}.webp`));

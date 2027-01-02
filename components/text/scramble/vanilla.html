@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scramble</title>
+<style>
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--background, #dde1e5);
+  color: var(--foreground, #14171c);
+  font: 17px / 1.5 'Mona Sans', system-ui, sans-serif;
+}
+.scramble {
+  position: relative;
+  display: inline-grid;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-kerning: none;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.scramble:focus-visible {
+  outline: 2px solid var(--ring, #1d4e9e);
+  outline-offset: 4px;
+}
+.scramble-ghost {
+  position: relative;
+  grid-area: 1 / 1;
+  justify-self: start;
+  visibility: hidden;
+  white-space: pre;
+}
+.scramble-ghost span {
+  display: inline-block;
+}
+.scramble-letters {
+  position: absolute;
+  inset: 0;
+  contain: layout;
+}
+.scramble-letters span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: pre;
+}
+.scramble-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.same {
+  display: grid;
+  justify-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(40px, min(12vh, 15vw), 104px);
+  font-weight: 600;
+  font-stretch: 84%;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+</style>
+</head>
+<body>
+
+<ul class="same"></ul>
+
+<script type="module">
+const stiffness = 130;
+const damping = 15;
+const hop = 10;
+const apart = 0.018;
+const pairs = [['listen', 'silent'], ['night', 'thing'], ['earth', 'heart'], ['the eyes', 'they see'], ['north', 'thorn']];
+
+function createMixer(root, read) {
+  const ghosts = [...root.querySelectorAll('.scramble-ghost')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const letters = [...root.querySelectorAll('.scramble-letters span')].map((element, index) => {
+    const x = (ghosts[0].children[index]).offsetLeft;
+    return { element, sign: element.textContent, goal: x, x, vx: 0, y: 0, vy: 0, wait: 0, kick: 0 };
+  });
+  let at = 0;
+  let frame = 0;
+  let last = 0;
+
+  function aim(jump = false) {
+    const { hop, apart } = read();
+    const places = [...ghosts[at].children].map((each) => ({ sign: each.textContent, x: (each).offsetLeft }));
+    const size = Number.parseFloat(getComputedStyle(root).fontSize);
+    const free = [...letters].sort((a, b) => a.x - b.x);
+    for (const place of places) {
+      const same = free.filter((letter) => letter.sign === place.sign);
+      const letter = same.reduce((best, each) => (Math.abs(each.x - place.x) < Math.abs(best.x - place.x) ? each : best), same[0]);
+      free.splice(free.indexOf(letter), 1);
+      const far = place.x - letter.x;
+      letter.goal = place.x;
+      letter.wait = (Math.abs(far) / size) * apart;
+      letter.kick = Math.abs(far) < 2 ? 0 : -Math.sign(far) * hop * size * Math.sqrt(Math.min(4, Math.abs(far) / size)) * 0.62;
+      if (jump || calm.matches) Object.assign(letter, { x: place.x, vx: 0, y: 0, vy: 0, wait: 0, kick: 0 });
+    }
+    show();
+  }
+
+  function show() {
+    for (const { element, x, y } of letters) element.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
+  }
+
+  function tick(now) {
+    const seconds = Math.max(0, Math.min((now - last) / 1000, 0.032));
+    last = now;
+    const { stiffness, damping } = read();
+    let busy = false;
+    for (const letter of letters) {
+      if (letter.wait > 0) {
+        letter.wait -= seconds;
+        busy = true;
+        continue;
+      }
+      letter.vy += letter.kick;
+      letter.kick = 0;
+      letter.vx += ((letter.goal - letter.x) * stiffness - letter.vx * damping) * seconds;
+      letter.vy += (-letter.y * stiffness * 1.35 - letter.vy * damping * 1.1) * seconds;
+      letter.x += letter.vx * seconds;
+      letter.y += letter.vy * seconds;
+      if (Math.abs(letter.goal - letter.x) + Math.abs(letter.y) < 0.1 && Math.abs(letter.vx) + Math.abs(letter.vy) < 3) Object.assign(letter, { x: letter.goal, y: 0, vx: 0, vy: 0 });
+      else busy = true;
+    }
+    show();
+    frame = busy ? requestAnimationFrame(tick) : 0;
+  }
+
+  const resized = new ResizeObserver(() => aim(!frame));
+  resized.observe(root);
+  document.fonts.ready.then(() => root.isConnected && aim(!frame));
+
+  return {
+    spell(next) {
+      const jump = next === at;
+      at = next;
+      aim(jump && !frame);
+      if (frame || jump) return;
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    },
+    stop() {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+    },
+  };
+}
+
+const spans = (word) => [...word].map((letter) => `<span>${letter}</span>`).join('');
+
+for (const words of pairs) {
+  const item = document.createElement('li');
+  item.innerHTML = `<button type="button" class="scramble">
+    <span class="scramble-said" aria-live="polite">${words[0]}</span>
+    ${words.map((word) => `<span class="scramble-ghost" aria-hidden="true">${spans(word)}</span>`).join('')}
+    <span class="scramble-letters" aria-hidden="true">${spans(words[0])}</span>
+  </button>`;
+  document.querySelector('.same').append(item);
+
+  const root = item.firstChild;
+  const mixer = createMixer(root, () => ({ stiffness, damping, hop, apart }));
+  let at = 0;
+  const spell = (next) => {
+    at = next;
+    mixer.spell(at);
+    root.querySelector('.scramble-said').textContent = words[at];
+  };
+  root.addEventListener('pointerenter', (event) => event.pointerType === 'mouse' && spell(1));
+  root.addEventListener('pointerleave', (event) => event.pointerType === 'mouse' && spell(0));
+  root.addEventListener('click', (event) => event.pointerType !== 'mouse' && spell((at + 1) % words.length));
+}
+</script>
+</body>
+</html>

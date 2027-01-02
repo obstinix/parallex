@@ -39,6 +39,99 @@ const glide = async (page: Page, points: [number, number][], steps = 16) => {
 const order = (page: Page) => page.getByRole('listitem').allInnerTexts();
 
 export const acts: Record<string, Act> = {
+  'split-and-settle': {
+    async use(page) {
+      await page.getByRole('button').click();
+      await pause(page, 1900);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.locator('.settle-said')).toHaveText('Mind your toes');
+      await expect(page.getByRole('button')).toBeFocused();
+    },
+  },
+  typewriter: {
+    async use(page) {
+      await page.getByRole('button', { name: 'Type it again' }).click();
+      await pause(page, 4200);
+      const finish = page.getByRole('button', { name: 'Finish it' });
+      if (await finish.count()) await finish.click();
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Finish it' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Type it again' })).toBeFocused();
+      await expect(page.locator('.typed-row span:not([data-struck])')).toHaveCount(0);
+    },
+  },
+  scramble: {
+    async use(page) {
+      for (const name of ['listen', 'night', 'earth', 'the eyes', 'north']) {
+        const { x, y } = await middle(page.getByRole('button', { name }));
+        await page.mouse.move(x, y, { steps: 6 });
+        await pause(page, 330);
+      }
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'silent' })).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'listen' })).toBeFocused();
+    },
+  },
+  'words-on-a-path': {
+    async use(page) {
+      const { width, height } = page.viewportSize()!;
+      await drag(page, { x: width * 0.36, y: height * 0.44 }, { x: width * 0.44, y: height * 0.8 }, 22);
+      await pause(page, 1500);
+    },
+    async keys(page) {
+      const letter = page.locator('.rope button span').nth(3);
+      const from = await middle(letter);
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'No boats beyond this rope' })).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(async () => (await middle(letter)).x - from.x).toBeGreaterThan(8);
+      await page.keyboard.press('Space');
+    },
+  },
+  'highlight-by-reading': {
+    async use(page) {
+      await page.getByRole('button', { name: 'Read with me' }).click();
+      await pause(page, 3600);
+      await page.getByRole('button', { name: 'Wait' }).click();
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('.reading p span[data-read]')).toHaveCount(2);
+      await page.keyboard.press('ArrowDown');
+      await expect(page.locator('.reading p span[data-read]').last()).toHaveText('more.');
+      await page.keyboard.press('Space');
+      await expect(page.getByRole('button', { name: 'Wait' })).toBeFocused();
+      await page.keyboard.press('Space');
+    },
+  },
+  'morphing-word': {
+    async use(page) {
+      const { box, y } = await middle(page.getByRole('slider'));
+      await glide(page, [[box.x + 20, y], [box.x + box.width * 0.5, y]], 34);
+      await pause(page, 600);
+      await glide(page, [[box.x + box.width - 20, y]], 34);
+    },
+    async keys(page) {
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ArrowRight');
+      await expect(page.getByRole('slider')).toHaveAttribute('aria-valuetext', 'Ebb');
+      await page.keyboard.press('End');
+      await expect(page.getByRole('slider')).toHaveAttribute('aria-valuetext', 'Flow');
+    },
+  },
   lens: {
     async use(page) {
       const { x, y } = await middle(page.getByRole('button', { name: /Lens/ }));

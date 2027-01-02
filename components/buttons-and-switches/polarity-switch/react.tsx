@@ -337,7 +337,7 @@ const css = `
   position: relative;
   display: inline-block;
   color: var(--filing);
-  transition: color 10ms;
+  transition: color 1ms;
 }
 .polarity-filings {
   position: absolute;

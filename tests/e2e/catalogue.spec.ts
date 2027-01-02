@@ -38,6 +38,16 @@ for (const [name, size, most] of [['desktop', { width: 1440, height: 900 }, 6], 
   });
 }
 
+test('a preview that answers to hovering performs as well', async ({ page }) => {
+  await page.goto('/components/?group=text');
+  await page.locator('#scramble').scrollIntoViewIfNeeded();
+  await page.waitForFunction(
+    () => document.querySelector<HTMLIFrameElement>('#scramble iframe')?.contentDocument?.querySelector('.scramble-said')?.textContent === 'silent',
+    null,
+    { polling: 'raf' },
+  );
+});
+
 test('filters live in the address and survive a reload', async ({ page }) => {
   await page.goto('/components/');
   await expect.poll(() => running(page)).toBeGreaterThan(0);
@@ -48,9 +58,10 @@ test('filters live in the address and survive a reload', async ({ page }) => {
   await page.getByLabel('Group').selectOption('Text');
   await expect(page.getByText('Nothing here is both.')).toBeVisible();
   await page.getByRole('button', { name: 'Show every way to move it' }).click();
-  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Weight by distance', 'Text that parts round the pointer']);
+  await expect(page.getByRole('heading', { level: 3 })).toContainText(['Split and settle', 'Weight by distance']);
+  const shown = await plates(page).count();
   await page.reload();
-  await expect(plates(page)).toHaveCount(2);
+  await expect(plates(page)).toHaveCount(shown);
   await expect(page.getByLabel('Group')).toHaveValue('text');
 });
 

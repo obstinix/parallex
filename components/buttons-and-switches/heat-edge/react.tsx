@@ -254,7 +254,7 @@ const css = `
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  transition: color 10ms, scale 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: color 1ms, scale 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .heat-edge:active {
   scale: 0.975;

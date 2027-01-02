@@ -7,9 +7,6 @@ export const arrangement: Record<string, Arrangement> = {
   'words-in-filings': { wide: [1, 7, 'low'], medium: [1, 12, 'low'], phone: 'strip', moment: 0.3 },
   'dissolve-and-reform': { wide: [8, 5, 'mid'], medium: [3, 8, 'mid'], phone: 'mid', moment: 0.28 },
 
-  'weight-by-distance': { wide: [1, 8, 'mid'], medium: [1, 12, 'mid'], phone: 'low', moment: 0.6 },
-  'parting-text': { wide: [5, 8, 'mid'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.7 },
-
   'snap-to-target': { wide: [3, 8, 'mid'], medium: [2, 10, 'mid'], phone: 'mid', moment: 0.55 },
 
   'endless-grid': { wide: [1, 5, 'fill', 2], medium: [1, 12, 'mid'], phone: 'high', boxed: true, moment: 0.6 },
@@ -41,11 +38,19 @@ export const arrangement: Record<string, Arrangement> = {
 
   'exploded-view': { wide: [1, 12, 'high'], medium: [1, 12, 'mid'], phone: 'full', moment: 0.95 },
   turntable: { wide: [4, 6, 'full'], medium: [3, 8, 'high'], phone: 'high', moment: 0.45 },
-  'picture-in-filings': { wide: [1, 8, 'high'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.02 },
+  'picture-in-filings': { wide: [1, 8, 'high'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.1 },
   'press-ring': { wide: [9, 4, 'high'], medium: [1, 6, 'high'], phone: 'high', boxed: true, moment: 0.97 },
   'poled-border': { wide: [1, 6, 'high'], medium: [7, 6, 'high'], phone: 'high', moment: 0.5 },
   lens: { wide: [7, 6, 'high'], medium: [1, 12, 'mid'], phone: 'mid', boxed: true, moment: 0.95 },
   wake: { wide: [1, 12, 'mid'], medium: [1, 12, 'mid'], phone: 'mid', boxed: true, moment: 0.93 },
+  'split-and-settle': { wide: [1, 12, 'low'], medium: [1, 12, 'low'], phone: 'strip', moment: 1.25 },
+  'weight-by-distance': { wide: [1, 8, 'high'], medium: [1, 12, 'mid'], phone: 'low', moment: 0.6 },
+  scramble: { wide: [9, 4, 'high'], medium: [1, 5, 'high'], phone: 'high', moment: 0.3 },
+  'words-on-a-path': { wide: [1, 12, 'mid'], medium: [1, 12, 'mid'], phone: 'low', moment: 0.62 },
+  typewriter: { wide: [1, 7, 'mid'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.95 },
+  'highlight-by-reading': { wide: [8, 5, 'mid'], medium: [6, 7, 'high'], phone: 'mid', moment: 0.8 },
+  'morphing-word': { wide: [1, 7, 'mid'], medium: [1, 12, 'mid'], phone: 'mid', moment: 0.4 },
+  'parting-text': { wide: [8, 5, 'mid'], medium: [1, 12, 'mid'], phone: 'high', moment: 0.7 },
 };
 
 export const groupOrder = [

@@ -337,7 +337,7 @@ const css = `
   height: 100%;
   overflow: hidden;
   color: var(--foreground, #14171c);
-  transition: color 10ms;
+  transition: color 1ms;
 }
 .wake canvas {
   display: block;

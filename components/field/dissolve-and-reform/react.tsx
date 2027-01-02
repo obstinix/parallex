@@ -375,7 +375,7 @@ const css = `
 .dissolve {
   position: relative;
   color: var(--foreground, #14171c);
-  transition: color 10ms;
+  transition: color 1ms;
 }
 .dissolve canvas {
   position: absolute;
